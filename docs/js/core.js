@@ -409,7 +409,7 @@ reg('ab.PALADIN.q', 'Heiliger Hammer: fliegt, durchschlägt, betäubt', 'Holy Ha
 reg('ab.PALADIN.e', 'Weihe: heilt 15% + Schadenszone 5 s', 'Consecration: heals 15% + damage zone 5 s');
 reg('pixel.mode', 'Pixel-Look [G]', 'Pixel look [G]');
 reg('pixel.0', 'Leicht', 'Light');
-reg('pixel.1', 'Stark', 'Strong');
+reg('pixel.1', 'Mittel', 'Medium');
 reg('pixel.2', 'Aus', 'Off');
 reg('hud.floor', 'Ebene', 'Floor');
 reg('hud.level', 'Stufe', 'Lv.');
