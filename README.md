@@ -260,7 +260,7 @@ Nur die Web-Version (`docs/`). Die Schwierigkeitswerte bleiben wie in 1.3.0.
 - **Paladin:** Hammerschlag, Heiliger Hammer [Q], Heilige Weihe (heilt + Schadenszone) [E]
 
 **Gegner mit einfachen Namen und Level**
-- Schleim, Großer Schleim, Käfer, Skelett, Ork, Hexe, Geist und Malakor – über jedem Gegner steht Name und Level (Lv.1–3 = Ebene)
+- Schleim, Großer Schleim, Käfer, Skelett, Ork, Hexe, Geist und Malakor – über jedem Gegner steht Name und Level. Es gibt Lv.1–3: Ebene 1 hat Lv.1–3, Ebene 2 Lv.2–3, Ebene 3 immer Lv.3 (meist das Grundlevel, manchmal stärker). Das Level bestimmt Leben, Tempo und Schaden.
 
 **Lexikon** (Hauptmenü oder Taste **X**): Tabelle aller Gegner mit Leben und Schaden pro Level und Schwierigkeit, plus alle Fähigkeiten und Abklingzeiten der Kämpfer.
 

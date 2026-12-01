@@ -1636,7 +1636,7 @@
       // Name + Level (Level = Ebene 1–3)
       let labelTop = top - 12;
       if (!e.type.isBoss) {
-        const lv = CH.clamp(floor || 1, 1, 3);
+        const lv = CH.clamp(e.level || floor || 1, 1, 3);
         const name = CH.I18n.t('enemy.' + e.type.id);
         const lvTxt = ' Lv.' + lv;
         ctx.font = `bold 10px ${SANS}`;
@@ -1645,7 +1645,7 @@
         ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
         ctx.strokeText(name + lvTxt, lx, ly);
         ctx.fillStyle = e.elite ? '#ffe08a' : 'rgba(235,240,250,0.92)'; ctx.fillText(name, lx, ly);
-        ctx.fillStyle = lv === 1 ? '#9be37a' : lv === 2 ? '#6fb8ff' : '#d58bff'; ctx.fillText(lvTxt, lx + w1, ly);
+        ctx.fillStyle = ['#9be37a', '#6fb8ff', '#d58bff', '#ffb347', '#ff5a5a'][lv - 1]; ctx.fillText(lvTxt, lx + w1, ly);
         labelTop = ly - 11;
       }
       let iy = labelTop - 4;

@@ -12,7 +12,7 @@ const CH = window.CH = window.CH || {};
 // ---------------------------------------------------------------------------
 CH.Config = Object.freeze({
   GAME_TITLE: "CHRONOS: Aethelgard's Descent",
-  VERSION: '1.5.1-web',
+  VERSION: '1.5.2-web',
   LOGICAL_WIDTH: 1280,
   LOGICAL_HEIGHT: 720,
   TARGET_FPS: 60,
@@ -365,11 +365,11 @@ reg('lex.title', 'LEXIKON', 'CODEX');
 reg('lex.tab_enemies', 'Gegner', 'Enemies');
 reg('lex.tab_fighters', 'Kämpfer & Fähigkeiten', 'Fighters & Abilities');
 reg('lex.col_enemy', 'Gegner', 'Enemy');
-reg('lex.col_hp', 'Leben  Lv.1 / Lv.2 / Lv.3', 'HP  Lv.1 / Lv.2 / Lv.3');
-reg('lex.col_dmg', 'Schaden  Lv.1 / Lv.2 / Lv.3', 'Damage  Lv.1 / Lv.2 / Lv.3');
+reg('lex.col_hp', 'Leben  Lv.1 / 2 / 3', 'HP  Lv.1 / 2 / 3');
+reg('lex.col_dmg', 'Schaden  Lv.1 / 2 / 3', 'Damage  Lv.1 / 2 / 3');
 reg('lex.col_ability', 'Fähigkeit', 'Ability');
 reg('lex.col_where', 'Ab Ebene', 'From floor');
-reg('lex.elite', 'Elite (goldene Krone): +70% Leben, +25% Kontaktschaden, schneller – doppelte Belohnung. Level = Ebene (1–3).', 'Elite (golden crown): +70% HP, +25% contact damage, faster – double reward. Level = floor (1–3).');
+reg('lex.elite', 'Elite (goldene Krone): +70% Leben, +25% Kontaktschaden, schneller – doppelte Belohnung. Ebene 1: Lv.1–3, Ebene 2: Lv.2–3, Ebene 3: Lv.3.', 'Elite (golden crown): +70% HP, +25% contact damage, faster – double reward. Floor 1: Lv.1–3, floor 2: Lv.2–3, floor 3: Lv.3.');
 reg('lex.col_attack', 'Angriff [Maus]', 'Attack [Mouse]');
 reg('lex.col_dash', 'Dash [Leertaste]', 'Dash [Space]');
 reg('lex.col_q', 'Fähigkeit [Q]', 'Skill [Q]');

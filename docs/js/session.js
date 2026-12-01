@@ -173,8 +173,15 @@
 
     populateFloorEntities() {
       const d = this.difficulty, f = this.currentFloor;
-      const hpScale = d.enemyHealthMultiplier * (1 + (f - 1) * CH.Balance.FLOOR_HP_SCALING);
-      const spdScale = d.enemySpeedMultiplier * (1 + (f - 1) * 0.06);
+      // Gegner-Level 1–3: Ebene f hat Lv.f bis Lv.3 (meist f, manchmal stärker). Das Level bestimmt Leben, Tempo und Schaden.
+      const hpScale = (L) => d.enemyHealthMultiplier * (1 + (L - 1) * CH.Balance.FLOOR_HP_SCALING);
+      const spdScale = (L) => d.enemySpeedMultiplier * (1 + (L - 1) * 0.06);
+      const mk = (x, y, t, roomId, hpMul) => {
+        const L = this.rollLevel(f);
+        const e = new Enemy(x, y, t, roomId, hpScale(L) * hpMul, spdScale(L));
+        e.level = L;
+        return this.rollVariant(e, f);
+      };
       for (const room of this.map.rooms) {
         const c = room.centerWorld();
         switch (room.type) {
@@ -190,7 +197,7 @@
             const count = this.random.nextInt(3 + f, 5 + f) + d.extraEnemiesPerRoom;
             for (let i = 0; i < count; i++) {
               const p = this.findFreeSpot(room, 18);
-              if (p) this.enemies.push(this.rollVariant(new Enemy(p.x, p.y, this.applyVariantType(this.pickEnemyForFloor(f), f), room.id, hpScale, spdScale), f));
+              if (p) this.enemies.push(mk(p.x, p.y, this.applyVariantType(this.pickEnemyForFloor(f), f), room.id, 1));
             }
             if (this.random.chance(0.45)) {
               const cp = this.findFreeSpot(room, 18);
@@ -206,11 +213,13 @@
                 const p = this.findFreeSpot(room, 18);
                 if (p) {
                   const t = i === 0 ? EnemyType.NECROMANCER : (i % 2 === 0 ? EnemyType.BERSERKER : EnemyType.SKELETON_ARCHER);
-                  this.enemies.push(this.rollVariant(new Enemy(p.x, p.y, t, room.id, hpScale * 1.15, spdScale), f));
+                  this.enemies.push(mk(p.x, p.y, t, room.id, 1.15));
                 }
               }
             } else {
-              this.enemies.push(new Enemy(c.x, c.y + 30, EnemyType.BOSS_MALAKOR, room.id, d.enemyHealthMultiplier, d.enemySpeedMultiplier));
+              const boss = new Enemy(c.x, c.y + 30, EnemyType.BOSS_MALAKOR, room.id, d.enemyHealthMultiplier, d.enemySpeedMultiplier);
+              boss.level = f;
+              this.enemies.push(boss);
             }
             break;
           default: break;
@@ -238,6 +247,12 @@
       if (t === T.SKELETON_ARCHER && f >= 2 && v < 0.30) return T.WRAITH;
       if (t === T.BERSERKER && f >= 3 && v < 0.15) return T.WRAITH;
       return t;
+    }
+
+    /** Level (1–3) für einen Gegner auf Ebene f: 60 % Lv.f, 30 % Lv.f+1, 10 % Lv.f+2 – höchstens Lv.3. */
+    rollLevel(f) {
+      const v = this.variantRandom.nextDouble();
+      return Math.min(3, f + (v < 0.6 ? 0 : v < 0.9 ? 1 : 2));
     }
 
     /** Macht einen Teil der Gegner zu Elite-Champions (häufiger auf tieferen Ebenen). */
@@ -289,7 +304,7 @@
           const dist = player.pos().distanceTo(e.pos());
           if (dist < player.radius + e.radius) {
             const push = player.pos().sub(e.pos()).normalize().scale(220);
-            this.damagePlayer(e.contactDamage, push.x, push.y);
+            this.damagePlayer(e.contactDamage, push.x, push.y, e.level);
             e.contactCooldown = 0.65;
           }
         }
@@ -324,7 +339,7 @@
             } else if (!player.isInvulnerable()) {
               p.active = false;
               const k = new Vec(p.vx, p.vy).normalize().scale(160);
-              this.damagePlayer(p.damage, k.x, k.y);
+              this.damagePlayer(p.damage, k.x, k.y, p.level);
             }
           }
         }
@@ -340,7 +355,7 @@
           this.eventBus.publish('Explosion', { hostile: hz.hurtsPlayer });
           this.addDecal(hz.x, hz.y, hz.radius * (hz.kind === 'arrows' ? 0.35 : 0.75), hz.color, 'scorch');
           if (hz.hurtsPlayer) {
-            if (!player.isInvulnerable() && Math.hypot(player.x - hz.x, player.y - hz.y) <= hz.radius + player.radius * 0.7) this.damagePlayer(hz.damage, 0, 0);
+            if (!player.isInvulnerable() && Math.hypot(player.x - hz.x, player.y - hz.y) <= hz.radius + player.radius * 0.7) this.damagePlayer(hz.damage, 0, 0, hz.level);
           } else {
             for (const e of this.enemies) {
               if (e.active && Math.hypot(e.x - hz.x, e.y - hz.y) <= hz.radius + e.radius) this.damageEnemy(e, hz.damage, false, 0, 0);
@@ -571,6 +586,7 @@
           if (!this.map.collidesCircleWithWalls(e.x + ox, e.y, 13)) {
             const child = new Enemy(e.x + ox, e.y, EnemyType.SLIME, e.homeRoomId, 0.7, this.difficulty.enemySpeedMultiplier);
             child.alerted = true;
+            child.level = e.level;
             this.spawnEnemy(child);
           }
         }
@@ -581,11 +597,13 @@
       this.eventBus.publish('EnemyKilled', { boss: e.type.isBoss });
     }
 
-    damagePlayer(amount, kx, ky) {
+    damagePlayer(amount, kx, ky, level) {
       const p = this.player;
       if (p.isInvulnerable() || this.runFinished) return;
-      // Jeder Schaden am Spieler stammt von Gegnern oder Fallen: hier zentral skalieren
-      amount *= this.difficulty.enemyDamageMultiplier * (1 + (this.currentFloor - 1) * CH.Balance.FLOOR_DAMAGE_SCALING);
+      // Jeder Schaden am Spieler stammt von Gegnern oder Fallen: hier zentral skalieren.
+      // Gegner-Level zählt, mindestens aber die aktuelle Ebene (Fallen & Co. nutzen die Ebene).
+      const L = Math.max(this.currentFloor, level || 0);
+      amount *= this.difficulty.enemyDamageMultiplier * (1 + (L - 1) * CH.Balance.FLOOR_DAMAGE_SCALING);
       p.invulnTimer = CH.Balance.PLAYER_HIT_INVULN;
       p.hitFlashTimer = 0.16;
       p.shieldRegenDelay = 4.0;

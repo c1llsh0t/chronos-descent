@@ -800,6 +800,7 @@
           const arrow = new Projectile(enemy.x + Math.cos(this.lockedAngle) * 14, enemy.y + Math.sin(this.lockedAngle) * 14,
             v.x, v.y, 5.5, 14, false, 2.0, rgb(255, 95, 75));
           arrow.kind = 'arrow';
+          arrow.level = enemy.level;
           world.spawnProjectile(arrow);
           enemy.attackCooldownTimer = 1.65;
         } else {
@@ -949,6 +950,7 @@
           const m = new Enemy(sx, sy, EnemyType.SLIME, enemy.homeRoomId, 0.75, this.speedScale);
           m.alerted = true;
           m.spawnFade = 0.5;
+          m.level = enemy.level;
           world.spawnEnemy(m);
           world.getParticles().spawnBurst(sx, sy, 12, 30, 120, 4, 0.35, rgb(185, 85, 255), true);
           world.getParticles().spawnShockwave(sx, sy, 40, 0.3, rgb(185, 85, 255));
@@ -962,6 +964,7 @@
           const v = Vec.fromAngle(a, 270);
           const pr = new Projectile(enemy.x, enemy.y, v.x, v.y, 6, 12, false, 2.3, rgb(196, 92, 255));
           pr.kind = 'skull';
+          pr.level = enemy.level;
           world.spawnProjectile(pr);
         }
       }
@@ -993,6 +996,7 @@
         const dmg = enemy.elite ? 28 : 22;
         const hz = new HazardZone(enemy.x, enemy.y, 80, this.total, dmg, true, rgb(255, 128, 40));
         hz.kind = 'bomb';
+        hz.level = enemy.level;
         world.spawnHazardZone(hz);
         world.addFloatingText(new FloatingText(enemy.x, enemy.y - 20, '!!', rgb(255, 170, 60), 16, 0.6));
       }

@@ -648,7 +648,7 @@
       const mainDmg = { BOMBER: 22, SKELETON_ARCHER: 14, NECROMANCER: 12, BOSS_MALAKOR: 24 };
       const x0 = 36, y0 = 124, rowH = 62, w = W - 72;
       box(ctx, x0, y0, w, 30 + ids.length * rowH, 12, 'rgba(16,20,36,0.92)', 'rgba(90,110,155,0.6)', 1.3);
-      const cols = [x0 + 90, x0 + 300, x0 + 520, x0 + 740];
+      const cols = [x0 + 90, x0 + 270, x0 + 500, x0 + 730];
       [I().t('lex.col_enemy'), I().t('lex.col_hp'), I().t('lex.col_dmg'), I().t('lex.col_ability')].forEach((h, i) => txt(g, h, cols[i], y0 + 20, 12, true, rgb(130, 190, 255)));
       ids.forEach((id, i) => {
         const T = CH.EnemyType[id], y = y0 + 30 + i * rowH;
@@ -659,14 +659,14 @@
         txt(g, I().t('enemy.' + id), cols[0], y + 28, 16, true, T.color);
         txt(g, T.isBoss ? 'Boss' : 'Lv.1 – 3', cols[0], y + 46, 11, true, rgb(160, 170, 195));
         const lv = T.isBoss ? [3] : [1, 2, 3];
-        const hp = lv.map(L => Math.round(T.baseHp * d.enemyHealthMultiplier * (1 + (L - 1) * CH.Balance.FLOOR_HP_SCALING) * (T.isBoss ? 1.15 : 1)));
+        const hp = lv.map(L => Math.round(T.baseHp * d.enemyHealthMultiplier * (T.isBoss ? 1 : 1 + (L - 1) * CH.Balance.FLOOR_HP_SCALING)));
         const dmgBase = mainDmg[id] || T.contactDamage;
         const dm = lv.map(L => Math.round(dmgBase * d.enemyDamageMultiplier * (1 + (L - 1) * CH.Balance.FLOOR_DAMAGE_SCALING)));
-        const lvCol = [rgb(155, 227, 122), rgb(111, 184, 255), rgb(213, 139, 255)];
+        const lvCol = [rgb(155, 227, 122), rgb(111, 184, 255), rgb(213, 139, 255), rgb(255, 179, 71), rgb(255, 90, 90)];
         let x = cols[1];
-        hp.forEach((v, k) => { x += txt(g, String(v), x, y + 36, 15, true, T.isBoss ? rgb(255, 120, 140) : lvCol[k]) + 4; if (k < hp.length - 1) x += txt(g, '/', x, y + 36, 13, false, rgb(110, 120, 145)) + 4; });
+        hp.forEach((v, k) => { x += txt(g, String(v), x, y + 36, 14, true, T.isBoss ? rgb(255, 120, 140) : lvCol[k]) + 4; if (k < hp.length - 1) x += txt(g, '/', x, y + 36, 13, false, rgb(110, 120, 145)) + 4; });
         x = cols[2];
-        dm.forEach((v, k) => { x += txt(g, String(v), x, y + 36, 15, true, T.isBoss ? rgb(255, 120, 140) : lvCol[k]) + 4; if (k < dm.length - 1) x += txt(g, '/', x, y + 36, 13, false, rgb(110, 120, 145)) + 4; });
+        dm.forEach((v, k) => { x += txt(g, String(v), x, y + 36, 14, true, T.isBoss ? rgb(255, 120, 140) : lvCol[k]) + 4; if (k < dm.length - 1) x += txt(g, '/', x, y + 36, 13, false, rgb(110, 120, 145)) + 4; });
         g.setFont(12, false); g.setColor(rgb(205, 212, 230));
         U.wrapText(g, I().t('ability.' + id), w - (cols[3] - x0) - 16).slice(0, 2).forEach((line, k) => g.drawString(line, cols[3], y + 28 + k * 16));
       });
