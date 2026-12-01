@@ -491,7 +491,8 @@
       }
     }
 
-    render(g, session, mouseX, mouseY, time) {
+    /** deferOverlay: im Pixel-Modus wird die scharfe Ebene danach separat mit renderOverlay() gezeichnet. */
+    render(g, session, mouseX, mouseY, time, deferOverlay) {
       const ctx = g.ctx;
       this.dt = this.lastTime === null ? 0 : CH.clamp(time - this.lastTime, 0, 0.05);
       this.lastTime = time;
@@ -645,6 +646,17 @@
       }
       this.particles(ctx, session.particles, camX, camY);
 
+      if (!deferOverlay) this.renderOverlay(g, session, mouseX, mouseY, time);
+    }
+
+    /** Scharfe Ebene: Lebensbalken, Namen, Staub, Schadenszahlen, Bildschirmeffekte, Fadenkreuz. */
+    renderOverlay(g, session, mouseX, mouseY, time) {
+      const ctx = g.ctx;
+      const map = session.map, cam = session.camera;
+      const camX = cam.getX(), camY = cam.getY();
+      const theme = THEMES[session.currentFloor] || THEMES[1];
+      const pl = session.player;
+      const visible = (wx, wy) => map.getVisibility(map.worldToTile(wx), map.worldToTile(wy)) === Vis.VISIBLE;
       // 10) Lebensbalken, Statussymbole, Elite-Kronen
       for (const e of session.enemies) {
         if (!e.active || !visible(e.x, e.y)) continue;
@@ -694,7 +706,7 @@
     /** Zeichnet die statischen Kacheln in eine Puffer-Leinwand und blendet diese ein. */
     tileLayer(ctx, map, T, floorN, minTx, minTy, maxTx, maxTy, camX, camY) {
       const m = ctx.getTransform();
-      const res = Math.max(1, Math.min(3, Math.hypot(m.a, m.b)));
+      const res = Math.max(0.3, Math.min(3, Math.hypot(m.a, m.b)));
       let seenHash = 0;
       for (let ty = minTy; ty <= maxTy; ty++) {
         for (let tx = minTx; tx <= maxTx; tx++) {
@@ -2396,7 +2408,7 @@
       panel(g.ctx, mx, my, mw, mh, 12);
       this.mapCells(g, s, mx + 10, my + 10, mw - 20, mh - 28, false);
       g.setFont(11, false); g.setColor(rgb(165, 178, 204));
-      g.drawString('[TAB] Map   •   [ESC] Pause', mx + 14, my + mh - 7);
+      g.setFont(10, false); g.drawString('[TAB] Map  [ESC] Pause  [G] Pixel', mx + 12, my + mh - 7);
     }
 
     fullMap(g, s) {

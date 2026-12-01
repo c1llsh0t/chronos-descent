@@ -9,6 +9,8 @@
   const W = Config.LOGICAL_WIDTH, H = Config.LOGICAL_HEIGHT;
   const I = () => CH.I18n;
   const B1 = CH.Input.BUTTON1, B3 = CH.Input.BUTTON3;
+  /** Pixel-Look: 0 = Leicht (Standard), 1 = Stark, 2 = Aus (Anteil der Auflösung der Spielwelt) */
+  const PIXEL_FACTORS = [0.55, 0.4, 1];
 
   class StateManager {
     constructor() { this.stack = []; }
@@ -720,6 +722,13 @@
       if (input.wasKeyPressed('KeyM')) { this.ctx.sound.toggleMute(); this.ctx.saveManager.setMuted(this.ctx.sound.isMuted()); }
       if (input.wasKeyPressed('F11')) this.ctx.toggleFullscreen();
       if (input.wasKeyPressed('Tab')) this.showFullMap = !this.showFullMap;
+      if (this.pixelToastT > 0) this.pixelToastT -= dt;
+      if (input.wasKeyPressed('KeyG')) {
+        const sm = this.ctx.saveManager;
+        sm.pixelMode = ((sm.pixelMode || 0) + 1) % PIXEL_FACTORS.length;
+        sm.save();
+        this.pixelToastT = 1.6;
+      }
 
       let mx = 0, my = 0;
       if (input.isKeyDown('KeyW') || input.isKeyDown('ArrowUp')) my -= 1;
@@ -745,8 +754,38 @@
       }
     }
     render(g, input) {
-      this.world.render(g, this.session, input.mouseX, input.mouseY, this.time);
+      const mode = this.ctx.saveManager.pixelMode || 0;
+      const f = PIXEL_FACTORS[mode];
+      if (f >= 1) {
+        this.world.render(g, this.session, input.mouseX, input.mouseY, this.time);
+      } else {
+        // Pixel-Look: Welt mit geringerer Auflösung zeichnen und scharfkantig hochskalieren
+        const main = g.ctx, m = main.getTransform();
+        const ow = Math.max(1, Math.round(W * f)), oh = Math.max(1, Math.round(H * f));
+        if (!this.pixCv) { this.pixCv = document.createElement('canvas'); this.pixG = new CH.G(this.pixCv.getContext('2d')); }
+        if (this.pixCv.width !== ow || this.pixCv.height !== oh) { this.pixCv.width = ow; this.pixCv.height = oh; }
+        const pctx = this.pixG.ctx;
+        pctx.setTransform(f, 0, 0, f, 0, 0);
+        pctx.imageSmoothingEnabled = true;
+        this.pixG._appliedFont = null;
+        this.world.render(this.pixG, this.session, input.mouseX, input.mouseY, this.time, true);
+        main.save();
+        main.imageSmoothingEnabled = false;
+        main.drawImage(this.pixCv, 0, 0, W, H);
+        main.restore();
+        main.imageSmoothingEnabled = true;
+        this.world.renderOverlay(g, this.session, input.mouseX, input.mouseY, this.time);
+      }
       this.hud.render(g, this.session, this.showFullMap, this.ctx.sound.isMuted());
+      if (this.pixelToastT > 0) {
+        const label = I().t('pixel.mode') + ': ' + I().t('pixel.' + mode);
+        g.setFont(14, true);
+        const w = g.stringWidth(label) + 30;
+        g.ctx.globalAlpha = Math.min(1, this.pixelToastT * 2);
+        g.ctx.fillStyle = 'rgba(14,16,28,0.92)'; g.ctx.beginPath(); g.ctx.roundRect(W / 2 - w / 2, 150, w, 34, 9); g.ctx.fill();
+        g.setColor(rgb(140, 205, 255)); g.drawString(label, W / 2 - w / 2 + 15, 172);
+        g.ctx.globalAlpha = 1;
+      }
     }
   }
   CH.PlayingState = PlayingState;

@@ -264,6 +264,8 @@ Nur die Web-Version (`docs/`). Die Schwierigkeitswerte bleiben wie in 1.3.0.
 
 **Lexikon** (Hauptmenü oder Taste **X**): Tabelle aller Gegner mit Leben und Schaden pro Level und Schwierigkeit, plus alle Fähigkeiten und Abklingzeiten der Kämpfer.
 
+**Pixel-Look:** Die Spielwelt wird mit geringerer Auflösung gezeichnet und scharfkantig hochskaliert, Schrift, Namen und HUD bleiben gestochen scharf. Taste **G** im Spiel schaltet um: Leicht (Standard) → Stark → Aus.
+
 **Grafik:** Banner, Ketten, Kristalle, Runen und Totenkopf-Nischen an den Wänden; Spinnweben, Kerzen, Pfützen und Totenköpfe am Boden; bleibende Kampfspuren (Flecken, Brandspuren, Knochen); treibender Nebel; laufende Füße; Gegner wackeln bei Treffern; Hexe mit Hexenhut.
 
 ## Änderungen in Version 1.4.0-web – neue Grafik & neue Gegner

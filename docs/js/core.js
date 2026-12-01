@@ -407,6 +407,10 @@ reg('ab.PALADIN.atk', 'Hammerschlag, Krit betäubt kurz', 'Hammer smash, crits s
 reg('ab.PALADIN.dash', 'Normaler Dash', 'Normal dash');
 reg('ab.PALADIN.q', 'Heiliger Hammer: fliegt, durchschlägt, betäubt', 'Holy Hammer: flies, pierces, stuns');
 reg('ab.PALADIN.e', 'Weihe: heilt 15% + Schadenszone 5 s', 'Consecration: heals 15% + damage zone 5 s');
+reg('pixel.mode', 'Pixel-Look [G]', 'Pixel look [G]');
+reg('pixel.0', 'Leicht', 'Light');
+reg('pixel.1', 'Stark', 'Strong');
+reg('pixel.2', 'Aus', 'Off');
 reg('hud.floor', 'Ebene', 'Floor');
 reg('hud.level', 'Stufe', 'Lv.');
 reg('hud.gold', 'Gold', 'Gold');
@@ -583,6 +587,7 @@ class SaveManager {
     this.stats = SaveManager.emptyStats();
     this.meta = CH.Meta ? CH.Meta.emptyMeta() : {};
     this.lastReward = null;
+    this.pixelMode = 0;
     this.load();
   }
 
@@ -602,6 +607,7 @@ class SaveManager {
       this.stats = Object.assign(SaveManager.emptyStats(), d.stats || {});
       this.highscores = Array.isArray(d.highscores) ? d.highscores.filter(h => h && typeof h.score === 'number') : [];
       if (CH.Meta) this.meta = CH.Meta.sanitize(d.meta);
+      this.pixelMode = [0, 1, 2].includes(d.pixelMode) ? d.pixelMode : 0;
       this.sortAndTrim();
     } catch (e) {
       // Beschädigter Speicher oder privater Modus – Spiel läuft trotzdem
@@ -617,6 +623,7 @@ class SaveManager {
         highscores: this.highscores,
         stats: this.stats,
         meta: this.meta,
+        pixelMode: this.pixelMode,
       }));
     } catch (e) { /* ignorieren */ }
   }
