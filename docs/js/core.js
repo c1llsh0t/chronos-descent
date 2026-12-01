@@ -12,7 +12,7 @@ const CH = window.CH = window.CH || {};
 // ---------------------------------------------------------------------------
 CH.Config = Object.freeze({
   GAME_TITLE: "CHRONOS: Aethelgard's Descent",
-  VERSION: '1.4.0-web',
+  VERSION: '1.5.0-web',
   LOGICAL_WIDTH: 1280,
   LOGICAL_HEIGHT: 720,
   TARGET_FPS: 60,
@@ -273,20 +273,19 @@ reg('stats.col_floor', 'Ebene', 'Floor');
 reg('stats.col_kills', 'Kills', 'Kills');
 reg('stats.empty', 'Spiele deinen ersten Run – hier erscheint dann alles, was du geschafft hast.', 'Play your first run – everything you achieve will show up here.');
 reg('enemy.SLIME', 'Schleim', 'Slime');
-reg('enemy.ELDER_SLIME', 'Älterer Schleim', 'Elder Slime');
-reg('enemy.SKELETON_ARCHER', 'Skelett-Schütze', 'Skeleton Archer');
-reg('enemy.BERSERKER', 'Berserker', 'Berserker');
-reg('enemy.NECROMANCER', 'Nekromant', 'Necromancer');
+reg('enemy.ELDER_SLIME', 'Großer Schleim', 'Big Slime');
+reg('enemy.SKELETON_ARCHER', 'Skelett', 'Skeleton');
+reg('enemy.BERSERKER', 'Ork', 'Orc');
+reg('enemy.NECROMANCER', 'Hexe', 'Witch');
 reg('enemy.BOSS_MALAKOR', 'Malakor', 'Malakor');
-reg('enemy.BOMBER', 'Zünderkäfer', 'Fuse Beetle');
-reg('enemy.WRAITH', 'Zeitphantom', 'Chrono Wraith');
+reg('enemy.BOMBER', 'Käfer', 'Beetle');
+reg('enemy.WRAITH', 'Geist', 'Ghost');
 reg('menu.select_class', 'Heldenklasse wählen', 'Choose Hero Class');
 reg('menu.difficulty', 'Schwierigkeit', 'Difficulty');
 reg('menu.seed', 'Dungeon-Seed (leer = zufällig)', 'Dungeon Seed (blank = random)');
 reg('menu.seed_hint', 'Tippen für eigenen Seed...', 'Type custom seed...');
 reg('menu.language', 'Sprache [L]: DE', 'Language [L]: EN');
-reg('menu.hint', 'ENTER / Klick: Starten   |   1-3: Klasse   |   L: Sprache   |   M: Ton',
-  'ENTER / Click: Start   |   1-3: Class   |   L: Language   |   M: Audio');
+reg('menu.hint', 'ENTER / Klick: Starten   |   1-6: Klasse   |   L: Sprache   |   M: Ton', 'ENTER / Click: Start   |   1-6: Class   |   L: Language   |   M: Audio');
 
 reg('diff.NORMAL', 'Normal', 'Normal');
 reg('diff.HARD', 'Schwer', 'Hard');
@@ -305,6 +304,109 @@ reg('class.SHADOWBLADE.role', 'Hohes Tempo & Kritische Treffer', 'High Mobility 
 reg('class.SHADOWBLADE.desc', 'Giftige Wurfdolche, explosiver Schatten-Dash, Klingenfächer [Q], Schattenrausch [E].',
   'Poisoned throwing daggers, exploding shadow dash, Fan of Knives [Q], Shadow Frenzy [E].');
 
+reg('class.BARBARIAN.name', 'Barbar', 'Barbarian');
+reg('class.BARBARIAN.role', 'Rundum-Nahkampf & Lebensraub', 'Spin Melee & Lifesteal');
+reg('class.BARBARIAN.desc', 'Rundum-Axthieb, Axtwurf [Q], Blutrausch mit Lebensraub [E].', 'Spinning axe strike, Axe Throw [Q], Blood Rage with lifesteal [E].');
+reg('class.RANGER.name', 'Jägerin', 'Huntress');
+reg('class.RANGER.role', 'Fernkampf & Beweglichkeit', 'Long Range & Mobility');
+reg('class.RANGER.desc', 'Durchschlagende Pfeile, Pfeilregen [Q], Salto mit Pfeilfächer [E].', 'Piercing arrows, Arrow Rain [Q], Backflip with arrow fan [E].');
+reg('class.PALADIN.name', 'Paladin', 'Paladin');
+reg('class.PALADIN.role', 'Heilung & Betäubung', 'Healing & Stuns');
+reg('class.PALADIN.desc', 'Hammerschlag, Heiliger Hammer [Q], Heilige Weihe heilt & brennt [E].', 'Hammer smash, Holy Hammer [Q], Consecration heals & burns [E].');
+reg('rarity.COMMON', 'Gewöhnlich', 'Common');
+reg('rarity.RARE', 'Selten', 'Rare');
+reg('menu.shop', 'Shop', 'Shop');
+reg('menu.locked', 'Gesperrt – im Shop kaufen', 'Locked – buy in the shop');
+reg('shop.title', 'SHOP', 'SHOP');
+reg('shop.fighters', 'Kämpfer', 'Fighters');
+reg('shop.level', 'Stufe', 'Level');
+reg('shop.buy', 'Kaufen', 'Buy');
+reg('shop.upgrade', 'Verbessern auf Stufe %d', 'Upgrade to level %d');
+reg('shop.max', 'Höchste Stufe erreicht', 'Max level reached');
+reg('shop.gear', 'Ausrüstung', 'Gear');
+reg('shop.colors', 'Farben', 'Colors');
+reg('shop.owned', 'Besitzt du', 'Owned');
+reg('shop.equipped', 'Aktiv', 'Active');
+reg('shop.no_gold', 'Nicht genug Gold!', 'Not enough gold!');
+reg('shop.bought', 'Gekauft!', 'Purchased!');
+reg('shop.upgraded', 'Verbessert!', 'Upgraded!');
+reg('shop.locked_first', 'Kaufe zuerst den Kämpfer.', 'Buy the fighter first.');
+reg('shop.play', 'Mit diesem Kämpfer spielen', 'Play this fighter');
+reg('shop.reset', 'Fortschritt zurücksetzen', 'Reset progress');
+reg('shop.reset_q', 'Wirklich ALLES zurücksetzen?', 'Really reset EVERYTHING?');
+reg('shop.reset_info', 'Gold, Kämpfer, Stufen, Ausrüstung, Farben, Statistik, Bestenliste und Erfolge werden gelöscht.', 'Gold, fighters, levels, gear, colors, stats, highscores and achievements will be deleted.');
+reg('shop.reset_yes', 'Ja, alles löschen', 'Yes, delete everything');
+reg('shop.reset_no', 'Abbrechen', 'Cancel');
+reg('shop.reset_done', 'Fortschritt zurückgesetzt.', 'Progress reset.');
+reg('shop.earn', 'Gold bekommst du nach jedem Run: gesammeltes Gold + 10 pro Stufe + 40 pro Ebene (+150 bei Sieg).', 'You earn gold after each run: collected gold + 10 per level + 40 per floor (+150 on victory).');
+reg('gear.WEAPON', 'Waffe', 'Weapon');
+reg('gear.ARMOR', 'Rüstung', 'Armor');
+reg('gear.BOOTS', 'Stiefel', 'Boots');
+reg('gear.AMULET', 'Amulett', 'Amulet');
+reg('gear.RING', 'Zeitring', 'Time Ring');
+reg('gear.WEAPON.desc', '+5% Schaden pro Stufe', '+5% damage per level');
+reg('gear.ARMOR.desc', '+6% Leben pro Stufe', '+6% HP per level');
+reg('gear.BOOTS.desc', '+4% Tempo pro Stufe', '+4% speed per level');
+reg('gear.AMULET.desc', '+3% Krit-Chance pro Stufe', '+3% crit chance per level');
+reg('gear.RING.desc', '-5% Abklingzeit pro Stufe', '-5% cooldowns per level');
+reg('skin.default', 'Standard', 'Default');
+reg('skin.gold', 'Gold', 'Gold');
+reg('skin.shadow', 'Schatten', 'Shadow');
+reg('skin.flame', 'Feuer', 'Flame');
+reg('skin.frost', 'Eis', 'Frost');
+reg('skin.royal', 'König', 'Royal');
+reg('starter.title', 'Wähle deinen seltenen Kämpfer!', 'Choose your rare fighter!');
+reg('starter.sub', 'Einen davon bekommst du gratis. Die anderen kannst du später im Shop kaufen.', 'You get one of them for free. You can buy the others in the shop later.');
+reg('starter.pick', 'Diesen nehmen', 'Take this one');
+reg('end.coins', 'Gold für den Shop', 'Gold for the shop');
+reg('end.coins_detail', 'Gold %d + Stufen %d + Ebenen %d + Sieg %d  ×%s', 'Gold %d + levels %d + floors %d + win %d  ×%s');
+reg('menu.lexicon', 'Lexikon', 'Codex');
+reg('lex.title', 'LEXIKON', 'CODEX');
+reg('lex.tab_enemies', 'Gegner', 'Enemies');
+reg('lex.tab_fighters', 'Kämpfer & Fähigkeiten', 'Fighters & Abilities');
+reg('lex.col_enemy', 'Gegner', 'Enemy');
+reg('lex.col_hp', 'Leben  Lv.1 / Lv.2 / Lv.3', 'HP  Lv.1 / Lv.2 / Lv.3');
+reg('lex.col_dmg', 'Schaden  Lv.1 / Lv.2 / Lv.3', 'Damage  Lv.1 / Lv.2 / Lv.3');
+reg('lex.col_ability', 'Fähigkeit', 'Ability');
+reg('lex.col_where', 'Ab Ebene', 'From floor');
+reg('lex.elite', 'Elite (goldene Krone): +70% Leben, +25% Kontaktschaden, schneller – doppelte Belohnung. Level = Ebene (1–3).', 'Elite (golden crown): +70% HP, +25% contact damage, faster – double reward. Level = floor (1–3).');
+reg('lex.col_attack', 'Angriff [Maus]', 'Attack [Mouse]');
+reg('lex.col_dash', 'Dash [Leertaste]', 'Dash [Space]');
+reg('lex.col_q', 'Fähigkeit [Q]', 'Skill [Q]');
+reg('lex.col_e', 'Fähigkeit [E]', 'Skill [E]');
+reg('lex.cd', 'Abklingzeit', 'Cooldown');
+reg('ability.SLIME', 'Hüpft auf dich zu und verletzt bei Berührung.', 'Hops towards you and hurts on touch.');
+reg('ability.ELDER_SLIME', 'Zäher Schleim – teilt sich beim Tod in zwei kleine Schleime.', 'Tough slime – splits into two small slimes on death.');
+reg('ability.BOMBER', 'Rennt zu dir, zündet eine Lunte und explodiert (roter Kreis = weg da!).', 'Runs at you, lights a fuse and explodes (red circle = move!).');
+reg('ability.SKELETON_ARCHER', 'Hält Abstand, zielt mit roter Linie und schießt dorthin, wo du gleich bist.', 'Keeps distance, aims with a red line and shoots where you will be.');
+reg('ability.BERSERKER', 'Lädt einen Sturmangriff auf (rote Bahn), lenkt nach; prallt er an die Wand, ist er betäubt.', 'Winds up a charge (red lane) and steers; hitting a wall stuns it.');
+reg('ability.NECROMANCER', 'Beschwört Schleime, schießt 3 Schattenkugeln und springt weg, wenn du nah kommst.', 'Summons slimes, fires 3 shadow orbs and blinks away when you get close.');
+reg('ability.WRAITH', 'Kreist um dich, markiert einen Punkt hinter dir, teleportiert sich hin und stößt zu.', 'Circles you, marks a spot behind you, teleports there and lunges.');
+reg('ability.BOSS_MALAKOR', 'Geschoss-Spirale, Boden-Slams, Zeitring mit Lücke; ab 50% Phase II mit Verstärkung.', 'Bullet spiral, ground slams, time ring with a gap; phase II below 50% with reinforcements.');
+reg('ab.VANGUARD.atk', 'Breiter Schwerthieb nach vorne', 'Wide sword slash forward');
+reg('ab.VANGUARD.dash', 'Schild-Dash blockt Geschosse', 'Shield dash blocks projectiles');
+reg('ab.VANGUARD.q', 'Wirbelnova: Rundumschlag, betäubt', 'Whirl Nova: spin hit, stuns');
+reg('ab.VANGUARD.e', 'Ägis: 1,6 s unverwundbar + Schild + Stoß', 'Aegis: 1.6 s invulnerable + shield + blast');
+reg('ab.ARCANIST.atk', 'Zielsuchende Arkanbolzen', 'Homing arcane bolts');
+reg('ab.ARCANIST.dash', 'Arkan-Dash mit Druckwelle', 'Arcane dash with shockwave');
+reg('ab.ARCANIST.q', 'Frostnova: Schaden + stark verlangsamt', 'Frost Nova: damage + heavy slow');
+reg('ab.ARCANIST.e', 'Meteorsturm auf die Mausposition', 'Meteor storm at the cursor');
+reg('ab.SHADOWBLADE.atk', 'Giftige Wurfdolche', 'Poison throwing daggers');
+reg('ab.SHADOWBLADE.dash', 'Schatten-Dash explodiert', 'Shadow dash explodes');
+reg('ab.SHADOWBLADE.q', 'Klingenfächer: 9 Giftdolche', 'Blade Fan: 9 poison daggers');
+reg('ab.SHADOWBLADE.e', 'Schattenrausch: schneller, Abklingzeiten zurück', 'Shadow Frenzy: faster, cooldowns reset');
+reg('ab.BARBARIAN.atk', 'Rundum-Axthieb um dich herum', 'Spinning axe strike all around');
+reg('ab.BARBARIAN.dash', 'Normaler Dash', 'Normal dash');
+reg('ab.BARBARIAN.q', 'Axtwurf: durchschlägt alles', 'Axe Throw: pierces everything');
+reg('ab.BARBARIAN.e', 'Blutrausch: +35% Schaden, schneller, Lebensraub', 'Blood Rage: +35% damage, faster, lifesteal');
+reg('ab.RANGER.atk', 'Schneller, durchschlagender Pfeil', 'Fast piercing arrow');
+reg('ab.RANGER.dash', 'Normaler Dash', 'Normal dash');
+reg('ab.RANGER.q', 'Pfeilregen auf die Mausposition', 'Arrow Rain at the cursor');
+reg('ab.RANGER.e', 'Salto rückwärts + 5 bremsende Pfeile', 'Backflip + 5 slowing arrows');
+reg('ab.PALADIN.atk', 'Hammerschlag, Krit betäubt kurz', 'Hammer smash, crits stun briefly');
+reg('ab.PALADIN.dash', 'Normaler Dash', 'Normal dash');
+reg('ab.PALADIN.q', 'Heiliger Hammer: fliegt, durchschlägt, betäubt', 'Holy Hammer: flies, pierces, stuns');
+reg('ab.PALADIN.e', 'Weihe: heilt 15% + Schadenszone 5 s', 'Consecration: heals 15% + damage zone 5 s');
 reg('hud.floor', 'Ebene', 'Floor');
 reg('hud.level', 'Stufe', 'Lv.');
 reg('hud.gold', 'Gold', 'Gold');
@@ -479,6 +581,8 @@ class SaveManager {
     this.language = 'DE';
     this.muted = false;
     this.stats = SaveManager.emptyStats();
+    this.meta = CH.Meta ? CH.Meta.emptyMeta() : {};
+    this.lastReward = null;
     this.load();
   }
 
@@ -497,6 +601,7 @@ class SaveManager {
       this.achievements = new Set(Array.isArray(d.achievements) ? d.achievements : []);
       this.stats = Object.assign(SaveManager.emptyStats(), d.stats || {});
       this.highscores = Array.isArray(d.highscores) ? d.highscores.filter(h => h && typeof h.score === 'number') : [];
+      if (CH.Meta) this.meta = CH.Meta.sanitize(d.meta);
       this.sortAndTrim();
     } catch (e) {
       // Beschädigter Speicher oder privater Modus – Spiel läuft trotzdem
@@ -511,6 +616,7 @@ class SaveManager {
         achievements: [...this.achievements],
         highscores: this.highscores,
         stats: this.stats,
+        meta: this.meta,
       }));
     } catch (e) { /* ignorieren */ }
   }
@@ -553,6 +659,23 @@ class SaveManager {
     const pd = st.perDifficulty[session.difficulty.name] || (st.perDifficulty[session.difficulty.name] = { runs: 0, wins: 0, bestScore: 0 });
     pd.runs++; if (win) pd.wins++;
     pd.bestScore = Math.max(pd.bestScore, score);
+    // Gold für den Shop gutschreiben
+    if (CH.Meta) {
+      const r = CH.Meta.runReward(session, outcome);
+      this.meta.coins += r.total;
+      this.meta.coinsEarnedTotal = (this.meta.coinsEarnedTotal || 0) + r.total;
+      session.reward = r;
+      this.lastReward = r;
+    }
+    this.save();
+  }
+
+  /** Setzt den gesamten Fortschritt zurück (Gold, Kämpfer, Statistik, Bestenliste, Erfolge). Sprache und Ton bleiben. */
+  resetProgress() {
+    this.highscores = [];
+    this.achievements = new Set();
+    this.stats = SaveManager.emptyStats();
+    this.meta = CH.Meta.emptyMeta();
     this.save();
   }
 

@@ -150,6 +150,7 @@
 
     loadFloor(n) {
       this.currentFloor = n;
+      this.decals = []; // bleibende Kampfspuren (nur Darstellung)
       this.random = new CH.SeededRandom(CH.Long.xor(this.seed, CH.Long.mul(n, 0x517CC1B727220A95n)));
       // Eigener Zufallsstrom für Gegner-Varianten (Elite, neue Typen), damit der Haupt-Zufallsstrom
       // – und damit Gegner-Positionen, Truhen und Beute – unverändert bleibt.
@@ -264,6 +265,7 @@
       this.trapTimer = (this.trapTimer + dt) % 2.8;
 
       const aimWorld = this.camera.screenToWorld(mouseX, mouseY);
+      this.aimWorld = aimWorld;
       const aimAngle = Math.atan2(aimWorld.y - player.y, aimWorld.x - player.x);
       if (dashPressed) player.tryDash(moveX, moveY, this);
       if (attacking) player.tryPrimaryAttack(this);
@@ -336,6 +338,7 @@
           this.particles.spawnBurst(hz.x, hz.y, 18, 60, 220, 5, 0.4, hz.color, true);
           this.camera.addShake(0.24);
           this.eventBus.publish('Explosion', { hostile: hz.hurtsPlayer });
+          this.addDecal(hz.x, hz.y, hz.radius * (hz.kind === 'arrows' ? 0.35 : 0.75), hz.color, 'scorch');
           if (hz.hurtsPlayer) {
             if (!player.isInvulnerable() && Math.hypot(player.x - hz.x, player.y - hz.y) <= hz.radius + player.radius * 0.7) this.damagePlayer(hz.damage, 0, 0);
           } else {
@@ -404,6 +407,7 @@
             this.stats.levelUps++;
             this.particles.spawnShockwave(p.x, p.y, 130, 0.45, rgb(255, 225, 95));
             this.addFloatingText(new FloatingText(p.x, p.y - 30, 'LEVEL UP!', rgb(255, 230, 100), 18, 1.2));
+            this.addFloatingText(new FloatingText(p.x, p.y - 50, '+10 Gold (Shop)', rgb(255, 205, 70), 13, 1.3));
             this.eventBus.publish('LevelUp', { level: p.level });
             if (p.level >= 5) this.unlockAchievement('LEVEL_5');
           }
@@ -540,6 +544,7 @@
       const vamp = p.getUpgradeCount('VAMPIRIC');
       if (vamp > 0) p.heal(4 * vamp);
 
+      this.addDecal(e.x, e.y, e.radius * 1.5, e.type.color, e.type.id === 'SKELETON_ARCHER' ? 'bones' : 'splat');
       this.particles.spawnBurst(e.x, e.y, e.type.isBoss ? 48 : 16, 60, 240, 5.5, 0.45, e.type.color, true);
       this.particles.spawnShockwave(e.x, e.y, e.radius * (e.type.isBoss ? 6 : 2.6), e.type.isBoss ? 0.6 : 0.26, e.type.color);
       if (e.elite) this.particles.spawnBurst(e.x, e.y, 14, 50, 200, 4.5, 0.55, rgb(255, 215, 90), true);
@@ -634,6 +639,12 @@
     spawnEnemy(e) { this.pendingEnemies.push(e); }
     spawnHazardZone(z) { this.pendingHazardZones.push(z); }
     addFloatingText(t) { this.floatingTexts.push(t); }
+    addDecal(x, y, r, color, kind) {
+      if (!this.decals) this.decals = [];
+      this.decals.push({ x, y, r, color, kind, seed: (x * 13.7 + y * 7.3) | 0, born: this.runDurationSeconds });
+      if (this.decals.length > 110) this.decals.shift();
+    }
+    getAimWorld() { return this.aimWorld || new CH.Vec(this.player.x, this.player.y); }
     publishEvent(type, data) {
       if (type === 'DashPerformed') this.stats.dashes++;
       else if (type === 'AttackPerformed') { this.stats.attacks++; if (data && data.critical) this.stats.crits++; }

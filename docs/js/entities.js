@@ -23,8 +23,12 @@
   hero('VANGUARD', 135, 210, 26, 0.34, 0.14, 30, 4.5, 11.0, rgb(72, 168, 255), rgb(190, 232, 255));
   hero('ARCANIST', 95, 222, 21, 0.30, 0.16, 10, 4.0, 12.0, rgb(174, 96, 255), rgb(102, 240, 255));
   hero('SHADOWBLADE', 105, 252, 16, 0.19, 0.28, 0, 3.5, 10.0, rgb(58, 228, 168), rgb(210, 255, 120));
+  // Seltene Kämpfer (Web-Version 1.5.0): im Shop kaufbar, einer ist am Anfang gratis
+  hero('BARBARIAN', 165, 205, 30, 0.50, 0.12, 0, 6.0, 13.0, rgb(196, 92, 52), rgb(255, 192, 112));
+  hero('RANGER', 92, 238, 18, 0.33, 0.22, 0, 6.5, 9.0, rgb(86, 166, 72), rgb(222, 255, 150));
+  hero('PALADIN', 125, 212, 23, 0.42, 0.10, 25, 6.0, 15.0, rgb(226, 194, 104), rgb(255, 250, 210));
   CH.HeroClass = HeroClass;
-  CH.HERO_CLASSES = [HeroClass.VANGUARD, HeroClass.ARCANIST, HeroClass.SHADOWBLADE];
+  CH.HERO_CLASSES = [HeroClass.VANGUARD, HeroClass.ARCANIST, HeroClass.SHADOWBLADE, HeroClass.BARBARIAN, HeroClass.RANGER, HeroClass.PALADIN];
 
   const EnemyType = {};
   function etype(id, baseHp, baseSpeed, contactDamage, radius, xpReward, scoreReward, color, isBoss) {
@@ -256,11 +260,13 @@
       return this.heroClass.baseSpeed * mult * this.getSpeedMultiplierFromStatus();
     }
     getEffectiveDamage() {
-      return this.heroClass.baseDamage * (1 + 0.20 * this.getUpgradeCount('POWER_STRIKE') + 0.30 * this.getUpgradeCount('CHRONO_OVERDRIVE'));
+      const rage = this.hasStatus('RAGE') ? 0.35 : 0;
+      return this.heroClass.baseDamage * (1 + 0.20 * this.getUpgradeCount('POWER_STRIKE') + 0.30 * this.getUpgradeCount('CHRONO_OVERDRIVE') + rage);
     }
     getEffectiveAttackCooldown() {
       let bonus = 1 + 0.18 * this.getUpgradeCount('RAPID_HANDS');
       if (this.hasStatus('FRENZY')) bonus += 0.45;
+      if (this.hasStatus('RAGE')) bonus += 0.25;
       return Math.max(0.08, this.heroClass.attackCooldown / bonus);
     }
     getEffectiveCritChance() {
@@ -302,6 +308,20 @@
             if (this.pos().distanceTo(e.pos()) <= 115) {
               e.applyStatus('SLOW', 1.2, 0.35);
               world.damageEnemy(e, 4 * frost, false, 0, 0);
+            }
+          }
+        }
+      }
+
+      // Paladin: Heilige Weihe verletzt Gegner in der Nähe
+      if (this.hasStatus('CONSECRATE')) {
+        this.consecrateTick = (this.consecrateTick || 0) + dt;
+        if (this.consecrateTick >= 0.5) {
+          this.consecrateTick = 0;
+          for (const e of world.getEnemies().slice()) {
+            if (e.active && this.pos().distanceTo(e.pos()) <= 125 + e.radius) {
+              e.applyStatus('SLOW', 0.8, 0.3);
+              world.damageEnemy(e, this.getEffectiveDamage() * 0.45, false, 0, 0, rgb(255, 230, 140));
             }
           }
         }
@@ -355,9 +375,14 @@
       const crit = world.getRandom().nextDouble() < this.getEffectiveCritChance();
       const dmg = this.getEffectiveDamage() * (crit ? this.getCritMultiplier() : 1);
       const extra = this.getUpgradeCount('MULTISHOT');
-      if (this.heroClass.id === 'VANGUARD') this.vanguardSlash(dmg, crit, extra, world);
-      else if (this.heroClass.id === 'ARCANIST') this.arcanistBolts(dmg, crit, extra, world);
-      else this.shadowDaggers(dmg, crit, extra, world);
+      switch (this.heroClass.id) {
+        case 'VANGUARD': this.vanguardSlash(dmg, crit, extra, world); break;
+        case 'ARCANIST': this.arcanistBolts(dmg, crit, extra, world); break;
+        case 'BARBARIAN': this.barbarianWhirl(dmg, crit, extra, world); break;
+        case 'RANGER': this.rangerArrows(dmg, crit, extra, world); break;
+        case 'PALADIN': this.paladinSmash(dmg, crit, extra, world); break;
+        default: this.shadowDaggers(dmg, crit, extra, world);
+      }
       world.publishEvent('AttackPerformed', { classId: this.heroClass.id, critical: crit });
       return true;
     }
@@ -381,6 +406,63 @@
               this.applyWeaponOnHitEffects(e, fd, crit, world);
             }
           }
+        }
+      }
+    }
+
+    /** Barbar: Rundum-Axthieb um den Helden. */
+    barbarianWhirl(dmg, crit, extra, world) {
+      const reach = 80 * (1 + 0.2 * extra);
+      world.getParticles().spawnSlash(this.x, this.y, this.facingAngle, 355, reach * 0.85, crit ? rgb(255, 224, 96) : this.heroClass.accentColor);
+      for (const e of world.getEnemies().slice()) {
+        if (!e.active) continue;
+        const to = new Vec(e.x - this.x, e.y - this.y);
+        if (to.length() <= reach + e.radius && world.getMap().hasLineOfSight(this.x, this.y, e.x, e.y)) {
+          const dir = to.normalize();
+          const fd = this.applyExecutioner(dmg, e);
+          world.damageEnemy(e, fd, crit, dir.x * 300, dir.y * 300);
+          this.applyWeaponOnHitEffects(e, fd, crit, world);
+          if (this.hasStatus('RAGE')) this.heal(fd * 0.12);
+        }
+      }
+    }
+
+    /** Jägerin: schneller, durchschlagender Pfeil auf große Distanz. */
+    rangerArrows(dmg, crit, extra, world) {
+      const count = 1 + extra;
+      const spread = 6 * Math.PI / 180;
+      const start = this.facingAngle - spread * (count - 1) / 2;
+      for (let i = 0; i < count; i++) {
+        const a = start + i * spread;
+        const v = Vec.fromAngle(a, 860);
+        const p = new Projectile(this.x + Math.cos(a) * 16, this.y + Math.sin(a) * 16, v.x, v.y, 5, dmg, true, 1.2, this.heroClass.accentColor);
+        p.crit = crit;
+        p.kind = 'arrow';
+        p.bouncesLeft = this.getUpgradeCount('RICOCHET');
+        p.pierceLeft = 1 + this.getUpgradeCount('RICOCHET');
+        p.explosive = crit && this.getUpgradeCount('EXPLOSIVE_IMPACT') > 0;
+        world.spawnProjectile(p);
+      }
+    }
+
+    /** Paladin: wuchtiger Hammerschlag nach vorne, kritische Treffer betäuben kurz. */
+    paladinSmash(dmg, crit, extra, world) {
+      const reach = 76 * (1 + 0.2 * extra);
+      const halfArc = 55 * Math.PI / 180;
+      world.getParticles().spawnSlash(this.x, this.y, this.facingAngle, 110, reach * 0.85, crit ? rgb(255, 240, 150) : this.heroClass.accentColor);
+      const facing = Vec.fromAngle(this.facingAngle, 1);
+      for (const e of world.getEnemies().slice()) {
+        if (!e.active) continue;
+        const to = new Vec(e.x - this.x, e.y - this.y);
+        const dist = to.length();
+        if (dist > reach + e.radius) continue;
+        const dir = to.normalize();
+        const angleDiff = Math.acos(CH.clamp(facing.dot(dir), -1, 1));
+        if ((dist < this.radius + e.radius + 12 || angleDiff <= halfArc) && world.getMap().hasLineOfSight(this.x, this.y, e.x, e.y)) {
+          const fd = this.applyExecutioner(dmg, e);
+          world.damageEnemy(e, fd, crit, dir.x * 280, dir.y * 280);
+          if (crit) e.applyStatus('STUN', 0.4, 1);
+          this.applyWeaponOnHitEffects(e, fd, crit, world);
         }
       }
     }
@@ -453,6 +535,30 @@
             e.applyStatus('SLOW', 3.2, 0.55);
           }
         }
+      } else if (this.heroClass.id === 'BARBARIAN') {
+        // Axtwurf: große, sich drehende Axt, die alles durchschlägt
+        const v = Vec.fromAngle(this.facingAngle, 520);
+        const p = new Projectile(this.x, this.y, v.x, v.y, 13, base * 2.0, true, 0.9, this.heroClass.accentColor);
+        p.kind = 'axe'; p.pierceLeft = 99;
+        world.spawnProjectile(p);
+        world.getCamera().addShake(0.12);
+      } else if (this.heroClass.id === 'RANGER') {
+        // Pfeilregen auf die Zielposition
+        const aim = world.getAimWorld ? world.getAimWorld() : new Vec(this.x + Math.cos(this.facingAngle) * 220, this.y + Math.sin(this.facingAngle) * 220);
+        for (let i = 0; i < 8; i++) {
+          const ox = i === 0 ? 0 : world.getRandom().nextDouble(-70, 70);
+          const oy = i === 0 ? 0 : world.getRandom().nextDouble(-70, 70);
+          const hz = new HazardZone(aim.x + ox, aim.y + oy, 42, 0.3 + i * 0.06, base * 1.15, false, rgb(200, 255, 140));
+          hz.kind = 'arrows';
+          world.spawnHazardZone(hz);
+        }
+      } else if (this.heroClass.id === 'PALADIN') {
+        // Heiliger Hammer: fliegt geradeaus, durchschlägt und betäubt
+        const v = Vec.fromAngle(this.facingAngle, 480);
+        const p = new Projectile(this.x, this.y, v.x, v.y, 12, base * 1.7, true, 1.0, rgb(255, 235, 150));
+        p.kind = 'hammer'; p.pierceLeft = 99;
+        p.applyStatus = 'STUN'; p.statusDuration = 0.6; p.statusMagnitude = 1;
+        world.spawnProjectile(p);
       } else {
         const blades = 9, cone = 135 * Math.PI / 180;
         const start = this.facingAngle - cone / 2;
@@ -496,6 +602,31 @@
           world.spawnHazardZone(hz);
         }
         world.getCamera().addShake(0.35);
+      } else if (this.heroClass.id === 'BARBARIAN') {
+        this.applyStatus('RAGE', 6, 1);
+        parts.spawnShockwave(this.x, this.y, 110, 0.3, rgb(255, 70, 40));
+        world.getCamera().addShake(0.25);
+        world.addFloatingText(new FloatingText(this.x, this.y - 28, 'RAGE!', rgb(255, 90, 60), 16, 0.9));
+      } else if (this.heroClass.id === 'RANGER') {
+        // Salto rückwärts + Fächer aus durchschlagenden Pfeilen
+        const back = Vec.fromAngle(this.facingAngle + Math.PI, 1);
+        this.dashDirX = back.x; this.dashDirY = back.y;
+        this.dashTimer = Config.DASH_DURATION * 1.3;
+        this.invulnTimer = Math.max(this.invulnTimer, 0.35);
+        for (let i = -2; i <= 2; i++) {
+          const a = this.facingAngle + i * 0.17;
+          const v = Vec.fromAngle(a, 880);
+          const p = new Projectile(this.x, this.y, v.x, v.y, 5, base * 1.3, true, 1.0, this.heroClass.accentColor);
+          p.kind = 'arrow'; p.pierceLeft = 3;
+          p.applyStatus = 'SLOW'; p.statusDuration = 2; p.statusMagnitude = 0.4;
+          world.spawnProjectile(p);
+        }
+      } else if (this.heroClass.id === 'PALADIN') {
+        this.heal(this.maxHp * 0.15);
+        this.applyStatus('CONSECRATE', 5, 1);
+        this.consecrateTick = 0.5;
+        parts.spawnShockwave(this.x, this.y, 125, 0.4, rgb(255, 230, 140));
+        world.addFloatingText(new FloatingText(this.x, this.y - 28, '+' + Math.round(this.maxHp * 0.15) + ' HP', rgb(140, 255, 160), 16, 0.9));
       } else {
         this.applyStatus('FRENZY', 5, 0.45);
         this.dashCooldownTimer = 0;

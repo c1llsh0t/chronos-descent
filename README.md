@@ -84,7 +84,7 @@ java -cp out de.chronos.Main
 
 ## Heldenklassen, Gegner & Roguelite-Systeme
 
-### 3 Spielbare Heldenklassen
+### Spielbare Heldenklassen (Web-Version: 6)
 1. **Klingenwächter (Vanguard):** Nahkampf-Tank mit breitem Schwertbogen, blockendem Schild-Dash (zerstört gegnerische Geschosse), Wirbelnova (`[Q]`, Betäubung) und Unbezwingbarer Ägis (`[E]`, Schild + Unverwundbarkeit).
 2. **Arkanmagier (Arcanist):** Fernkämpfer mit zielsuchenden Arkanbolzen, Teleport-Dash, Frostnova (`[Q]`, Verlangsamung) und Meteorsturm (`[E]`, 5 verzögerte Flächenexplosionen).
 3. **Schattenjäger (Shadowblade):** Schneller Assassine mit Gift-Wurfdolchen, Explosions-Köder beim Dash, Klingenfächer (`[Q]`, 9 Dolche) und Schattenrausch (`[E]`, Cooldown-Reset + Rausch).
@@ -241,6 +241,30 @@ Im Hauptmenü unter **Statistik** steht in Tabellen alles, was du über alle Run
 Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stufe, Ebene, Kombo, schnellster Sieg) ·
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
+
+## Änderungen in Version 1.5.0-web – Shop, neue Kämpfer & Lexikon
+
+Nur die Web-Version (`docs/`). Die Schwierigkeitswerte bleiben wie in 1.3.0.
+
+**Gold & Shop** (Hauptmenü → **Shop** oder Taste **B**)
+- Nach jedem Run gibt es Gold, das bleibt: gesammeltes Gold + 10 pro Stufe + 40 pro Ebene (+150 bei Sieg), ×1,5 auf Schwer, ×2 auf Alptraum (Abbruch: die Hälfte)
+- **Neue Kämpfer kaufen:** Barbar, Jägerin und Paladin (selten, je 600 Gold). Beim ersten Start darf man sich **einen seltenen Kämpfer gratis** aussuchen.
+- **Kämpfer verbessern:** Stufe 1 bis 5 (mehr Leben, Schaden, Krit)
+- **Ausrüstung** pro Kämpfer mit je 3 Stufen: Waffe, Rüstung, Stiefel, Amulett, Zeitring
+- **Farben** pro Kämpfer: Standard, Gold, Schatten, Feuer, Eis, König
+- **Fortschritt zurücksetzen** (mit Sicherheitsabfrage) löscht Gold, Kämpfer, Stufen, Ausrüstung, Farben, Statistik, Bestenliste und Erfolge
+
+**Neue Kämpfer**
+- **Barbar:** Rundum-Axthieb, Axtwurf [Q], Blutrausch mit Lebensraub [E]
+- **Jägerin:** durchschlagende Pfeile, Pfeilregen [Q], Salto mit Pfeilfächer [E]
+- **Paladin:** Hammerschlag, Heiliger Hammer [Q], Heilige Weihe (heilt + Schadenszone) [E]
+
+**Gegner mit einfachen Namen und Level**
+- Schleim, Großer Schleim, Käfer, Skelett, Ork, Hexe, Geist und Malakor – über jedem Gegner steht Name und Level (Lv.1–3 = Ebene)
+
+**Lexikon** (Hauptmenü oder Taste **X**): Tabelle aller Gegner mit Leben und Schaden pro Level und Schwierigkeit, plus alle Fähigkeiten und Abklingzeiten der Kämpfer.
+
+**Grafik:** Banner, Ketten, Kristalle, Runen und Totenkopf-Nischen an den Wänden; Spinnweben, Kerzen, Pfützen und Totenköpfe am Boden; bleibende Kampfspuren (Flecken, Brandspuren, Knochen); treibender Nebel; laufende Füße; Gegner wackeln bei Treffern; Hexe mit Hexenhut.
 
 ## Änderungen in Version 1.4.0-web – neue Grafik & neue Gegner
 

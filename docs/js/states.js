@@ -80,28 +80,136 @@
   // -------------------------------------------------------------------------
   // Hauptmenü
   // -------------------------------------------------------------------------
+  // -------------------------------------------------------------------------
+  // Gemeinsame Zeichen-Helfer für Menü, Shop und Startauswahl
+  // -------------------------------------------------------------------------
+  const M = () => CH.Meta;
+  const TAU = Math.PI * 2;
+
+  function box(ctx, x, y, w, h, r, fill, stroke, lw) {
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1.4; ctx.stroke(); }
+  }
+  function txt(g, s, x, y, size, bold, color, align) {
+    g.setFont(size, bold);
+    g.setColor(color);
+    const w = g.stringWidth(s);
+    g.drawString(s, align === 'center' ? x - w / 2 : align === 'right' ? x - w : x, y);
+    return w;
+  }
+  function coinIcon(ctx, x, y, r) {
+    const gr = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
+    gr.addColorStop(0, '#fff3a8'); gr.addColorStop(0.5, '#ffcc33'); gr.addColorStop(1, '#c98a15');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#8a5a10'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = 'rgba(138,90,16,0.7)'; ctx.beginPath(); ctx.arc(x, y, r * 0.6, 0, TAU); ctx.stroke();
+  }
+  function coinsBadge(g, x, y, coins) {
+    const ctx = g.ctx;
+    g.setFont(18, true);
+    const s = String(coins);
+    const w = g.stringWidth(s) + 52;
+    box(ctx, x - w, y, w, 38, 10, 'rgba(18,20,34,0.92)', 'rgba(255,205,70,0.85)', 1.6);
+    coinIcon(ctx, x - w + 20, y + 19, 10);
+    g.setColor(rgb(255, 222, 110)); g.drawString(s, x - w + 38, y + 26);
+  }
+  function lockIcon(ctx, x, y, s) {
+    ctx.fillStyle = '#d8dde8'; ctx.strokeStyle = '#d8dde8'; ctx.lineWidth = s * 0.22;
+    ctx.beginPath(); ctx.arc(x, y - s * 0.35, s * 0.42, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(x - s * 0.62, y - s * 0.35, s * 1.24, s * 0.95, s * 0.15); ctx.fill();
+    ctx.fillStyle = '#2a2f3c'; ctx.fillRect(x - s * 0.08, y - s * 0.05, s * 0.16, s * 0.35);
+  }
+  function pips(ctx, x, y, n, max, color, size) {
+    const s = size || 7;
+    for (let i = 0; i < max; i++) {
+      ctx.fillStyle = i < n ? color : 'rgba(255,255,255,0.12)';
+      ctx.beginPath();
+      const cx = x + i * (s * 1.6) + s / 2;
+      ctx.moveTo(cx, y - s / 2); ctx.lineTo(cx + s / 2, y); ctx.lineTo(cx, y + s / 2); ctx.lineTo(cx - s / 2, y); ctx.closePath(); ctx.fill();
+    }
+  }
+  function rarityTag(g, x, y, id, align) {
+    const r = M().rarity(id);
+    const c = M().RARITY_COLOR[r];
+    const label = I().t('rarity.' + r);
+    g.setFont(10, true);
+    const w = g.stringWidth(label) + 12;
+    const bx = align === 'right' ? x - w : x;
+    box(g.ctx, bx, y, w, 16, 5, c.withAlpha(0.18).css, c.css, 1);
+    g.setColor(c); g.drawString(label, bx + 6, y + 12);
+  }
+  /** Gebaute Heldenklasse mit anderer Farbe (für Farb-Vorschau). */
+  function withSkin(hc, skin) {
+    const o = Object.create(hc);
+    if (skin.primary) { o.primaryColor = skin.primary; o.accentColor = skin.accent; } else {
+      o.primaryColor = hc.baseClass.primaryColor; o.accentColor = hc.baseClass.accentColor;
+    }
+    o.skinId = skin.id;
+    return o;
+  }
+  function gearIcon(ctx, kind, x, y, c) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    switch (kind) {
+      case 'sword':
+        ctx.beginPath(); ctx.moveTo(-9, 9); ctx.lineTo(9, -9); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-9, 2); ctx.lineTo(-2, 9); ctx.stroke(); break;
+      case 'shield':
+        ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(9, -7); ctx.lineTo(8, 3); ctx.quadraticCurveTo(0, 12, -8, 3); ctx.lineTo(-9, -7); ctx.closePath(); ctx.stroke(); break;
+      case 'boot':
+        ctx.beginPath(); ctx.moveTo(-5, -10); ctx.lineTo(-5, 6); ctx.lineTo(9, 6); ctx.lineTo(9, 2); ctx.lineTo(2, 0); ctx.lineTo(2, -10); ctx.stroke(); break;
+      case 'gem':
+        ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(8, -2); ctx.lineTo(0, 10); ctx.lineTo(-8, -2); ctx.closePath(); ctx.fill(); break;
+      default:
+        ctx.beginPath(); ctx.arc(0, 2, 8, 0, TAU); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(4, -11); ctx.lineTo(-4, -11); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // -------------------------------------------------------------------------
+  // Hauptmenü
+  // -------------------------------------------------------------------------
   class MenuState {
     constructor(sm, ctx) {
       this.sm = sm; this.ctx = ctx;
-      this.selectedClass = CH.HeroClass.VANGUARD;
+      const meta = ctx.saveManager.meta;
+      this.selectedId = meta.lastHero || 'VANGUARD';
+      if (!M().isUnlocked(meta, this.selectedId)) this.selectedId = 'VANGUARD';
       this.selectedDifficulty = CH.Difficulty.NORMAL;
       this.seedText = '';
       this.seedFocused = false;
       this.animTime = 0;
-      this.classCards = [rect(120, 210, 320, 175), rect(480, 210, 320, 175), rect(840, 210, 320, 175)];
+      this.classCards = CH.HERO_CLASSES.map((_, i) => rect(52 + i * 198, 196, 186, 168));
       this.diffButtons = [rect(120, 425, 160, 40), rect(292, 425, 160, 40), rect(464, 425, 160, 40)];
       this.seedBox = rect(690, 425, 470, 40);
+      this.shopBtn = rect(250, 505, 190, 50);
       this.startBtn = rect(460, 505, 360, 50);
+      this.lexBtn = rect(840, 505, 190, 50);
       this.highscoreBtn = rect(130, 575, 240, 42);
       this.statsBtn = rect(382, 575, 170, 42);
       this.helpBtn = rect(564, 575, 230, 42);
       this.langBtn = rect(806, 575, 170, 42);
       this.fullscreenBtn = rect(988, 575, 162, 42);
+      this.starterChecked = false;
     }
+    get meta() { return this.ctx.saveManager.meta; }
+    get selectedClass() { return CH.HeroClass[this.selectedId]; }
     click() { this.ctx.eventBus.publish('UiClick'); }
+
+    selectHero(id) {
+      if (M().isUnlocked(this.meta, id)) { this.selectedId = id; this.click(); }
+      else { this.click(); this.sm.push(new ShopState(this.sm, this.ctx, id)); }
+    }
 
     update(dt, input) {
       this.animTime += dt;
+      if (!this.starterChecked) {
+        this.starterChecked = true;
+        if (!this.meta.starterPicked) { this.sm.push(new StarterState(this.sm, this.ctx, this)); return; }
+      }
+      if (!M().isUnlocked(this.meta, this.selectedId)) this.selectedId = 'VANGUARD';
       if (input.wasMousePressed(B1)) this.seedFocused = U.isHovered(this.seedBox, input);
       if (this.seedFocused) {
         let ch;
@@ -115,17 +223,18 @@
       }
       input.clearTypedChars();
 
-      if (input.wasKeyPressed('Digit1')) { this.selectedClass = CH.HeroClass.VANGUARD; this.click(); }
-      if (input.wasKeyPressed('Digit2')) { this.selectedClass = CH.HeroClass.ARCANIST; this.click(); }
-      if (input.wasKeyPressed('Digit3')) { this.selectedClass = CH.HeroClass.SHADOWBLADE; this.click(); }
+      CH.HERO_CLASSES.forEach((hc, i) => { if (input.wasKeyPressed('Digit' + (i + 1))) this.selectHero(hc.id); });
       if (input.wasKeyPressed('KeyL')) this.toggleLanguage();
       if (input.wasKeyPressed('KeyM')) this.toggleMute();
+      if (input.wasKeyPressed('KeyB')) { this.click(); this.sm.push(new ShopState(this.sm, this.ctx, this.selectedId)); return; }
       if (input.wasKeyPressed('F11')) this.ctx.toggleFullscreen();
 
-      CH.HERO_CLASSES.forEach((hc, i) => { if (U.isClicked(this.classCards[i], input)) { this.selectedClass = hc; this.click(); } });
+      CH.HERO_CLASSES.forEach((hc, i) => { if (U.isClicked(this.classCards[i], input)) this.selectHero(hc.id); });
       CH.DIFFICULTIES.forEach((d, i) => { if (U.isClicked(this.diffButtons[i], input)) { this.selectedDifficulty = d; this.click(); } });
 
       if (U.isClicked(this.startBtn, input) || input.wasKeyPressed('Enter')) this.startNewRun();
+      else if (U.isClicked(this.lexBtn, input) || input.wasKeyPressed('KeyX')) { this.click(); this.sm.push(new LexiconState(this.sm, this.ctx)); }
+      else if (U.isClicked(this.shopBtn, input)) { this.click(); this.sm.push(new ShopState(this.sm, this.ctx, this.selectedId)); }
       else if (U.isClicked(this.highscoreBtn, input)) { this.click(); this.sm.push(new HighscoreState(this.sm, this.ctx)); }
       else if (U.isClicked(this.statsBtn, input)) { this.click(); this.sm.push(new StatsState(this.sm, this.ctx)); }
       else if (U.isClicked(this.helpBtn, input)) { this.click(); this.sm.push(new HelpState(this.sm, this.ctx)); }
@@ -137,9 +246,13 @@
     toggleMute() { this.ctx.sound.toggleMute(); this.ctx.saveManager.setMuted(this.ctx.sound.isMuted()); }
 
     startNewRun() {
+      if (!M().isUnlocked(this.meta, this.selectedId)) return;
       const seed = CH.SeededRandom.parseSeed(this.seedText);
       this.click();
-      const s = new CH.GameSession(this.selectedClass, this.selectedDifficulty, seed, this.ctx.eventBus, this.ctx.saveManager);
+      const save = this.ctx.saveManager;
+      save.meta.lastHero = this.selectedId; save.save();
+      const hero = M().buildHero(save, this.selectedId);
+      const s = new CH.GameSession(hero, this.selectedDifficulty, seed, this.ctx.eventBus, save);
       this.sm.push(new PlayingState(this.sm, this.ctx, s));
     }
 
@@ -153,11 +266,14 @@
       }
       U.drawCentered(g, 'CHRONOS', W / 2, 78, 54, true, rgb(235, 242, 255));
       U.drawCentered(g, "AETHELGARD'S DESCENT  •  " + I().t('subtitle'), W / 2, 112, 16, true, rgb(126, 204, 255));
+      coinsBadge(g, W - 40, 24, this.meta.coins);
 
-      g.setFont(15, true); g.setColor(rgb(195, 208, 232)); g.drawString(I().t('menu.select_class'), 120, 192);
-      CH.HERO_CLASSES.forEach((hc, i) => this.classCard(g, this.classCards[i], hc, i + 1, hc === this.selectedClass, U.isHovered(this.classCards[i], input)));
+      g.setFont(15, true); g.setColor(rgb(195, 208, 232)); g.drawString(I().t('menu.select_class'), 52, 186);
+      CH.HERO_CLASSES.forEach((hc, i) => this.classCard(g, this.classCards[i], hc, i + 1, hc.id === this.selectedId, U.isHovered(this.classCards[i], input)));
+      const sel = this.selectedClass;
+      U.drawCentered(g, sel.description(), W / 2, 388, 13, false, rgb(190, 202, 226));
 
-      g.setFont(14, true); g.setColor(rgb(195, 208, 232)); g.drawString(I().t('menu.difficulty'), 120, 412);
+      g.setFont(14, true); g.setColor(rgb(195, 208, 232)); g.drawString(I().t('menu.difficulty'), 120, 416);
       CH.DIFFICULTIES.forEach((d, i) => {
         const r = this.diffButtons[i], active = d === this.selectedDifficulty, hov = U.isHovered(r, input);
         g.setColor(active ? rgb(48, 72, 118) : (hov ? rgb(32, 38, 60) : rgb(20, 24, 38)));
@@ -168,7 +284,7 @@
       });
 
       const sb = this.seedBox;
-      g.setFont(14, true); g.setColor(rgb(195, 208, 232)); g.drawString(I().t('menu.seed'), sb.x, 412);
+      g.setFont(14, true); g.setColor(rgb(195, 208, 232)); g.drawString(I().t('menu.seed'), sb.x, 416);
       g.setColor(this.seedFocused ? rgb(32, 42, 68) : rgb(20, 24, 38)); g.fillRoundRect(sb.x, sb.y, sb.w, sb.h, 8);
       g.setColor(this.seedFocused ? rgb(110, 225, 255) : rgb(75, 92, 128)); g.setStroke(this.seedFocused ? 2.2 : 1.3);
       g.drawRoundRect(sb.x, sb.y, sb.w, sb.h, 8);
@@ -180,33 +296,412 @@
         g.setColor(Color.WHITE); g.drawString(this.seedText + cursor, sb.x + 14, sb.y + 25);
       }
 
-      U.drawButton(g, this.startBtn, I().t('menu.start'), U.isHovered(this.startBtn, input), this.selectedClass.accentColor);
+      U.drawButton(g, this.shopBtn, I().t('menu.shop') + ' [B]', U.isHovered(this.shopBtn, input), rgb(255, 205, 70));
+      coinIcon(g.ctx, this.shopBtn.x + 26, this.shopBtn.y + 25, 8);
+      U.drawButton(g, this.startBtn, I().t('menu.start'), U.isHovered(this.startBtn, input), sel.accentColor);
+      U.drawButton(g, this.lexBtn, I().t('menu.lexicon') + ' [X]', U.isHovered(this.lexBtn, input), rgb(140, 205, 255));
       U.drawButton(g, this.highscoreBtn, I().t('menu.highscores'), U.isHovered(this.highscoreBtn, input), rgb(255, 206, 78));
       U.drawButton(g, this.statsBtn, I().t('menu.stats'), U.isHovered(this.statsBtn, input), rgb(255, 150, 90));
       U.drawButton(g, this.helpBtn, I().t('menu.help'), U.isHovered(this.helpBtn, input), rgb(120, 210, 255));
       U.drawButton(g, this.langBtn, I().t('menu.language'), U.isHovered(this.langBtn, input), rgb(145, 235, 180));
       U.drawButton(g, this.fullscreenBtn, I().t('menu.fullscreen'), U.isHovered(this.fullscreenBtn, input), rgb(255, 105, 115));
-      U.drawCentered(g, I().t('menu.hint'), W / 2, 665, 13, false, rgb(148, 162, 192));
+      U.drawCentered(g, I().t('menu.hint') + '   |   B: Shop   |   X: ' + I().t('menu.lexicon'), W / 2, 665, 13, false, rgb(148, 162, 192));
       U.drawCentered(g, `v${Config.VERSION}  •  K Mujkanovic  •  c1llsh0t`, W / 2, 700, 11, false, rgb(90, 100, 128));
     }
 
     classCard(g, r, hc, num, selected, hovered) {
-      g.setColor(selected ? rgb(28, 36, 62) : (hovered ? rgb(24, 28, 48) : rgb(16, 20, 34)));
-      g.fillRoundRect(r.x, r.y, r.w, r.h, 12);
-      g.setColor(selected ? hc.accentColor : rgb(68, 84, 120)); g.setStroke(selected ? 2.6 : 1.4);
-      g.drawRoundRect(r.x, r.y, r.w, r.h, 12);
-      g.setColor(hc.primaryColor); g.fillOval(r.x + 16, r.y + 18, 28, 28);
-      g.setColor(hc.accentColor); g.setStroke(1.4); g.drawOval(r.x + 16, r.y + 18, 28, 28);
-      g.setFont(17, true); g.setColor(Color.WHITE); g.drawString(`[${num}] ${hc.displayName()}`, r.x + 54, r.y + 34);
-      g.setFont(12, true); g.setColor(hc.accentColor); g.drawString(hc.role(), r.x + 16, r.y + 62);
-      g.setFont(12, false); g.setColor(rgb(195, 206, 228));
-      let ly = r.y + 84;
-      for (const line of U.wrapText(g, hc.description(), r.w - 32)) { g.drawString(line, r.x + 16, ly); ly += 17; }
-      g.setFont(12, true, true); g.setColor(rgb(165, 220, 255));
-      g.drawString(`HP:${Math.trunc(hc.baseHp)}  ATK:${Math.trunc(hc.baseDamage)}  SPD:${Math.trunc(hc.baseSpeed)}  CRIT:${Math.round(hc.baseCritChance * 100)}%`, r.x + 16, r.y + r.h - 14);
+      const ctx = g.ctx, meta = this.meta;
+      const unlocked = M().isUnlocked(meta, hc.id);
+      const built = M().buildHero(this.ctx.saveManager, hc.id);
+      box(ctx, r.x, r.y, r.w, r.h, 12, selected ? 'rgb(28,36,62)' : (hovered ? 'rgb(24,28,48)' : 'rgb(16,20,34)'),
+        selected ? built.accentColor.css : 'rgb(68,84,120)', selected ? 2.6 : 1.4);
+      const cx = r.x + r.w / 2;
+      ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 12); ctx.clip();
+      CH.drawHeroPreview(ctx, built, cx, r.y + 50, 1.75, this.animTime, selected ? this.animTime * 1.5 : -Math.PI / 2 + 0.2);
+      ctx.restore();
+      rarityTag(g, r.x + 8, r.y + 8, hc.id);
+      txt(g, '[' + num + ']', r.x + r.w - 10, r.y + 20, 12, true, rgb(140, 155, 185), 'right');
+      txt(g, hc.displayName(), cx, r.y + 104, 15, true, unlocked ? Color.WHITE : rgb(150, 158, 175), 'center');
+      if (unlocked) {
+        const lv = M().heroLevel(meta, hc.id);
+        const lw = txt(g, `${I().t('shop.level')} ${lv}`, cx - 44, r.y + 122, 11, true, rgb(255, 215, 110));
+        pips(ctx, cx - 40 + lw, r.y + 118, lv, M().MAX_HERO_LEVEL, '#ffd25a', 6);
+        g.setFont(10, true); g.setColor(built.accentColor);
+        const role = U.wrapText(g, hc.role(), r.w - 16)[0];
+        txt(g, role, cx, r.y + 142, 10, true, built.accentColor, 'center');
+        txt(g, `HP ${Math.trunc(built.baseHp)}  ATK ${Math.round(built.baseDamage)}  SPD ${Math.trunc(built.baseSpeed)}`, cx, r.y + r.h - 12, 10, true, rgb(165, 220, 255), 'center');
+      } else {
+        box(ctx, r.x, r.y, r.w, r.h, 12, 'rgba(6,8,14,0.55)');
+        lockIcon(ctx, cx, r.y + 56, 20);
+        coinIcon(ctx, cx - 22, r.y + 126, 8);
+        txt(g, String(M().heroPrice(hc.id)), cx - 10, r.y + 131, 15, true, rgb(255, 222, 110));
+        txt(g, I().t('menu.locked'), cx, r.y + r.h - 12, 10, true, rgb(200, 208, 225), 'center');
+      }
     }
   }
   CH.MenuState = MenuState;
+
+  // -------------------------------------------------------------------------
+  // Startauswahl: einen seltenen Kämpfer gratis wählen
+  // -------------------------------------------------------------------------
+  class StarterState {
+    constructor(sm, ctx, menu) {
+      this.sm = sm; this.ctx = ctx; this.menu = menu; this.t = 0;
+      this.ids = CH.HERO_CLASSES.filter(h => M().rarity(h.id) === 'RARE').map(h => h.id);
+      this.cards = this.ids.map((_, i) => rect(130 + i * 350, 200, 320, 380));
+      this.btns = this.cards.map(c => rect(c.x + 30, c.y + c.h - 62, c.w - 60, 44));
+    }
+    update(dt, input) {
+      this.t += dt;
+      this.ids.forEach((id, i) => {
+        if (U.isClicked(this.btns[i], input) || U.isClicked(this.cards[i], input) || input.wasKeyPressed('Digit' + (i + 1))) {
+          if (M().pickStarter(this.ctx.saveManager, id)) {
+            this.ctx.eventBus.publish('UiClick');
+            this.menu.selectedId = id;
+            this.sm.pop();
+          }
+        }
+      });
+    }
+    render(g, input) {
+      const ctx = g.ctx;
+      bgGradient(g, rgb(10, 14, 30), rgb(22, 12, 36));
+      U.drawCentered(g, I().t('starter.title'), W / 2, 110, 32, true, rgb(120, 195, 255));
+      U.drawCentered(g, I().t('starter.sub'), W / 2, 148, 15, false, rgb(195, 205, 228));
+      this.ids.forEach((id, i) => {
+        const r = this.cards[i], hov = U.isHovered(r, input);
+        const hc = CH.HeroClass[id];
+        box(ctx, r.x, r.y, r.w, r.h, 16, hov ? 'rgb(28,36,64)' : 'rgb(18,22,40)', hov ? hc.accentColor.css : 'rgba(90,170,255,0.6)', hov ? 2.6 : 1.6);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const gr = ctx.createRadialGradient(r.x + r.w / 2, r.y + 110, 4, r.x + r.w / 2, r.y + 110, 110);
+        gr.addColorStop(0, hc.accentColor.withAlpha(0.25).css); gr.addColorStop(1, hc.accentColor.withAlpha(0).css);
+        ctx.fillStyle = gr; ctx.fillRect(r.x, r.y, r.w, 230);
+        ctx.restore();
+        CH.drawHeroPreview(ctx, hc, r.x + r.w / 2, r.y + 110, 3.4, this.t, this.t * (hov ? 2 : 0.6));
+        rarityTag(g, r.x + 14, r.y + 14, id);
+        txt(g, hc.displayName(), r.x + r.w / 2, r.y + 210, 24, true, Color.WHITE, 'center');
+        txt(g, hc.role(), r.x + r.w / 2, r.y + 234, 13, true, hc.accentColor, 'center');
+        g.setFont(13, false); g.setColor(rgb(195, 206, 228));
+        let ly = r.y + 262;
+        for (const line of U.wrapText(g, hc.description(), r.w - 40)) { g.drawString(line, r.x + 20, ly); ly += 18; }
+        U.drawButton(g, this.btns[i], `[${i + 1}] ${I().t('starter.pick')}`, U.isHovered(this.btns[i], input) || hov, hc.accentColor);
+      });
+    }
+  }
+  CH.StarterState = StarterState;
+
+  // -------------------------------------------------------------------------
+  // Shop: Kämpfer kaufen, verbessern, Ausrüstung, Farben, Zurücksetzen
+  // -------------------------------------------------------------------------
+  class ShopState {
+    constructor(sm, ctx, heroId) {
+      this.sm = sm; this.ctx = ctx; this.t = 0;
+      this.sel = heroId && CH.HeroClass[heroId] ? heroId : 'VANGUARD';
+      this.rows = CH.HERO_CLASSES.map((_, i) => rect(36, 88 + i * 88, 350, 80));
+      this.mainBtn = rect(720, 266, 300, 44);
+      this.playBtn = rect(1032, 266, 196, 44);
+      this.gearBoxes = M().GEAR.map((_, i) => rect(412 + i * 168, 352, 156, 128));
+      this.skinBoxes = M().SKINS.map((_, i) => rect(412 + i * 138, 520, 128, 112));
+      this.backBtn = rect(36, 652, 200, 46);
+      this.resetBtn = rect(1000, 652, 240, 46);
+      this.confirmYes = rect(420, 400, 210, 48);
+      this.confirmNo = rect(650, 400, 210, 48);
+      this.confirm = false;
+      this.msg = null; this.msgT = 0; this.msgGood = true;
+    }
+    get save() { return this.ctx.saveManager; }
+    get meta() { return this.ctx.saveManager.meta; }
+    note(text, good) { this.msg = text; this.msgT = 2.2; this.msgGood = good; }
+    click() { this.ctx.eventBus.publish('UiClick'); }
+
+    update(dt, input) {
+      this.t += dt;
+      if (this.msgT > 0) this.msgT -= dt;
+      if (this.confirm) {
+        if (U.isClicked(this.confirmYes, input)) {
+          this.save.resetProgress(); this.confirm = false; this.click();
+          this.sel = 'VANGUARD';
+          this.sm.replaceAll(new MenuState(this.sm, this.ctx));
+        } else if (U.isClicked(this.confirmNo, input) || input.wasKeyPressed('Escape')) { this.confirm = false; this.click(); }
+        return;
+      }
+      if (U.isClicked(this.backBtn, input) || input.wasKeyPressed('Escape') || input.wasKeyPressed('KeyB')) {
+        this.click(); this.sm.pop(); return;
+      }
+      if (U.isClicked(this.resetBtn, input)) { this.confirm = true; this.click(); return; }
+      CH.HERO_CLASSES.forEach((hc, i) => {
+        if (U.isClicked(this.rows[i], input) || input.wasKeyPressed('Digit' + (i + 1))) { this.sel = hc.id; this.click(); }
+      });
+      const id = this.sel, meta = this.meta;
+      const unlocked = M().isUnlocked(meta, id);
+      if (U.isClicked(this.mainBtn, input)) {
+        if (!unlocked) {
+          if (M().buyHero(this.save, id)) { this.note(I().t('shop.bought'), true); this.ctx.eventBus.publish('LevelUp', {}); }
+          else this.note(I().t('shop.no_gold'), false);
+        } else if (M().levelCost(meta, id) != null) {
+          if (M().upgradeHero(this.save, id)) { this.note(I().t('shop.upgraded'), true); this.ctx.eventBus.publish('LevelUp', {}); }
+          else this.note(I().t('shop.no_gold'), false);
+        }
+        this.click();
+      }
+      if (unlocked && U.isClicked(this.playBtn, input)) {
+        this.click();
+        const menu = this.sm.belowTop();
+        if (menu && menu instanceof MenuState) menu.selectedId = id;
+        this.meta.lastHero = id; this.save.save();
+        this.sm.pop();
+        return;
+      }
+      M().GEAR.forEach((gear, i) => {
+        if (!U.isClicked(this.gearBoxes[i], input)) return;
+        this.click();
+        if (!unlocked) { this.note(I().t('shop.locked_first'), false); return; }
+        if (M().gearCost(meta, id, gear.id) == null) return;
+        if (M().upgradeGear(this.save, id, gear.id)) this.note(I().t('shop.upgraded'), true);
+        else this.note(I().t('shop.no_gold'), false);
+      });
+      M().SKINS.forEach((skin, i) => {
+        if (!U.isClicked(this.skinBoxes[i], input)) return;
+        this.click();
+        const r = M().buyOrSelectSkin(this.save, id, skin.id);
+        if (r === 'locked') this.note(I().t('shop.locked_first'), false);
+        else if (r === 'nogold') this.note(I().t('shop.no_gold'), false);
+      });
+    }
+
+    render(g, input) {
+      const ctx = g.ctx, meta = this.meta, id = this.sel;
+      const base = CH.HeroClass[id];
+      const unlocked = M().isUnlocked(meta, id);
+      const built = M().buildHero(this.save, id);
+      bgGradient(g, rgb(12, 14, 26), rgb(24, 16, 30));
+      txt(g, I().t('shop.title'), W / 2, 58, 34, true, rgb(255, 210, 90), 'center');
+      coinsBadge(g, W - 40, 26, meta.coins);
+      txt(g, I().t('shop.fighters'), 40, 78, 13, true, rgb(175, 190, 220));
+
+      // Kämpferliste
+      CH.HERO_CLASSES.forEach((hc, i) => {
+        const r = this.rows[i], s = hc.id === id, hov = U.isHovered(r, input);
+        const owned = M().isUnlocked(meta, hc.id);
+        const b = M().buildHero(this.save, hc.id);
+        box(ctx, r.x, r.y, r.w, r.h, 12, s ? 'rgb(30,38,66)' : hov ? 'rgb(24,28,48)' : 'rgb(16,20,34)', s ? b.accentColor.css : 'rgb(60,74,108)', s ? 2.4 : 1.2);
+        ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 12); ctx.clip();
+        CH.drawHeroPreview(ctx, b, r.x + 42, r.y + 40, 1.5, this.t, s ? this.t * 1.5 : -Math.PI / 2 + 0.2);
+        ctx.restore();
+        txt(g, `[${i + 1}] ${hc.displayName()}`, r.x + 88, r.y + 30, 15, true, owned ? Color.WHITE : rgb(150, 158, 175));
+        rarityTag(g, r.x + r.w - 10, r.y + 10, hc.id, 'right');
+        if (owned) {
+          txt(g, `${I().t('shop.level')} ${M().heroLevel(meta, hc.id)} / ${M().MAX_HERO_LEVEL}`, r.x + 88, r.y + 54, 12, true, rgb(255, 215, 110));
+          pips(ctx, r.x + 180, r.y + 50, M().heroLevel(meta, hc.id), M().MAX_HERO_LEVEL, '#ffd25a', 7);
+        } else {
+          lockIcon(ctx, r.x + 88, r.y + 56, 12);
+          coinIcon(ctx, r.x + 112, r.y + 52, 7);
+          txt(g, String(M().heroPrice(hc.id)), r.x + 124, r.y + 57, 13, true, rgb(255, 222, 110));
+        }
+      });
+
+      // Detail-Bereich
+      box(ctx, 400, 88, 840, 552, 14, 'rgba(16,20,36,0.9)', 'rgba(90,110,155,0.6)', 1.4);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const gr = ctx.createRadialGradient(500, 190, 4, 500, 190, 110);
+      gr.addColorStop(0, built.accentColor.withAlpha(0.22).css); gr.addColorStop(1, built.accentColor.withAlpha(0).css);
+      ctx.fillStyle = gr; ctx.fillRect(390, 80, 220, 220);
+      ctx.restore();
+      CH.drawHeroPreview(ctx, built, 500, 186, 3.6, this.t, this.t * 0.9);
+      txt(g, base.displayName(), 620, 132, 28, true, Color.WHITE);
+      rarityTag(g, 620, 142, id);
+      txt(g, base.role(), 700, 155, 13, true, built.accentColor);
+      g.setFont(12, false); g.setColor(rgb(190, 200, 222));
+      let dy = 180;
+      for (const line of U.wrapText(g, base.description(), 600)) { g.drawString(line, 620, dy); dy += 16; }
+
+      // Werte: jetzt -> nächste Stufe
+      const lvl = M().heroLevel(meta, id);
+      const cur = M().stats(meta, id);
+      let next = null;
+      if (unlocked && lvl < M().MAX_HERO_LEVEL) {
+        const fake = { levels: Object.assign({}, meta.levels, { [id]: lvl + 1 }), gear: meta.gear };
+        next = M().stats(fake, id);
+      }
+      const statRows = [['HP', cur.hp, next && next.hp], ['ATK', cur.dmg, next && next.dmg], ['SPD', cur.speed, next && next.speed],
+        ['CRIT', Math.round(cur.crit * 100) + '%', next && Math.round(next.crit * 100) + '%']];
+      if (cur.shield > 0) statRows.push(['SHD', cur.shield, next && next.shield]);
+      statRows.forEach(([k, v, n], i) => {
+        const x = 620 + i * 112, y = 232;
+        txt(g, k, x, y - 4, 10, true, rgb(140, 160, 195));
+        const w = txt(g, String(v), x, y + 14, 15, true, Color.WHITE);
+        if (n != null && String(n) !== String(v)) txt(g, '→ ' + n, x + w + 4, y + 14, 12, true, rgb(120, 235, 140));
+      });
+
+      // Hauptknopf
+      let label, can = true;
+      if (!unlocked) label = `${I().t('shop.buy')}  ${M().heroPrice(id)}`;
+      else if (M().levelCost(meta, id) != null) label = `${I().fmt('shop.upgrade', lvl + 1)}  ${M().levelCost(meta, id)}`;
+      else { label = I().t('shop.max'); can = false; }
+      U.drawButton(g, this.mainBtn, label, can && U.isHovered(this.mainBtn, input), rgb(255, 205, 70));
+      if (can) coinIcon(ctx, this.mainBtn.x + this.mainBtn.w - 22, this.mainBtn.y + 22, 8);
+      if (unlocked) U.drawButton(g, this.playBtn, I().t('shop.play'), U.isHovered(this.playBtn, input), built.accentColor);
+      txt(g, `${I().t('shop.level')} ${lvl} / ${M().MAX_HERO_LEVEL}`, 440, 288, 13, true, rgb(255, 215, 110));
+      pips(ctx, 440, 304, unlocked ? lvl : 0, M().MAX_HERO_LEVEL, '#ffd25a', 9);
+
+      // Ausrüstung
+      txt(g, I().t('shop.gear'), 414, 340, 15, true, rgb(205, 215, 238));
+      M().GEAR.forEach((gear, i) => {
+        const r = this.gearBoxes[i], hov = U.isHovered(r, input);
+        const gl = M().gearLevel(meta, id, gear.id), cost = M().gearCost(meta, id, gear.id);
+        box(ctx, r.x, r.y, r.w, r.h, 10, hov && unlocked ? 'rgb(30,36,60)' : 'rgb(20,24,40)', gl > 0 ? gear.color.css : 'rgb(60,72,100)', gl > 0 ? 2 : 1.2);
+        gearIcon(ctx, gear.icon, r.x + 24, r.y + 26, gl > 0 ? gear.color.css : 'rgb(120,130,150)');
+        txt(g, I().t('gear.' + gear.id), r.x + 44, r.y + 30, 13, true, Color.WHITE);
+        pips(ctx, r.x + 14, r.y + 54, gl, M().MAX_GEAR_LEVEL, gear.color.css, 9);
+        g.setFont(10, false); g.setColor(rgb(170, 182, 208));
+        let ly = r.y + 78;
+        for (const line of U.wrapText(g, I().t('gear.' + gear.id + '.desc'), r.w - 20)) { g.drawString(line, r.x + 10, ly); ly += 13; }
+        if (cost != null) {
+          coinIcon(ctx, r.x + 20, r.y + r.h - 14, 7);
+          txt(g, String(cost), r.x + 32, r.y + r.h - 9, 13, true, unlocked && meta.coins >= cost ? rgb(255, 222, 110) : rgb(150, 130, 100));
+        } else txt(g, 'MAX', r.x + 12, r.y + r.h - 9, 12, true, gear.color);
+      });
+
+      // Farben
+      txt(g, I().t('shop.colors'), 414, 510, 15, true, rgb(205, 215, 238));
+      const activeSkin = M().selectedSkin(meta, id);
+      M().SKINS.forEach((skin, i) => {
+        const r = this.skinBoxes[i], hov = U.isHovered(r, input);
+        const owned = M().skinOwned(meta, id, skin.id), active = activeSkin === skin.id;
+        box(ctx, r.x, r.y, r.w, r.h, 10, hov && unlocked ? 'rgb(30,36,60)' : 'rgb(20,24,40)', active ? 'rgb(120,235,140)' : 'rgb(60,72,100)', active ? 2.2 : 1.2);
+        CH.drawHeroPreview(ctx, withSkin(built, skin), r.x + r.w / 2, r.y + 38, 1.6, this.t, 0.5);
+        txt(g, I().t('skin.' + skin.id), r.x + r.w / 2, r.y + 78, 12, true, Color.WHITE, 'center');
+        if (active) txt(g, I().t('shop.equipped'), r.x + r.w / 2, r.y + 98, 11, true, rgb(120, 235, 140), 'center');
+        else if (owned) txt(g, I().t('shop.owned'), r.x + r.w / 2, r.y + 98, 11, true, rgb(170, 185, 210), 'center');
+        else {
+          coinIcon(ctx, r.x + r.w / 2 - 18, r.y + 94, 7);
+          txt(g, String(skin.price), r.x + r.w / 2 - 6, r.y + 99, 12, true, rgb(255, 222, 110));
+        }
+      });
+
+      U.drawButton(g, this.backBtn, I().t('hs.back'), U.isHovered(this.backBtn, input), rgb(200, 212, 235));
+      U.drawButton(g, this.resetBtn, I().t('shop.reset'), U.isHovered(this.resetBtn, input), rgb(255, 80, 90));
+      g.setFont(11, false); g.setColor(rgb(150, 162, 190));
+      const info = U.wrapText(g, I().t('shop.earn'), 720);
+      info.forEach((line, i) => U.drawCentered(g, line, W / 2 + 18, 668 + i * 15, 11, false, rgb(150, 162, 190)));
+
+      if (this.msgT > 0 && this.msg) {
+        const a = Math.min(1, this.msgT * 2);
+        g.setFont(16, true);
+        const w = g.stringWidth(this.msg) + 40;
+        ctx.globalAlpha = a;
+        box(ctx, W / 2 - w / 2 + 210, 92, w, 36, 10, 'rgba(14,16,28,0.95)', this.msgGood ? 'rgb(120,235,140)' : 'rgb(255,90,100)', 2);
+        txt(g, this.msg, W / 2 + 210, 116, 16, true, this.msgGood ? rgb(150, 245, 165) : rgb(255, 130, 135), 'center');
+        ctx.globalAlpha = 1;
+      }
+
+      if (this.confirm) {
+        ctx.fillStyle = 'rgba(4,5,10,0.78)'; ctx.fillRect(0, 0, W, H);
+        box(ctx, 360, 230, 560, 250, 16, 'rgb(22,18,30)', 'rgb(255,80,90)', 2.4);
+        txt(g, I().t('shop.reset_q'), W / 2, 290, 24, true, rgb(255, 120, 125), 'center');
+        g.setFont(14, false); g.setColor(rgb(210, 214, 230));
+        U.wrapText(g, I().t('shop.reset_info'), 480).forEach((line, i) => U.drawCentered(g, line, W / 2, 330 + i * 20, 14, false, rgb(210, 214, 230)));
+        U.drawButton(g, this.confirmYes, I().t('shop.reset_yes'), U.isHovered(this.confirmYes, input), rgb(255, 80, 90));
+        U.drawButton(g, this.confirmNo, I().t('shop.reset_no'), U.isHovered(this.confirmNo, input), rgb(200, 212, 235));
+      }
+    }
+  }
+  CH.ShopState = ShopState;
+
+  // -------------------------------------------------------------------------
+  // Lexikon: Tabelle aller Gegner und aller Kämpfer-Fähigkeiten
+  // -------------------------------------------------------------------------
+  class LexiconState {
+    constructor(sm, ctx) {
+      this.sm = sm; this.ctx = ctx; this.t = 0; this.tab = 0;
+      this.diff = CH.Difficulty.NORMAL;
+      this.tabBtns = [rect(36, 74, 200, 38), rect(246, 74, 270, 38)];
+      this.diffBtns = CH.DIFFICULTIES.map((_, i) => rect(860 + i * 128, 74, 118, 38));
+      this.backBtn = rect(36, 656, 200, 44);
+    }
+    update(dt, input) {
+      this.t += dt;
+      if (U.isClicked(this.backBtn, input) || input.wasKeyPressed('Escape')) { this.ctx.eventBus.publish('UiClick'); this.sm.pop(); return; }
+      this.tabBtns.forEach((b, i) => { if (U.isClicked(b, input)) { this.tab = i; this.ctx.eventBus.publish('UiClick'); } });
+      if (input.wasKeyPressed('Tab') || input.wasKeyPressed('ArrowRight') || input.wasKeyPressed('ArrowLeft')) this.tab = 1 - this.tab;
+      if (this.tab === 0) CH.DIFFICULTIES.forEach((d, i) => { if (U.isClicked(this.diffBtns[i], input)) { this.diff = d; this.ctx.eventBus.publish('UiClick'); } });
+    }
+    tabButton(g, r, label, active, hov) {
+      box(g.ctx, r.x, r.y, r.w, r.h, 9, active ? 'rgb(40,56,96)' : hov ? 'rgb(28,34,56)' : 'rgb(18,22,36)', active ? 'rgb(120,205,255)' : 'rgb(70,86,120)', active ? 2 : 1.2);
+      txt(g, label, r.x + r.w / 2, r.y + 25, 14, true, active ? Color.WHITE : rgb(185, 198, 222), 'center');
+    }
+    render(g, input) {
+      const ctx = g.ctx;
+      bgGradient(g, rgb(12, 14, 26), rgb(20, 14, 30));
+      txt(g, I().t('lex.title'), W / 2, 52, 32, true, rgb(140, 205, 255), 'center');
+      this.tabButton(g, this.tabBtns[0], I().t('lex.tab_enemies'), this.tab === 0, U.isHovered(this.tabBtns[0], input));
+      this.tabButton(g, this.tabBtns[1], I().t('lex.tab_fighters'), this.tab === 1, U.isHovered(this.tabBtns[1], input));
+      if (this.tab === 0) this.enemies(g, input); else this.fighters(g, input);
+      U.drawButton(g, this.backBtn, I().t('hs.back'), U.isHovered(this.backBtn, input), rgb(200, 212, 235));
+    }
+    enemies(g, input) {
+      const ctx = g.ctx, d = this.diff;
+      CH.DIFFICULTIES.forEach((dd, i) => this.tabButton(g, this.diffBtns[i], I().t('diff.' + dd.name), dd === d, U.isHovered(this.diffBtns[i], input)));
+      const ids = ['SLIME', 'ELDER_SLIME', 'BOMBER', 'SKELETON_ARCHER', 'BERSERKER', 'NECROMANCER', 'WRAITH', 'BOSS_MALAKOR'];
+      const mainDmg = { BOMBER: 22, SKELETON_ARCHER: 14, NECROMANCER: 12, BOSS_MALAKOR: 24 };
+      const x0 = 36, y0 = 124, rowH = 62, w = W - 72;
+      box(ctx, x0, y0, w, 30 + ids.length * rowH, 12, 'rgba(16,20,36,0.92)', 'rgba(90,110,155,0.6)', 1.3);
+      const cols = [x0 + 90, x0 + 300, x0 + 520, x0 + 740];
+      [I().t('lex.col_enemy'), I().t('lex.col_hp'), I().t('lex.col_dmg'), I().t('lex.col_ability')].forEach((h, i) => txt(g, h, cols[i], y0 + 20, 12, true, rgb(130, 190, 255)));
+      ids.forEach((id, i) => {
+        const T = CH.EnemyType[id], y = y0 + 30 + i * rowH;
+        if (i % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(x0 + 2, y, w - 4, rowH); }
+        ctx.save(); ctx.beginPath(); ctx.rect(x0 + 4, y, 80, rowH); ctx.clip();
+        CH.drawEnemyPreview(ctx, id, x0 + 46, y + rowH / 2 + 4, T.isBoss ? 0.75 : 1.25, this.t + i);
+        ctx.restore();
+        txt(g, I().t('enemy.' + id), cols[0], y + 28, 16, true, T.color);
+        txt(g, T.isBoss ? 'Boss' : 'Lv.1 – 3', cols[0], y + 46, 11, true, rgb(160, 170, 195));
+        const lv = T.isBoss ? [3] : [1, 2, 3];
+        const hp = lv.map(L => Math.round(T.baseHp * d.enemyHealthMultiplier * (1 + (L - 1) * CH.Balance.FLOOR_HP_SCALING) * (T.isBoss ? 1.15 : 1)));
+        const dmgBase = mainDmg[id] || T.contactDamage;
+        const dm = lv.map(L => Math.round(dmgBase * d.enemyDamageMultiplier * (1 + (L - 1) * CH.Balance.FLOOR_DAMAGE_SCALING)));
+        const lvCol = [rgb(155, 227, 122), rgb(111, 184, 255), rgb(213, 139, 255)];
+        let x = cols[1];
+        hp.forEach((v, k) => { x += txt(g, String(v), x, y + 36, 15, true, T.isBoss ? rgb(255, 120, 140) : lvCol[k]) + 4; if (k < hp.length - 1) x += txt(g, '/', x, y + 36, 13, false, rgb(110, 120, 145)) + 4; });
+        x = cols[2];
+        dm.forEach((v, k) => { x += txt(g, String(v), x, y + 36, 15, true, T.isBoss ? rgb(255, 120, 140) : lvCol[k]) + 4; if (k < dm.length - 1) x += txt(g, '/', x, y + 36, 13, false, rgb(110, 120, 145)) + 4; });
+        g.setFont(12, false); g.setColor(rgb(205, 212, 230));
+        U.wrapText(g, I().t('ability.' + id), w - (cols[3] - x0) - 16).slice(0, 2).forEach((line, k) => g.drawString(line, cols[3], y + 28 + k * 16));
+      });
+      g.setFont(12, false);
+      U.drawCentered(g, I().t('lex.elite'), W / 2 + 100, y0 + 30 + ids.length * rowH + 26, 12, false, rgb(255, 215, 110));
+    }
+    fighters(g, input) {
+      const ctx = g.ctx, save = this.ctx.saveManager;
+      const x0 = 36, y0 = 124, rowH = 84, w = W - 72;
+      box(ctx, x0, y0, w, 30 + CH.HERO_CLASSES.length * rowH, 12, 'rgba(16,20,36,0.92)', 'rgba(90,110,155,0.6)', 1.3);
+      const cols = [x0 + 96, x0 + 300, x0 + 530, x0 + 760, x0 + 990];
+      const colW = 220;
+      [I().t('lex.col_class') || '', I().t('lex.col_attack'), I().t('lex.col_dash'), I().t('lex.col_q'), I().t('lex.col_e')].forEach((h, i) => { if (i > 0) txt(g, h, cols[i], y0 + 20, 12, true, rgb(130, 190, 255)); });
+      CH.HERO_CLASSES.forEach((hc, i) => {
+        const y = y0 + 30 + i * rowH;
+        const built = CH.Meta.buildHero(save, hc.id);
+        if (i % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(x0 + 2, y, w - 4, rowH); }
+        ctx.save(); ctx.beginPath(); ctx.rect(x0 + 4, y, 84, rowH); ctx.clip();
+        CH.drawHeroPreview(ctx, built, x0 + 46, y + rowH / 2 + 2, 1.8, this.t + i, -Math.PI / 2 + 0.2);
+        ctx.restore();
+        txt(g, hc.displayName(), cols[0], y + 30, 16, true, built.accentColor);
+        rarityTag(g, cols[0], y + 40, hc.id);
+        txt(g, `HP ${Math.trunc(built.baseHp)} · ATK ${Math.round(built.baseDamage)}`, cols[0], y + 74, 10, true, rgb(165, 220, 255));
+        const keys = ['atk', 'dash', 'q', 'e'];
+        keys.forEach((k, j) => {
+          g.setFont(12, false); g.setColor(rgb(210, 216, 232));
+          const lines = U.wrapText(g, I().t('ab.' + hc.id + '.' + k), colW).slice(0, 3);
+          lines.forEach((line, n) => g.drawString(line, cols[j + 1], y + 26 + n * 16));
+          let cd = null;
+          if (k === 'atk') cd = hc.attackCooldown; else if (k === 'dash') cd = Config.DASH_COOLDOWN; else if (k === 'q') cd = built.skillQCooldown; else cd = built.skillECooldown;
+          txt(g, `${I().t('lex.cd')}: ${cd.toFixed(cd < 1 ? 2 : 1)} s`, cols[j + 1], y + rowH - 10, 10, true, rgb(140, 150, 175));
+        });
+      });
+    }
+  }
+  CH.LexiconState = LexiconState;
+
 
   // -------------------------------------------------------------------------
   // Spielzustand
@@ -258,7 +753,8 @@
 
   function freshRun(sm, ctx, old) {
     old.commitStats(old.runFinished ? (old.victory ? 'WIN' : 'DEATH') : 'ABANDON');
-    const s = new CH.GameSession(old.player.heroClass, old.difficulty, CH.SeededRandom.parseSeed(''), ctx.eventBus, ctx.saveManager);
+    const heroId = old.player.heroClass.id;
+    const s = new CH.GameSession(CH.Meta.buildHero(ctx.saveManager, heroId), old.difficulty, CH.SeededRandom.parseSeed(''), ctx.eventBus, ctx.saveManager);
     sm.replaceAll(new MenuState(sm, ctx));
     sm.push(new PlayingState(sm, ctx, s));
   }
@@ -368,7 +864,7 @@
       const s = this.session, v = s.victory;
       bgGradient(g, v ? rgb(14, 28, 42) : rgb(32, 12, 20), rgb(10, 11, 18));
       U.drawCentered(g, v ? I().t('end.victory') : I().t('end.gameover'), W / 2, 120, 34, true, v ? rgb(255, 218, 88) : rgb(255, 92, 102));
-      const bx = 340, by = 175, bw = 600, bh = 325;
+      const bx = 340, by = 160, bw = 600, bh = 360;
       g.setColor(rgb(18, 22, 36, 235)); g.fillRoundRect(bx, by, bw, bh, 16);
       g.setColor(v ? rgb(255, 208, 82) : rgb(220, 75, 90)); g.setStroke(1); g.drawRoundRect(bx, by, bw, bh, 16);
       const rows = [
@@ -380,11 +876,18 @@
         [I().t('end.duration'), CH.formatTime(s.runDurationSeconds), Color.WHITE],
         [I().t('hud.seed'), String(s.seed), rgb(135, 215, 255)],
       ];
+      if (s.reward) rows.push([I().t('end.coins'), '+' + s.reward.total, rgb(255, 210, 80)]);
       rows.forEach(([label, value, col], i) => {
-        const x = bx + 42, y = by + 50 + i * 40, w = bw - 84;
+        const x = bx + 42, y = by + 44 + i * 38, w = bw - 84;
         g.setFont(16, false); g.setColor(rgb(180, 195, 220)); g.drawString(label, x, y);
         g.setFont(17, true); g.setColor(col); g.drawString(value, x + w - g.stringWidth(value), y);
       });
+      if (s.reward) {
+        const r = s.reward.parts;
+        const det = I().fmt('end.coins_detail', r.gold, r.levels, r.floors, r.victory).replace('%s', String(s.reward.mult));
+        U.drawCentered(g, det, W / 2, by + bh - 14, 12, false, rgb(190, 175, 120));
+        g.setFont(12, false);
+      }
       U.drawButton(g, this.retryBtn, I().t('end.play_again'), U.isHovered(this.retryBtn, input), rgb(100, 225, 255));
       U.drawButton(g, this.menuBtn, I().t('end.menu'), U.isHovered(this.menuBtn, input), rgb(200, 212, 235));
     }
