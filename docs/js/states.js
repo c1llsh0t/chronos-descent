@@ -9,8 +9,8 @@
   const W = Config.LOGICAL_WIDTH, H = Config.LOGICAL_HEIGHT;
   const I = () => CH.I18n;
   const B1 = CH.Input.BUTTON1, B3 = CH.Input.BUTTON3;
-  /** Pixel-Look: 0 = Leicht (Standard), 1 = Mittel, 2 = Aus (Anteil der Auflösung der Spielwelt) */
-  const PIXEL_FACTORS = [0.95, 0.8, 1];
+  /** Pixel-Look: 0 = Aus (Standard), 1 = Leicht, 2 = Mittel (Anteil der Auflösung der Spielwelt) */
+  const PIXEL_FACTORS = [1, 0.95, 0.8];
 
   class StateManager {
     constructor() { this.stack = []; }
