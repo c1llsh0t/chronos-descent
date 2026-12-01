@@ -89,11 +89,12 @@ java -cp out de.chronos.Main
 2. **Arkanmagier (Arcanist):** Fernkämpfer mit zielsuchenden Arkanbolzen, Teleport-Dash, Frostnova (`[Q]`, Verlangsamung) und Meteorsturm (`[E]`, 5 verzögerte Flächenexplosionen).
 3. **Schattenjäger (Shadowblade):** Schneller Assassine mit Gift-Wurfdolchen, Explosions-Köder beim Dash, Klingenfächer (`[Q]`, 9 Dolche) und Schattenrausch (`[E]`, Cooldown-Reset + Rausch).
 
-### 6 Gegnertypen + Boss-Phasen
+### Gegnertypen + Boss-Phasen
 - **Schleimling & Älterer Schleim:** Verfolgt den Spieler via A*; Ältere Schleime spalten sich beim Tod in zwei kleine Schleime.
 - **Skelettschütze:** Hält optimale Kampfdistanz (Kiting), weicht seitlich aus und warnt vor jedem Schuss mit einer roten Ziellinie (Telegraphing).
 - **Eisenbrecher (Berserker):** Telegraphiert einen schnellen Sturmangriff; weicht der Spieler aus und der Berserker prallt gegen eine Wand, betäubt er sich selbst (`STUN!`).
 - **Nekromant:** Hält Abstand, beschwört Diener und feuert Schatten-Salven.
+- **Zünderkäfer & Zeitphantom (nur Web-Version):** Kamikaze-Käfer mit Lunte bzw. teleportierender Geist mit Zustoß; dazu Elite-Champions mit goldener Aura.
 - **Malakor, der Chronos-Wächter (Ebene 3 Boss):** Zweiphasiger Boss mit rotierender Geschoss-Spirale und telegraphierten Boden-Slams; unter 50 % HP folgt Phase II mit schnellerer Doppelspirale, Dreifach-Slams und Beschwörung.
 
 ---
@@ -240,6 +241,27 @@ Im Hauptmenü unter **Statistik** steht in Tabellen alles, was du über alle Run
 Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stufe, Ebene, Kombo, schnellster Sieg) ·
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
+
+## Änderungen in Version 1.4.0-web – neue Grafik & neue Gegner
+
+Nur die Web-Version (`docs/`). Alle Schwierigkeitswerte aus 1.3.0 bleiben unverändert – die Neuerungen machen das Spiel eher noch etwas härter.
+
+**Grafik**
+- Prozedurale Kachel-Texturen je Ebene (Steinplatten, Risse, Moos / Kristalle / Runen, Geröll, Knochen), Wände mit Mauerwerk-Vorderseite und Kantenlicht, Säulen, Schatten an Wänden (Ambient Occlusion)
+- Weiche Lichtkarte statt harter Nebel-Kacheln, Vignette, flackernde Feuerschalen mit Glut, additive Leuchteffekte für Magie, Geschosse und Beute
+- Neue detaillierte Figuren für alle Helden (mit Umhang, Waffe, Schwertschwung) und alle Gegner, Malakor als Uhrwerk-Wächter mit Zahnrad und Zifferblatt
+- Geschoss-Spuren, Pfeile, Dolche, Schädelgeschosse, Meteore; bessere Telegraphen (Ziellaser, Sturm-Bahn mit Pfeilen, Runenkreise)
+- Schadenszahlen mit Kontur und Pop-Effekt, roter Bildrand bei wenig Leben und bei Treffern
+- Überarbeitetes HUD: Balken mit nachlaufender Schadensspur, Fähigkeiten mit Symbolen und Abklingring, Boss-Balken mit Phasenmarke
+- Statische Kacheln werden zwischengespeichert, damit es trotz mehr Details flüssig läuft
+
+**Gegner**
+- **Zünderkäfer (neu):** schnell, zündet in der Nähe des Spielers eine kurze Lunte und explodiert (rote Zone = ausweichen). Ersetzt einen Teil der Schleime.
+- **Zeitphantom (neu, ab Ebene 2):** umkreist den Spieler, markiert einen Punkt hinter ihm, teleportiert sich dorthin und stößt zu. Ersetzt einen Teil der Skelettschützen.
+- **Elite-Champions:** 9–17 % der Gegner (je nach Ebene) sind Elite: goldene Aura und Krone, +70 % Leben, größer, schneller, mehr Kontaktschaden – dafür doppelte EP/Punkte und mehr Gold.
+- Skelettschützen zielen mit Vorhalt, Berserker lenken im Sturmangriff nach, Schleime hüpfen, Nekromanten springen weg, wenn man ihnen zu nahe kommt.
+- Malakor hat einen neuen Angriff, den **Zeitring**: ein Ring aus Geschossen mit einer Lücke, durch die man ausweichen muss.
+- Gleicher Seed = gleicher Dungeon bleibt erhalten (Varianten nutzen einen eigenen Zufallsstrom).
 
 ## Änderungen in Version 1.3.0 – brutal
 

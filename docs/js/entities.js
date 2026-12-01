@@ -36,6 +36,9 @@
   etype('BERSERKER', 88, 96, 22, 18, 30, 42, rgb(235, 88, 68), false);
   etype('NECROMANCER', 68, 84, 16, 16, 36, 55, rgb(178, 84, 255), false);
   etype('BOSS_MALAKOR', 1400, 102, 24, 28, 150, 500, rgb(255, 58, 98), true);
+  // Neu in 1.4.0-web: kamikaze-artiger Zünderkäfer und teleportierendes Zeitphantom
+  etype('BOMBER', 34, 150, 10, 12, 18, 26, rgb(255, 150, 60), false);
+  etype('WRAITH', 60, 118, 18, 15, 32, 46, rgb(110, 232, 220), false);
   CH.EnemyType = EnemyType;
 
   const Rarity = {
@@ -124,6 +127,7 @@
     constructor(x, y, radius, delay, damage, hurtsPlayer, color) {
       this.x = x; this.y = y; this.radius = radius; this.totalDelay = delay; this.remainingDelay = delay;
       this.damage = damage; this.hurtsPlayer = hurtsPlayer; this.color = color; this.detonated = false;
+      this.kind = 'zone'; // nur für die Darstellung
     }
     progress() { return 1 - CH.clamp(this.remainingDelay / this.totalDelay, 0, 1); }
   }
@@ -334,7 +338,9 @@
       this.dashCooldownTimer = this.getDashCooldownMax();
       this.afterimageTick = 0;
       if (this.heroClass.id === 'SHADOWBLADE') {
-        world.spawnHazardZone(new HazardZone(this.x, this.y, 68, 0.28, this.getEffectiveDamage() * 1.4, false, this.heroClass.primaryColor));
+        const hz = new HazardZone(this.x, this.y, 68, 0.28, this.getEffectiveDamage() * 1.4, false, this.heroClass.primaryColor);
+        hz.kind = 'shadow';
+        world.spawnHazardZone(hz);
       } else if (this.heroClass.id === 'ARCANIST') {
         world.getParticles().spawnShockwave(this.x, this.y, 52, 0.22, this.heroClass.accentColor);
       }
@@ -388,6 +394,7 @@
         const v = Vec.fromAngle(a, 540);
         const p = new Projectile(this.x + Math.cos(a) * 18, this.y + Math.sin(a) * 18, v.x, v.y, 7, dmg, true, 1.5, this.heroClass.accentColor);
         p.crit = crit;
+        p.kind = 'arcane';
         p.homing = true;
         p.bouncesLeft = this.getUpgradeCount('RICOCHET');
         p.pierceLeft = this.getUpgradeCount('RICOCHET');
@@ -406,6 +413,7 @@
         const v = Vec.fromAngle(a, 690);
         const p = new Projectile(this.x + Math.cos(a) * 16, this.y + Math.sin(a) * 16, v.x, v.y, 5.5, dmg, true, 1.05, this.heroClass.accentColor);
         p.crit = crit;
+        p.kind = 'dagger';
         p.bouncesLeft = this.getUpgradeCount('RICOCHET');
         p.pierceLeft = 1 + this.getUpgradeCount('RICOCHET');
         p.explosive = crit && this.getUpgradeCount('EXPLOSIVE_IMPACT') > 0;
@@ -452,6 +460,7 @@
           const a = start + cone * i / (blades - 1);
           const v = Vec.fromAngle(a, 660);
           const p = new Projectile(this.x, this.y, v.x, v.y, 5.5, base * 1.25, true, 0.9, this.heroClass.accentColor);
+          p.kind = 'dagger';
           p.pierceLeft = 2;
           p.applyStatus = 'POISON'; p.statusDuration = 3; p.statusMagnitude = 5;
           world.spawnProjectile(p);
@@ -482,7 +491,9 @@
         for (let i = 0; i < 5; i++) {
           const ox = i === 0 ? 0 : world.getRandom().nextDouble(-78, 78);
           const oy = i === 0 ? 0 : world.getRandom().nextDouble(-78, 78);
-          world.spawnHazardZone(new HazardZone(aimWorld.x + ox, aimWorld.y + oy, 68, 0.32 + i * 0.10, base * 2.2, false, rgb(255, 118, 66)));
+          const hz = new HazardZone(aimWorld.x + ox, aimWorld.y + oy, 68, 0.32 + i * 0.10, base * 2.2, false, rgb(255, 118, 66));
+          hz.kind = 'meteor';
+          world.spawnHazardZone(hz);
         }
         world.getCamera().addShake(0.35);
       } else {
@@ -545,12 +556,16 @@
       this.crit = false; this.pierceLeft = 0; this.bouncesLeft = 0; this.homing = false; this.explosive = false;
       this.applyStatus = null; this.statusDuration = 0; this.statusMagnitude = 0;
       this.active = true; this.hitEnemies = new Set();
+      this.kind = fromPlayer ? 'bolt' : 'orb'; // nur für die Darstellung
+      this.trail = [];
     }
 
     update(dt, world) {
       if (!this.active) return;
       this.life -= dt;
       if (this.life <= 0) { this.active = false; return; }
+      this.trail.push(this.x, this.y);
+      if (this.trail.length > 16) this.trail.splice(0, 2);
       if (this.homing && this.fromPlayer) {
         let nearest = null, best = 280 * 280;
         for (const e of world.getEnemies()) {
@@ -619,7 +634,10 @@
     constructor(speedScale) { this.speedScale = speedScale; }
     update(enemy, dt, world) {
       const player = world.getPlayer();
-      const speed = enemy.type.baseSpeed * this.speedScale * enemy.getSpeedMultiplierFromStatus();
+      let speed = enemy.type.baseSpeed * this.speedScale * enemy.getSpeedMultiplierFromStatus();
+      // Schleime hüpfen: schnelle Sprünge und kurze Landephasen, im Mittel gleich schnell wie zuvor
+      enemy.hop = Math.abs(Math.sin((enemy.animTime + enemy.animOffset) * Math.PI * 1.6));
+      speed *= 0.6 + 0.63 * enemy.hop;
       const target = moveTargetAlongPath(enemy, player.pos(), world);
       const dir = target.sub(enemy.pos()).normalize();
       enemy.facingAngle = dir.angle();
@@ -638,15 +656,20 @@
       if (this.aimTimer > 0) {
         this.aimTimer -= dt;
         enemy.telegraphing = true;
+        enemy.aimProgress = 1 - this.aimTimer / 0.45;
         enemy.telegraphX1 = enemy.x; enemy.telegraphY1 = enemy.y;
         enemy.telegraphX2 = enemy.x + Math.cos(this.lockedAngle) * 320;
         enemy.telegraphY2 = enemy.y + Math.sin(this.lockedAngle) * 320;
         enemy.telegraphColor = rgb(255, 78, 78);
+        enemy.facingAngle = this.lockedAngle;
         if (this.aimTimer <= 0) {
           enemy.telegraphing = false;
+          enemy.aimProgress = 0;
           const v = Vec.fromAngle(this.lockedAngle, 345);
-          world.spawnProjectile(new Projectile(enemy.x + Math.cos(this.lockedAngle) * 14, enemy.y + Math.sin(this.lockedAngle) * 14,
-            v.x, v.y, 5.5, 14, false, 2.0, rgb(255, 95, 75)));
+          const arrow = new Projectile(enemy.x + Math.cos(this.lockedAngle) * 14, enemy.y + Math.sin(this.lockedAngle) * 14,
+            v.x, v.y, 5.5, 14, false, 2.0, rgb(255, 95, 75));
+          arrow.kind = 'arrow';
+          world.spawnProjectile(arrow);
           enemy.attackCooldownTimer = 1.65;
         } else {
           moveEnemy(enemy, world, 0, 0, 0, 1, dt);
@@ -670,7 +693,11 @@
 
       if (hasLos && dist < 390 && enemy.attackCooldownTimer <= 0) {
         this.aimTimer = 0.45;
-        this.lockedAngle = player.pos().sub(enemy.pos()).angle();
+        // Vorhalt: Der Schütze zielt dorthin, wo der Spieler gleich sein wird (teilweise Vorhersage)
+        const t = 0.45 + dist / 345;
+        const px = player.x + player.vx * t * 0.5, py = player.y + player.vy * t * 0.5;
+        const leadOk = world.getMap().hasLineOfSight(enemy.x, enemy.y, px, py);
+        this.lockedAngle = leadOk ? Math.atan2(py - enemy.y, px - enemy.x) : player.pos().sub(enemy.pos()).angle();
       }
     }
   }
@@ -681,6 +708,7 @@
       const player = world.getPlayer();
       const dist = enemy.pos().distanceTo(player.pos());
       const hasLos = world.getMap().hasLineOfSight(enemy.x, enemy.y, player.x, player.y);
+      enemy.chargePhase = this.phase;
       if (this.phase === 'CHASE') {
         enemy.telegraphing = false;
         const speed = enemy.type.baseSpeed * this.speedScale * enemy.getSpeedMultiplierFromStatus();
@@ -696,17 +724,32 @@
         }
       } else if (this.phase === 'WINDUP') {
         this.phaseTimer -= dt;
+        enemy.windup = 1 - this.phaseTimer / 0.55;
         enemy.telegraphing = true;
+        enemy.telegraphWidth = enemy.radius * 2;
         enemy.telegraphX1 = enemy.x; enemy.telegraphY1 = enemy.y;
         enemy.telegraphX2 = enemy.x + this.cdx * 260; enemy.telegraphY2 = enemy.y + this.cdy * 260;
         enemy.telegraphColor = rgb(255, 60, 40);
         if (this.phaseTimer <= 0) {
           enemy.telegraphing = false;
+          enemy.windup = 0;
           this.phase = 'CHARGING';
           this.phaseTimer = 0.52;
         }
       } else {
         this.phaseTimer -= dt;
+        // In der ersten Hälfte des Sturmangriffs lenkt der Berserker leicht nach
+        if (this.phaseTimer > 0.26) {
+          const want = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+          const cur = Math.atan2(this.cdy, this.cdx);
+          let diff = want - cur;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          const maxTurn = 1.5 * dt;
+          const na = cur + CH.clamp(diff, -maxTurn, maxTurn);
+          this.cdx = Math.cos(na); this.cdy = Math.sin(na);
+          enemy.facingAngle = na;
+        }
         const cs = 440 * this.speedScale;
         const dx = this.cdx * cs * dt, dy = this.cdy * cs * dt;
         if (world.getMap().collidesCircleWithWalls(enemy.x + dx, enemy.y + dy, enemy.radius)) {
@@ -715,6 +758,7 @@
           enemy.applyStatus('STUN', 1.15, 1);
           world.getCamera().addShake(0.22);
           world.getParticles().spawnBurst(enemy.x, enemy.y, 12, 40, 160, 4.5, 0.3, rgb(255, 200, 90), true);
+          world.getParticles().spawnDebris(enemy.x + this.cdx * enemy.radius, enemy.y + this.cdy * enemy.radius, 10, rgb(120, 112, 130));
           world.addFloatingText(new FloatingText(enemy.x, enemy.y - 22, 'STUN!', rgb(255, 220, 80), 14, 0.75));
         } else {
           enemy.x += dx; enemy.y += dy;
@@ -726,13 +770,36 @@
   }
 
   class NecromancerBehavior {
-    constructor(speedScale) { this.speedScale = speedScale; this.summonCooldown = 3.2; }
+    constructor(speedScale) { this.speedScale = speedScale; this.summonCooldown = 3.2; this.blinkCooldown = 2.5; }
     update(enemy, dt, world) {
       const player = world.getPlayer();
       const map = world.getMap();
       const dist = enemy.pos().distanceTo(player.pos());
       const speed = enemy.type.baseSpeed * this.speedScale * enemy.getSpeedMultiplierFromStatus();
-      this.summonCooldown = Math.max(0, this.summonCooldown - dt * world.getDifficulty().enemyAttackRate);
+      const rate = world.getDifficulty().enemyAttackRate;
+      this.summonCooldown = Math.max(0, this.summonCooldown - dt * rate);
+      this.blinkCooldown = Math.max(0, this.blinkCooldown - dt * rate);
+
+      // Schattensprung: Kommt der Spieler zu nah, teleportiert sich der Nekromant weg
+      if (dist < 125 && this.blinkCooldown <= 0) {
+        const away = enemy.pos().sub(player.pos()).normalize();
+        const base = away.lengthSquared() > 0 ? away.angle() : 0;
+        for (const rot of [0, 0.55, -0.55, 1.1, -1.1, 1.65, -1.65]) {
+          const a = base + rot;
+          const tx = enemy.x + Math.cos(a) * 175, ty = enemy.y + Math.sin(a) * 175;
+          if (!map.collidesCircleWithWalls(tx, ty, enemy.radius + 2) && map.hasLineOfSight(enemy.x, enemy.y, tx, ty)) {
+            world.getParticles().spawnBurst(enemy.x, enemy.y, 16, 40, 160, 5, 0.45, rgb(150, 70, 230), true);
+            world.getParticles().spawnShockwave(enemy.x, enemy.y, 46, 0.25, rgb(185, 95, 255));
+            enemy.x = tx; enemy.y = ty;
+            enemy.currentPath = [];
+            world.getParticles().spawnBurst(tx, ty, 16, 40, 160, 5, 0.45, rgb(150, 70, 230), true);
+            world.publishEvent('Blink', {});
+            break;
+          }
+        }
+        this.blinkCooldown = 6.5;
+      }
+
       let dir = Vec.ZERO;
       if (dist < 200) dir = enemy.pos().sub(player.pos()).normalize();
       else if (dist > 360 || !map.hasLineOfSight(enemy.x, enemy.y, player.x, player.y)) {
@@ -741,15 +808,19 @@
       enemy.facingAngle = player.pos().sub(enemy.pos()).angle();
       moveEnemy(enemy, world, dir.x, dir.y, speed, 1, dt);
 
-      if (this.summonCooldown <= 0 && world.getEnemies().length < 26) {
+      const canSummon = world.getEnemies().length < 26;
+      enemy.casting = canSummon && this.summonCooldown < 0.8 ? 1 - this.summonCooldown / 0.8 : 0;
+      if (this.summonCooldown <= 0 && canSummon) {
         this.summonCooldown = 5.5;
         const a = world.getRandom().nextDouble(0, Math.PI * 2);
         const sx = enemy.x + Math.cos(a) * 44, sy = enemy.y + Math.sin(a) * 44;
         if (!map.collidesCircleWithWalls(sx, sy, 14)) {
           const m = new Enemy(sx, sy, EnemyType.SLIME, enemy.homeRoomId, 0.75, this.speedScale);
           m.alerted = true;
+          m.spawnFade = 0.5;
           world.spawnEnemy(m);
           world.getParticles().spawnBurst(sx, sy, 12, 30, 120, 4, 0.35, rgb(185, 85, 255), true);
+          world.getParticles().spawnShockwave(sx, sy, 40, 0.3, rgb(185, 85, 255));
           world.addFloatingText(new FloatingText(enemy.x, enemy.y - 24, 'SUMMON!', rgb(205, 130, 255), 13, 0.7));
         }
       }
@@ -758,14 +829,114 @@
         for (let i = -1; i <= 1; i++) {
           const a = enemy.facingAngle + i * 0.22;
           const v = Vec.fromAngle(a, 270);
-          world.spawnProjectile(new Projectile(enemy.x, enemy.y, v.x, v.y, 6, 12, false, 2.3, rgb(196, 92, 255)));
+          const pr = new Projectile(enemy.x, enemy.y, v.x, v.y, 6, 12, false, 2.3, rgb(196, 92, 255));
+          pr.kind = 'skull';
+          world.spawnProjectile(pr);
         }
       }
     }
   }
 
+  /** Zünderkäfer: rennt auf den Spieler zu, zündet in der Nähe und explodiert nach kurzer Lunte. */
+  class BomberBehavior {
+    constructor(speedScale) { this.speedScale = speedScale; this.armed = false; this.fuse = 0; this.total = 1; }
+    update(enemy, dt, world) {
+      const player = world.getPlayer();
+      if (this.armed) {
+        this.fuse -= dt;
+        enemy.fuseProgress = CH.clamp(1 - this.fuse / this.total, 0, 1);
+        moveEnemy(enemy, world, 0, 0, 0, 1, dt);
+        if (this.fuse <= 0) enemy.active = false; // die Explosion übernimmt die HazardZone
+        return;
+      }
+      const dist = enemy.pos().distanceTo(player.pos());
+      let speed = enemy.type.baseSpeed * this.speedScale * enemy.getSpeedMultiplierFromStatus();
+      speed *= 0.85 + 0.3 * Math.abs(Math.sin((enemy.animTime + enemy.animOffset) * 14));
+      const dir = moveTargetAlongPath(enemy, player.pos(), world).sub(enemy.pos()).normalize();
+      enemy.facingAngle = dir.angle();
+      moveEnemy(enemy, world, dir.x, dir.y, speed, 1, dt);
+      if (dist < 74 && world.getMap().hasLineOfSight(enemy.x, enemy.y, player.x, player.y)) {
+        this.armed = true;
+        enemy.armed = true;
+        this.total = this.fuse = 0.95 / Math.sqrt(world.getDifficulty().enemyAttackRate);
+        const dmg = enemy.elite ? 28 : 22;
+        const hz = new HazardZone(enemy.x, enemy.y, 80, this.total, dmg, true, rgb(255, 128, 40));
+        hz.kind = 'bomb';
+        world.spawnHazardZone(hz);
+        world.addFloatingText(new FloatingText(enemy.x, enemy.y - 20, '!!', rgb(255, 170, 60), 16, 0.6));
+      }
+    }
+  }
+
+  /** Zeitphantom: umkreist den Spieler, markiert einen Punkt hinter ihm, teleportiert sich und stößt zu. */
+  class WraithBehavior {
+    constructor(speedScale) { this.speedScale = speedScale; this.state = 'STALK'; this.timer = 1.8; this.orbit = 1; this.ldx = 0; this.ldy = 0; }
+    update(enemy, dt, world) {
+      const player = world.getPlayer();
+      const map = world.getMap();
+      const dist = enemy.pos().distanceTo(player.pos());
+      const los = map.hasLineOfSight(enemy.x, enemy.y, player.x, player.y);
+      let speed = enemy.type.baseSpeed * this.speedScale * enemy.getSpeedMultiplierFromStatus();
+      enemy.wraithState = this.state;
+      if (this.state === 'STALK') {
+        enemy.marking = false;
+        let md;
+        if (!los || dist > 250) md = moveTargetAlongPath(enemy, player.pos(), world).sub(enemy.pos()).normalize();
+        else if (dist < 135) md = enemy.pos().sub(player.pos()).normalize();
+        else {
+          const toP = player.pos().sub(enemy.pos()).normalize();
+          md = new Vec(-toP.y * this.orbit, toP.x * this.orbit);
+          speed *= 0.75;
+        }
+        enemy.facingAngle = player.pos().sub(enemy.pos()).angle();
+        moveEnemy(enemy, world, md.x, md.y, speed, 1, dt);
+        this.timer -= dt * world.getDifficulty().enemyAttackRate;
+        if (this.timer <= 0 && los && dist < 340) {
+          const base = Math.atan2(player.y - enemy.y, player.x - enemy.x); // Richtung Spieler -> dahinter
+          let found = false;
+          for (const rot of [0, 0.6, -0.6, 1.2, -1.2]) {
+            const a = base + rot;
+            const tx = player.x + Math.cos(a) * 92, ty = player.y + Math.sin(a) * 92;
+            if (!map.collidesCircleWithWalls(tx, ty, enemy.radius + 2) && map.hasLineOfSight(player.x, player.y, tx, ty)) {
+              enemy.blinkX = tx; enemy.blinkY = ty; found = true; break;
+            }
+          }
+          if (found) { this.state = 'MARK'; this.timer = 0.5; enemy.marking = true; }
+          else this.timer = 0.6;
+        }
+      } else if (this.state === 'MARK') {
+        this.timer -= dt;
+        enemy.markProgress = CH.clamp(1 - this.timer / 0.5, 0, 1);
+        moveEnemy(enemy, world, 0, 0, 0, 1, dt);
+        if (this.timer <= 0) {
+          const parts = world.getParticles();
+          parts.spawnBurst(enemy.x, enemy.y, 14, 40, 150, 5, 0.4, enemy.type.color, true);
+          enemy.x = enemy.blinkX; enemy.y = enemy.blinkY;
+          enemy.currentPath = [];
+          enemy.marking = false;
+          parts.spawnShockwave(enemy.x, enemy.y, 42, 0.22, enemy.type.color);
+          const d = player.pos().sub(enemy.pos()).normalize();
+          this.ldx = d.x; this.ldy = d.y;
+          enemy.facingAngle = d.angle();
+          this.state = 'LUNGE'; this.timer = 0.24;
+          world.publishEvent('Blink', {});
+        }
+      } else if (this.state === 'LUNGE') {
+        this.timer -= dt;
+        moveEnemy(enemy, world, this.ldx, this.ldy, 540 * this.speedScale, 0.3, dt);
+        world.getParticles().spawnAfterimage(enemy.x, enemy.y, enemy.radius * 0.9, enemy.type.color);
+        if (this.timer <= 0) { this.state = 'RECOVER'; this.timer = 0.55; }
+      } else {
+        this.timer -= dt;
+        const d = player.pos().sub(enemy.pos()).normalize();
+        moveEnemy(enemy, world, d.x, d.y, speed * 0.3, 1, dt);
+        if (this.timer <= 0) { this.state = 'STALK'; this.timer = 2.5; this.orbit = -this.orbit; }
+      }
+    }
+  }
+
   class BossBehavior {
-    constructor(speedScale) { this.speedScale = speedScale; this.spiralAngle = 0; this.spiralTimer = 1.0; this.slamTimer = 3.2; }
+    constructor(speedScale) { this.speedScale = speedScale; this.spiralAngle = 0; this.spiralTimer = 1.0; this.slamTimer = 3.2; this.ringTimer = 6.0; }
     update(enemy, dt, world) {
       const player = world.getPlayer();
       if (enemy.bossPhase === 1 && enemy.hp <= enemy.maxHp * 0.5) {
@@ -780,6 +951,7 @@
           if (!world.getMap().collidesCircleWithWalls(sx, sy, 14)) {
             const m = new Enemy(sx, sy, EnemyType.SKELETON_ARCHER, enemy.homeRoomId, 0.85, this.speedScale);
             m.alerted = true;
+            m.spawnFade = 0.5;
             world.spawnEnemy(m);
           }
         }
@@ -809,8 +981,30 @@
         for (let i = 0; i < zones; i++) {
           const ox = i === 0 ? 0 : world.getRandom().nextDouble(-95, 95);
           const oy = i === 0 ? 0 : world.getRandom().nextDouble(-95, 95);
-          world.spawnHazardZone(new HazardZone(player.x + ox, player.y + oy, 66, 0.85, 24, true, rgb(255, 52, 88)));
+          const hz = new HazardZone(player.x + ox, player.y + oy, 66, 0.85, 24, true, rgb(255, 52, 88));
+          hz.kind = 'slam';
+          world.spawnHazardZone(hz);
         }
+      }
+      // Neu: Zeitring – ein Ring aus Geschossen mit einer Lücke, durch die man ausweichen muss
+      this.ringTimer -= dt * rate;
+      enemy.ringCharge = this.ringTimer < 0.9 ? CH.clamp(1 - this.ringTimer / 0.9, 0, 1) : 0;
+      if (this.ringTimer <= 0) {
+        this.ringTimer = enemy.bossPhase === 2 ? 5.2 : 7.0;
+        enemy.ringCharge = 0;
+        const n = enemy.bossPhase === 2 ? 28 : 22, gap = 3;
+        const gapStart = world.getRandom().nextInt(n);
+        const offset = Math.atan2(player.y - enemy.y, player.x - enemy.x) + 0.5;
+        for (let i = 0; i < n; i++) {
+          if ((i - gapStart + n) % n < gap) continue;
+          const a = offset + 2 * Math.PI * i / n;
+          const v = Vec.fromAngle(a, enemy.bossPhase === 2 ? 215 : 190);
+          const pr = new Projectile(enemy.x + Math.cos(a) * 30, enemy.y + Math.sin(a) * 30, v.x, v.y, 7, 14, false, 3.4, rgb(255, 190, 80));
+          pr.kind = 'ring';
+          world.spawnProjectile(pr);
+        }
+        world.getParticles().spawnShockwave(enemy.x, enemy.y, 90, 0.35, rgb(255, 200, 90));
+        world.getCamera().addShake(0.2);
       }
     }
   }
@@ -826,24 +1020,44 @@
       this.alerted = false;
       this.attackCooldownTimer = 0.6;
       this.contactCooldown = 0;
+      this.contactDamage = type.contactDamage;
+      this.elite = false;
       this.bossPhase = 1;
       this.currentPath = [];
       this.pathRecalcTimer = 0;
       this.telegraphing = false;
       this.telegraphX1 = 0; this.telegraphY1 = 0; this.telegraphX2 = 0; this.telegraphY2 = 0;
       this.telegraphColor = rgb(255, 70, 70);
+      this.telegraphWidth = 0;
+      // Nur für Animation/Darstellung
+      this.animOffset = ((x * 7.13 + y * 3.71) % 628) / 100;
+      this.hop = 0; this.spawnFade = 0;
       switch (type.id) {
         case 'SLIME': case 'ELDER_SLIME': this.behavior = new ChaseBehavior(speedScale); break;
         case 'SKELETON_ARCHER': this.behavior = new RangedKiteBehavior(speedScale); break;
         case 'BERSERKER': this.behavior = new ChargeBehavior(speedScale); break;
         case 'NECROMANCER': this.behavior = new NecromancerBehavior(speedScale); break;
+        case 'BOMBER': this.behavior = new BomberBehavior(speedScale); break;
+        case 'WRAITH': this.behavior = new WraithBehavior(speedScale); break;
         default: this.behavior = new BossBehavior(speedScale);
       }
+    }
+
+    /** Elite-Champion: deutlich zäher, etwas schneller und größer, mehr Kontaktschaden – dafür doppelte Belohnung. */
+    makeElite() {
+      if (this.elite || this.type.isBoss) return this;
+      this.elite = true;
+      this.maxHp *= 1.7; this.hp = this.maxHp;
+      this.radius *= 1.18;
+      this.contactDamage *= 1.25;
+      this.behavior.speedScale *= 1.1;
+      return this;
     }
 
     update(dt, world) {
       if (!this.active) return;
       this.updateBaseTimers(dt, world);
+      if (this.spawnFade > 0) this.spawnFade = Math.max(0, this.spawnFade - dt);
       if (this.attackCooldownTimer > 0) this.attackCooldownTimer = Math.max(0, this.attackCooldownTimer - dt * world.getDifficulty().enemyAttackRate);
       if (this.contactCooldown > 0) this.contactCooldown = Math.max(0, this.contactCooldown - dt);
       if (this.pathRecalcTimer > 0) this.pathRecalcTimer = Math.max(0, this.pathRecalcTimer - dt);
@@ -856,8 +1070,10 @@
         if (sameRoom || (dist < 380 && world.getMap().hasLineOfSight(this.x, this.y, player.x, player.y))) this.alerted = true;
         else return;
       }
-      if (this.hasStatus('STUN')) {
+      // Eine gezündete Lunte lässt sich nicht durch Betäubung aufhalten
+      if (this.hasStatus('STUN') && !this.armed) {
         this.telegraphing = false;
+        this.marking = false;
         moveEnemy(this, world, 0, 0, 0, 1, dt);
         return;
       }

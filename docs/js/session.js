@@ -67,6 +67,16 @@
         this.addParticle({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, size: 3.8, life: 0.28, maxLife: 0.28, drag: 4.2, color, glow: true });
       }
     }
+    /** Gesteinssplitter (eckig, ohne Leuchten) – z. B. wenn ein Berserker gegen die Wand prallt. */
+    spawnDebris(x, y, count, color) {
+      const r = this.rng;
+      for (let i = 0; i < count; i++) {
+        const a = r.nextDouble() * Math.PI * 2;
+        const sp = 60 + r.nextDouble() * 170;
+        const lf = 0.45 + r.nextDouble() * 0.35;
+        this.addParticle({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: 3 + r.nextDouble() * 3, life: lf, maxLife: lf, drag: 5, color, glow: false, square: true, rot: a });
+      }
+    }
     spawnShockwave(x, y, maxRadius, duration, color) { this.shockwaves.push({ x, y, maxRadius, color, life: duration, maxLife: duration }); }
     spawnSlash(x, y, angleRad, arcDeg, radius, color) { this.slashes.push({ x, y, angleRad, arcDeg, radius, color, life: 0.16, maxLife: 0.16 }); }
     spawnLightning(x1, y1, x2, y2, color) {
@@ -141,6 +151,9 @@
     loadFloor(n) {
       this.currentFloor = n;
       this.random = new CH.SeededRandom(CH.Long.xor(this.seed, CH.Long.mul(n, 0x517CC1B727220A95n)));
+      // Eigener Zufallsstrom für Gegner-Varianten (Elite, neue Typen), damit der Haupt-Zufallsstrom
+      // – und damit Gegner-Positionen, Truhen und Beute – unverändert bleibt.
+      this.variantRandom = new CH.SeededRandom(CH.Long.xor(this.seed, CH.Long.mul(n + 101, 0x2545F4914F6CDD1Dn)));
       this.map = this.generator.generate(n, this.seed);
       for (const l of [this.enemies, this.pendingEnemies, this.projectiles, this.pendingProjectiles,
         this.hazardZones, this.pendingHazardZones, this.pickups, this.props, this.floatingTexts]) l.length = 0;
@@ -176,7 +189,7 @@
             const count = this.random.nextInt(3 + f, 5 + f) + d.extraEnemiesPerRoom;
             for (let i = 0; i < count; i++) {
               const p = this.findFreeSpot(room, 18);
-              if (p) this.enemies.push(new Enemy(p.x, p.y, this.pickEnemyForFloor(f), room.id, hpScale, spdScale));
+              if (p) this.enemies.push(this.rollVariant(new Enemy(p.x, p.y, this.applyVariantType(this.pickEnemyForFloor(f), f), room.id, hpScale, spdScale), f));
             }
             if (this.random.chance(0.45)) {
               const cp = this.findFreeSpot(room, 18);
@@ -192,7 +205,7 @@
                 const p = this.findFreeSpot(room, 18);
                 if (p) {
                   const t = i === 0 ? EnemyType.NECROMANCER : (i % 2 === 0 ? EnemyType.BERSERKER : EnemyType.SKELETON_ARCHER);
-                  this.enemies.push(new Enemy(p.x, p.y, t, room.id, hpScale * 1.15, spdScale));
+                  this.enemies.push(this.rollVariant(new Enemy(p.x, p.y, t, room.id, hpScale * 1.15, spdScale), f));
                 }
               }
             } else {
@@ -213,6 +226,23 @@
         if (r < 0.22) return T.SLIME; if (r < 0.44) return T.ELDER_SLIME; if (r < 0.68) return T.SKELETON_ARCHER; if (r < 0.88) return T.BERSERKER; return T.NECROMANCER;
       }
       if (r < 0.22) return T.ELDER_SLIME; if (r < 0.48) return T.SKELETON_ARCHER; if (r < 0.76) return T.BERSERKER; return T.NECROMANCER;
+    }
+
+    /** Tauscht einen Teil der Gegner gegen die neuen Typen (Zünderkäfer, Zeitphantom). */
+    applyVariantType(t, f) {
+      const v = this.variantRandom.nextDouble();
+      const T = EnemyType;
+      if (t === T.SLIME && v < 0.30) return T.BOMBER;
+      if (t === T.ELDER_SLIME && f >= 2 && v < 0.15) return T.BOMBER;
+      if (t === T.SKELETON_ARCHER && f >= 2 && v < 0.30) return T.WRAITH;
+      if (t === T.BERSERKER && f >= 3 && v < 0.15) return T.WRAITH;
+      return t;
+    }
+
+    /** Macht einen Teil der Gegner zu Elite-Champions (häufiger auf tieferen Ebenen). */
+    rollVariant(e, f) {
+      if (this.variantRandom.nextDouble() < 0.05 + 0.04 * f) e.makeElite();
+      return e;
     }
 
     findFreeSpot(room, radius) {
@@ -257,7 +287,7 @@
           const dist = player.pos().distanceTo(e.pos());
           if (dist < player.radius + e.radius) {
             const push = player.pos().sub(e.pos()).normalize().scale(220);
-            this.damagePlayer(e.type.contactDamage, push.x, push.y);
+            this.damagePlayer(e.contactDamage, push.x, push.y);
             e.contactCooldown = 0.65;
           }
         }
@@ -305,6 +335,7 @@
           this.particles.spawnShockwave(hz.x, hz.y, hz.radius, 0.28, hz.color);
           this.particles.spawnBurst(hz.x, hz.y, 18, 60, 220, 5, 0.4, hz.color, true);
           this.camera.addShake(0.24);
+          this.eventBus.publish('Explosion', { hostile: hz.hurtsPlayer });
           if (hz.hurtsPlayer) {
             if (!player.isInvulnerable() && Math.hypot(player.x - hz.x, player.y - hz.y) <= hz.radius + player.radius * 0.7) this.damagePlayer(hz.damage, 0, 0);
           } else {
@@ -504,15 +535,24 @@
       p.maxCombo = Math.max(p.maxCombo, p.combo);
       p.comboTimer = Config.COMBO_DECAY_SECONDS;
       const bonus = 1 + Math.min(2, p.combo * 0.05);
-      p.score += Math.round(e.type.scoreReward * bonus);
+      const eliteMult = e.elite ? 2 : 1;
+      p.score += Math.round(e.type.scoreReward * bonus * eliteMult);
       const vamp = p.getUpgradeCount('VAMPIRIC');
       if (vamp > 0) p.heal(4 * vamp);
 
       this.particles.spawnBurst(e.x, e.y, e.type.isBoss ? 48 : 16, 60, 240, 5.5, 0.45, e.type.color, true);
-      this.camera.addShake(e.type.isBoss ? 0.65 : 0.16);
+      this.particles.spawnShockwave(e.x, e.y, e.radius * (e.type.isBoss ? 6 : 2.6), e.type.isBoss ? 0.6 : 0.26, e.type.color);
+      if (e.elite) this.particles.spawnBurst(e.x, e.y, 14, 50, 200, 4.5, 0.55, rgb(255, 215, 90), true);
+      this.camera.addShake(e.type.isBoss ? 0.65 : (e.elite ? 0.3 : 0.16));
 
       const r = this.random;
-      this.pickups.push(new Pickup(e.x, e.y, 'XP_GEM', e.type.xpReward, r.nextDouble(-60, 60), r.nextDouble(-60, 60)));
+      this.pickups.push(new Pickup(e.x, e.y, 'XP_GEM', e.type.xpReward * eliteMult, r.nextDouble(-60, 60), r.nextDouble(-60, 60)));
+      if (e.elite) {
+        for (let i = 0; i < 3; i++) {
+          const a = i * 2.1 + 0.4;
+          this.pickups.push(new Pickup(e.x, e.y, 'GOLD_COIN', 5, Math.cos(a) * 90, Math.sin(a) * 90));
+        }
+      }
       if (r.chance(0.65) || e.type.isBoss) {
         const coins = e.type.isBoss ? 8 : r.nextInt(1, 3);
         for (let i = 0; i < coins; i++) this.pickups.push(new Pickup(e.x, e.y, 'GOLD_COIN', 5, r.nextDouble(-90, 90), r.nextDouble(-90, 90)));

@@ -12,7 +12,7 @@ const CH = window.CH = window.CH || {};
 // ---------------------------------------------------------------------------
 CH.Config = Object.freeze({
   GAME_TITLE: "CHRONOS: Aethelgard's Descent",
-  VERSION: '1.3.0-web',
+  VERSION: '1.4.0-web',
   LOGICAL_WIDTH: 1280,
   LOGICAL_HEIGHT: 720,
   TARGET_FPS: 60,
@@ -278,6 +278,8 @@ reg('enemy.SKELETON_ARCHER', 'Skelett-Schütze', 'Skeleton Archer');
 reg('enemy.BERSERKER', 'Berserker', 'Berserker');
 reg('enemy.NECROMANCER', 'Nekromant', 'Necromancer');
 reg('enemy.BOSS_MALAKOR', 'Malakor', 'Malakor');
+reg('enemy.BOMBER', 'Zünderkäfer', 'Fuse Beetle');
+reg('enemy.WRAITH', 'Zeitphantom', 'Chrono Wraith');
 reg('menu.select_class', 'Heldenklasse wählen', 'Choose Hero Class');
 reg('menu.difficulty', 'Schwierigkeit', 'Difficulty');
 reg('menu.seed', 'Dungeon-Seed (leer = zufällig)', 'Dungeon Seed (blank = random)');

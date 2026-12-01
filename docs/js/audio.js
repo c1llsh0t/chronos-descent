@@ -66,6 +66,8 @@
     VICTORY: () => arpeggio([523.25, 659.25, 783.99, 1046.5], 0.11, 0.38, 'TRIANGLE'),
     GAME_OVER: () => arpeggio([392, 349, 311, 261], 0.14, 0.36, 'SINE'),
     UI_CLICK: () => sweep(720, 520, 0.04, 0.18, 'SINE'),
+    EXPLOSION: () => sweep(140, 38, 0.32, 0.42, 'NOISE'),
+    BLINK: () => sweep(1100, 260, 0.12, 0.22, 'SINE'),
   };
 
   class SoundEngine {
@@ -139,6 +141,8 @@
         case 'BossPhaseChanged': this.play('BOSS_PHASE'); break;
         case 'RunEnded': this.play(ev.victory ? 'VICTORY' : 'GAME_OVER'); break;
         case 'UiClick': this.play('UI_CLICK'); break;
+        case 'Explosion': this.play('EXPLOSION'); break;
+        case 'Blink': this.play('BLINK'); break;
       }
     }
   }

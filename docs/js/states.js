@@ -537,7 +537,7 @@
       ]);
 
       // Spalte 3: Gegner, Klassen, Schwierigkeit
-      const enemyIds = ['SLIME', 'ELDER_SLIME', 'SKELETON_ARCHER', 'BERSERKER', 'NECROMANCER', 'BOSS_MALAKOR'];
+      const enemyIds = ['SLIME', 'ELDER_SLIME', 'BOMBER', 'SKELETON_ARCHER', 'BERSERKER', 'NECROMANCER', 'WRAITH', 'BOSS_MALAKOR'];
       y = this.table(g, x3, top, colW, I().t('stats.enemies'), [I().t('stats.col_enemy'), I().t('stats.col_kills')], [colW - 16],
         enemyIds.map(id => ({ cells: [I().t('enemy.' + id), this.num(st.killsByType[id] || 0)], color: CH.EnemyType[id].color })));
       y = this.table(g, x3, y + 14, colW, I().t('stats.classes'),
