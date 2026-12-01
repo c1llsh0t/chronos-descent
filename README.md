@@ -248,7 +248,7 @@ Nur die Web-Version (`docs/`). Die Schwierigkeitswerte bleiben wie in 1.3.0.
 
 **Gold & Shop** (Hauptmenü → **Shop** oder Taste **B**)
 - Nach jedem Run gibt es Gold, das bleibt: gesammeltes Gold + 10 pro Stufe + 40 pro Ebene (+150 bei Sieg), ×1,5 auf Schwer, ×2 auf Alptraum (Abbruch: die Hälfte)
-- **Neue Kämpfer kaufen:** Barbar, Jägerin und Paladin (selten, je 600 Gold). Beim ersten Start darf man sich **einen seltenen Kämpfer gratis** aussuchen.
+- **Kämpfer kaufen:** Beim ersten Start wählt man **einen gewöhnlichen Kämpfer gratis** (Klingenwächter, Arkanmagier oder Schattenjäger). Alle anderen muss man erst kaufen: gewöhnliche 300 Gold, seltene (Barbar, Jägerin, Paladin) 600 Gold.
 - **Kämpfer verbessern:** Stufe 1 bis 5 (mehr Leben, Schaden, Krit)
 - **Ausrüstung** pro Kämpfer mit je 3 Stufen: Waffe, Rüstung, Stiefel, Amulett, Zeitring
 - **Farben** pro Kämpfer: Standard, Gold, Schatten, Feuer, Eis, König

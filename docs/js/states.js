@@ -178,7 +178,7 @@
       this.sm = sm; this.ctx = ctx;
       const meta = ctx.saveManager.meta;
       this.selectedId = meta.lastHero || 'VANGUARD';
-      if (!M().isUnlocked(meta, this.selectedId)) this.selectedId = 'VANGUARD';
+      if (!M().isUnlocked(meta, this.selectedId)) this.selectedId = M().firstUnlocked(meta);
       this.selectedDifficulty = CH.Difficulty.NORMAL;
       this.seedText = '';
       this.seedFocused = false;
@@ -211,7 +211,7 @@
         this.starterChecked = true;
         if (!this.meta.starterPicked) { this.sm.push(new StarterState(this.sm, this.ctx, this)); return; }
       }
-      if (!M().isUnlocked(this.meta, this.selectedId)) this.selectedId = 'VANGUARD';
+      if (!M().isUnlocked(this.meta, this.selectedId)) this.selectedId = M().firstUnlocked(this.meta);
       if (input.wasMousePressed(B1)) this.seedFocused = U.isHovered(this.seedBox, input);
       if (this.seedFocused) {
         let ch;
@@ -344,12 +344,12 @@
   CH.MenuState = MenuState;
 
   // -------------------------------------------------------------------------
-  // Startauswahl: einen seltenen Kämpfer gratis wählen
+  // Startauswahl: einen gewöhnlichen Kämpfer gratis wählen
   // -------------------------------------------------------------------------
   class StarterState {
     constructor(sm, ctx, menu) {
       this.sm = sm; this.ctx = ctx; this.menu = menu; this.t = 0;
-      this.ids = CH.HERO_CLASSES.filter(h => M().rarity(h.id) === 'RARE').map(h => h.id);
+      this.ids = CH.HERO_CLASSES.filter(h => M().rarity(h.id) === 'COMMON').map(h => h.id);
       this.cards = this.ids.map((_, i) => rect(130 + i * 350, 200, 320, 380));
       this.btns = this.cards.map(c => rect(c.x + 30, c.y + c.h - 62, c.w - 60, 44));
     }

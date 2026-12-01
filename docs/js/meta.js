@@ -10,13 +10,13 @@
   const MAX_HERO_LEVEL = 5;
   const MAX_GEAR_LEVEL = 3;
 
-  /** Seltenheit der Kämpfer. Gewöhnliche sind immer frei, seltene kauft man (einen gibt es am Anfang gratis). */
+  /** Seltenheit der Kämpfer. Am Anfang wählt man einen gewöhnlichen gratis, alle anderen kauft man im Shop. */
   const HERO_RARITY = {
     VANGUARD: 'COMMON', ARCANIST: 'COMMON', SHADOWBLADE: 'COMMON',
     BARBARIAN: 'RARE', RANGER: 'RARE', PALADIN: 'RARE',
   };
   const RARITY_COLOR = { COMMON: rgb(190, 200, 215), RARE: rgb(90, 170, 255) };
-  const HERO_PRICE = { COMMON: 0, RARE: 600 };
+  const HERO_PRICE = { COMMON: 300, RARE: 600 };
   /** Kosten für Stufe n -> n+1 */
   const LEVEL_COST = [0, 200, 400, 700, 1100];
   /** Kosten für Ausrüstungsstufe n -> n+1 (Stufe 0 = nicht gekauft) */
@@ -42,7 +42,7 @@
   function emptyMeta() {
     return {
       coins: 0,
-      unlocked: ['VANGUARD', 'ARCANIST', 'SHADOWBLADE'],
+      unlocked: [],
       levels: {}, gear: {}, skinsOwned: {}, skin: {},
       starterPicked: false,
       lastHero: 'VANGUARD',
@@ -57,17 +57,18 @@
     sanitize(m) {
       const d = Object.assign(emptyMeta(), m || {});
       for (const k of ['levels', 'gear', 'skinsOwned', 'skin']) if (typeof d[k] !== 'object' || !d[k]) d[k] = {};
-      if (!Array.isArray(d.unlocked)) d.unlocked = emptyMeta().unlocked;
-      for (const id of emptyMeta().unlocked) if (!d.unlocked.includes(id)) d.unlocked.push(id);
-      d.unlocked = d.unlocked.filter(id => CH.HeroClass[id]);
+      if (!Array.isArray(d.unlocked)) d.unlocked = [];
+      d.unlocked = d.unlocked.filter((id, i, a) => CH.HeroClass[id] && a.indexOf(id) === i);
+      if (d.unlocked.length === 0) d.starterPicked = false; // ohne Kämpfer: Startauswahl zeigen
       d.coins = Math.max(0, Math.floor(Number(d.coins) || 0));
-      if (!CH.HeroClass[d.lastHero] || !d.unlocked.includes(d.lastHero)) d.lastHero = 'VANGUARD';
+      if (!CH.HeroClass[d.lastHero] || !d.unlocked.includes(d.lastHero)) d.lastHero = d.unlocked[0] || 'VANGUARD';
       return d;
     },
 
     rarity(id) { return HERO_RARITY[id] || 'COMMON'; },
     heroPrice(id) { return HERO_PRICE[this.rarity(id)]; },
     isUnlocked(meta, id) { return meta.unlocked.includes(id); },
+    firstUnlocked(meta) { return meta.unlocked[0] || 'VANGUARD'; },
     heroLevel(meta, id) { return CH.clamp(meta.levels[id] || 1, 1, MAX_HERO_LEVEL); },
     gearLevel(meta, id, gearId) { return CH.clamp(((meta.gear[id] || {})[gearId]) || 0, 0, MAX_GEAR_LEVEL); },
     levelCost(meta, id) { const l = this.heroLevel(meta, id); return l >= MAX_HERO_LEVEL ? null : LEVEL_COST[l]; },
@@ -136,7 +137,7 @@
     },
     pickStarter(save, id) {
       const m = save.meta;
-      if (m.starterPicked || this.rarity(id) !== 'RARE') return false;
+      if (m.starterPicked || this.rarity(id) !== 'COMMON') return false;
       if (!m.unlocked.includes(id)) m.unlocked.push(id);
       m.starterPicked = true; m.lastHero = id; save.save(); return true;
     },
