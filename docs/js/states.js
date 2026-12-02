@@ -762,6 +762,9 @@
       } else if (s.pendingAltarUpgrade) {
         s.pendingAltarUpgrade = false;
         this.sm.push(new UpgradeDraftState(this.sm, this.ctx, s, true));
+      } else if (s.pendingShop) {
+        s.pendingShop = false;
+        this.sm.push(new MerchantState(this.sm, this.ctx, s));
       }
     }
     render(g, input) {
@@ -892,6 +895,203 @@
       });
     }
   }
+
+  // -------------------------------------------------------------------------
+  // Händler-Laden hinter der Holztür (pro Ebene). Spiel ist hier pausiert – keine Gegner.
+  // -------------------------------------------------------------------------
+  class MerchantState {
+    constructor(sm, ctx, session) {
+      this.sm = sm; this.ctx = ctx; this.session = session; this.t = 0; this.age = 0;
+      const cw = 228, gap = 22, x0 = (W - (4 * cw + 3 * gap)) / 2;
+      this.cards = [0, 1, 2, 3].map(i => rect(x0 + i * (cw + gap), 372, cw, 236));
+      this.potionBtn = rect(x0, 628, 300, 52);
+      this.rerollBtn = rect(W / 2 - 150, 628, 300, 52);
+      this.leaveBtn = rect(x0 + 4 * cw + 3 * gap - 300, 628, 300, 52);
+      this.msg = null; this.msgT = 0; this.msgGood = true;
+      this.flash = [0, 0, 0, 0];
+    }
+    note(t, good) { this.msg = t; this.msgT = 1.8; this.msgGood = good; }
+    result(r) {
+      if (r === 'ok') { this.note(I().t('shop.bought'), true); this.ctx.eventBus.publish('LevelUp', {}); }
+      else if (r === 'nogold') { this.note(I().t('shop.no_gold'), false); this.ctx.eventBus.publish('UiClick'); }
+      else if (r === 'full') { this.note(I().t('merchant.full_hp'), false); this.ctx.eventBus.publish('UiClick'); }
+    }
+    update(dt, input) {
+      this.t += dt; this.age += dt;
+      if (this.msgT > 0) this.msgT -= dt;
+      this.flash = this.flash.map(f => Math.max(0, f - dt));
+      if (this.age < 0.25) return;
+      const s = this.session;
+      if (U.isClicked(this.leaveBtn, input) || input.wasKeyPressed('Escape') || input.wasKeyPressed('KeyF')) {
+        this.ctx.eventBus.publish('UiClick'); this.sm.pop(); return;
+      }
+      for (let i = 0; i < 4; i++) {
+        if (U.isClicked(this.cards[i], input) || input.wasKeyPressed('Digit' + (i + 1))) {
+          const r = s.shopBuy('offer', i);
+          if (r === 'ok') this.flash[i] = 0.5;
+          this.result(r);
+        }
+      }
+      if (U.isClicked(this.potionBtn, input) || input.wasKeyPressed('KeyH')) this.result(s.shopBuy('potion'));
+      if (U.isClicked(this.rerollBtn, input) || input.wasKeyPressed('KeyR')) {
+        const r = s.shopBuy('reroll');
+        if (r === 'ok') { this.note(I().t('merchant.rerolled'), true); this.ctx.eventBus.publish('UiClick'); } else this.result(r);
+      }
+    }
+
+    scene(g) {
+      const ctx = g.ctx, t = this.t;
+      // Rückwand aus Stein
+      let gr = ctx.createLinearGradient(0, 0, 0, 340);
+      gr.addColorStop(0, '#2a211c'); gr.addColorStop(1, '#3b2e25');
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, W, 340);
+      ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 2;
+      for (let row = 0; row < 12; row++) {
+        const y = row * 30;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        for (let x = (row % 2) * 40; x < W; x += 80) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 30); ctx.stroke(); }
+      }
+      // Regale mit Tränken und Büchern
+      for (const sxs of [60, W - 330]) {
+        for (const sy of [120, 210]) {
+          ctx.fillStyle = '#5a3b22'; ctx.fillRect(sxs, sy, 270, 10);
+          ctx.fillStyle = '#3a2614'; ctx.fillRect(sxs, sy + 10, 270, 4);
+          for (let i = 0; i < 9; i++) {
+            const x = sxs + 14 + i * 29, kind = (i + sy + sxs) % 3;
+            if (kind === 0) {
+              const cols = ['#e8384f', '#4bd4ff', '#7dff6a', '#c27bff', '#ffcf40'];
+              const c = cols[(i * 3 + sy) % cols.length];
+              ctx.fillStyle = 'rgba(220,235,255,0.35)'; ctx.beginPath(); ctx.arc(x, sy - 11, 10, 0, TAU); ctx.fill();
+              ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, sy - 9, 8, 0, Math.PI); ctx.fill();
+              ctx.fillStyle = 'rgba(220,235,255,0.5)'; ctx.fillRect(x - 3, sy - 30, 6, 10);
+              ctx.fillStyle = '#7a5232'; ctx.fillRect(x - 4, sy - 33, 8, 4);
+              ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(x - 6, sy - 15, 2, 5);
+            } else if (kind === 1) {
+              const cols = ['#8a2a2a', '#2a4a8a', '#2a7a4a', '#7a6a2a'];
+              for (let k = 0; k < 3; k++) { ctx.fillStyle = cols[(i + k) % 4]; ctx.fillRect(x - 10 + k * 7, sy - 26 + (k % 2) * 4, 6, 26 - (k % 2) * 4); }
+            } else {
+              ctx.fillStyle = '#d8d0b8'; ctx.beginPath(); ctx.arc(x, sy - 10, 9, 0, TAU); ctx.fill();
+              ctx.fillStyle = '#1a1712'; ctx.fillRect(x - 5, sy - 13, 3, 3); ctx.fillRect(x + 2, sy - 13, 3, 3);
+            }
+          }
+        }
+      }
+      // Fackeln
+      for (const fx of [370, W - 370]) {
+        ctx.fillStyle = '#4a3020'; ctx.fillRect(fx - 4, 140, 8, 40);
+        ctx.fillStyle = '#6b6b6b'; ctx.fillRect(fx - 9, 136, 18, 8);
+        const f = Math.sin(t * 12 + fx) * 2;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const lg = ctx.createRadialGradient(fx, 120, 2, fx, 120, 170);
+        lg.addColorStop(0, 'rgba(255,170,70,0.35)'); lg.addColorStop(1, 'rgba(255,120,40,0)');
+        ctx.fillStyle = lg; ctx.fillRect(fx - 170, -50, 340, 340);
+        ctx.restore();
+        ctx.fillStyle = '#ff7a20'; ctx.beginPath(); ctx.ellipse(fx + f * 0.3, 122, 9, 18 + f, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#ffe090'; ctx.beginPath(); ctx.ellipse(fx + f * 0.3, 128, 4, 9, 0, 0, TAU); ctx.fill();
+      }
+      // Holzboden
+      gr = ctx.createLinearGradient(0, 340, 0, H);
+      gr.addColorStop(0, '#4a3220'); gr.addColorStop(1, '#2a1c12');
+      ctx.fillStyle = gr; ctx.fillRect(0, 340, W, H - 340);
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 2;
+      for (let y = 340; y < H; y += 34) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        for (let x = ((y / 34) % 2) * 90; x < W; x += 180) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 34); ctx.stroke(); }
+      }
+      // Schild
+      ctx.fillStyle = '#6b4424'; ctx.fillRect(W / 2 - 3, 0, 6, 30);
+      ctx.fillStyle = '#7a5232'; ctx.beginPath(); ctx.roundRect(W / 2 - 160, 26, 320, 56, 10); ctx.fill();
+      ctx.strokeStyle = '#3a2614'; ctx.lineWidth = 3; ctx.stroke();
+      txt(g, I().t('merchant.title'), W / 2, 64, 26, true, rgb(255, 214, 120), 'center');
+      // Händler
+      const mx = W / 2, my = 230 + Math.sin(t * 1.6) * 2;
+      ctx.fillStyle = '#1d3b3a';
+      ctx.beginPath(); ctx.moveTo(mx - 70, 310); ctx.quadraticCurveTo(mx - 64, my - 10, mx, my - 70); ctx.quadraticCurveTo(mx + 64, my - 10, mx + 70, 310); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#2a5452';
+      ctx.beginPath(); ctx.arc(mx, my - 40, 40, Math.PI * 0.95, Math.PI * 2.05); ctx.lineTo(mx + 30, my - 5); ctx.lineTo(mx - 30, my - 5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#0a0f12'; ctx.beginPath(); ctx.ellipse(mx, my - 30, 26, 24, 0, 0, TAU); ctx.fill();
+      const blink = Math.sin(t * 0.9) > 0.97 ? 0.2 : 1;
+      ctx.fillStyle = '#ffd25a';
+      ctx.beginPath(); ctx.ellipse(mx - 10, my - 33, 4, 4 * blink, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(mx + 10, my - 33, 4, 4 * blink, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#ffd25a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mx, my - 22, 8, 0.3, Math.PI - 0.3); ctx.stroke();
+      coinIcon(ctx, mx, my + 20, 11);
+      // Theke
+      gr = ctx.createLinearGradient(0, 296, 0, 356);
+      gr.addColorStop(0, '#8a5a32'); gr.addColorStop(1, '#4a2e18');
+      ctx.fillStyle = gr; ctx.fillRect(110, 300, W - 220, 50);
+      ctx.fillStyle = '#a8703e'; ctx.fillRect(100, 292, W - 200, 12);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(110, 350, W - 220, 8);
+      // Hände + Laterne + Münzstapel
+      ctx.fillStyle = '#c9a07a'; ctx.beginPath(); ctx.arc(mx - 44, 296, 9, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(mx + 44, 296, 9, 0, TAU); ctx.fill();
+      for (let i = 0; i < 4; i++) coinIcon(ctx, 220 + (i % 2) * 6, 286 - i * 5, 9);
+      ctx.fillStyle = '#3a3a3a'; ctx.fillRect(W - 250, 254, 30, 38);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const ll = ctx.createRadialGradient(W - 235, 272, 2, W - 235, 272, 70);
+      ll.addColorStop(0, 'rgba(255,210,120,0.6)'); ll.addColorStop(1, 'rgba(255,180,80,0)');
+      ctx.fillStyle = ll; ctx.fillRect(W - 305, 202, 140, 140);
+      ctx.restore();
+      ctx.fillStyle = '#ffdc90'; ctx.fillRect(W - 244, 262, 18, 24);
+    }
+
+    render(g, input) {
+      const ctx = g.ctx, s = this.session, p = s.player;
+      this.scene(g);
+      // Gold + Leben
+      g.setFont(18, true);
+      const gs = String(p.gold), gw = g.stringWidth(gs) + 52;
+      box(ctx, W - 30 - gw, 20, gw, 40, 10, 'rgba(18,20,34,0.92)', 'rgba(255,205,70,0.9)', 1.6);
+      coinIcon(ctx, W - 30 - gw + 20, 40, 10);
+      g.setColor(rgb(255, 222, 110)); g.drawString(gs, W - 30 - gw + 38, 47);
+      box(ctx, 30, 20, 220, 40, 10, 'rgba(18,20,34,0.92)', 'rgba(228,62,78,0.9)', 1.6);
+      txt(g, `HP ${Math.ceil(p.hp)} / ${Math.ceil(p.maxHp)}`, 48, 46, 15, true, rgb(255, 150, 160));
+      txt(g, I().t('merchant.safe'), W / 2, 104, 13, true, rgb(140, 230, 170), 'center');
+
+      s.shop.offers.forEach((o, i) => {
+        const r = this.cards[i], u = o.upgrade, col = u.rarity.color;
+        const hov = U.isHovered(r, input) && !o.sold;
+        const afford = p.gold >= o.price;
+        box(ctx, r.x, r.y, r.w, r.h, 14, hov ? 'rgba(40,44,70,0.97)' : 'rgba(22,24,40,0.95)', col.css, hov ? 3 : 2);
+        if (this.flash[i] > 0) { ctx.fillStyle = `rgba(255,255,255,${this.flash[i] * 0.5})`; ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 14); ctx.fill(); }
+        ctx.fillStyle = col.withAlpha(0.18).css; ctx.beginPath(); ctx.roundRect(r.x + 12, r.y + 12, r.w - 24, 24, 7); ctx.fill();
+        txt(g, I().t('rarity.' + u.rarity.id).toUpperCase(), r.x + r.w / 2, r.y + 29, 11, true, col, 'center');
+        txt(g, u.name(), r.x + r.w / 2, r.y + 66, 17, true, Color.WHITE, 'center');
+        g.setFont(12, false);
+        let ly = r.y + 96;
+        for (const line of U.wrapText(g, u.description(), r.w - 28).slice(0, 4)) { U.drawCentered(g, line, r.x + r.w / 2, ly, 12, false, rgb(205, 216, 238)); ly += 17; }
+        const cur = p.getUpgradeCount(u.id);
+        if (cur > 0) txt(g, `${I().t('merchant.have')}: ${cur}`, r.x + r.w / 2, r.y + r.h - 52, 11, true, rgb(120, 230, 175), 'center');
+        if (o.sold) {
+          ctx.fillStyle = 'rgba(8,10,18,0.6)'; ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 14); ctx.fill();
+          ctx.save(); ctx.translate(r.x + r.w / 2, r.y + r.h / 2); ctx.rotate(-0.25);
+          ctx.strokeStyle = 'rgb(120,235,140)'; ctx.lineWidth = 3; ctx.strokeRect(-70, -22, 140, 44);
+          txt(g, I().t('merchant.sold'), 0, 8, 20, true, rgb(120, 235, 140), 'center');
+          ctx.restore();
+        } else {
+          coinIcon(ctx, r.x + r.w / 2 - 34, r.y + r.h - 22, 9);
+          txt(g, String(o.price), r.x + r.w / 2 - 20, r.y + r.h - 16, 17, true, afford ? rgb(255, 222, 110) : rgb(255, 110, 110));
+          txt(g, `[${i + 1}]`, r.x + r.w / 2 + 44, r.y + r.h - 16, 13, true, rgb(160, 175, 205));
+        }
+      });
+
+      const pp = s.potionPrice(), rp = s.rerollPrice();
+      U.drawButton(g, this.potionBtn, `${I().t('merchant.potion')} [H]  ${pp}`, U.isHovered(this.potionBtn, input), rgb(255, 90, 110));
+      coinIcon(ctx, this.potionBtn.x + this.potionBtn.w - 22, this.potionBtn.y + 26, 8);
+      U.drawButton(g, this.rerollBtn, `${I().t('merchant.reroll')} [R]  ${rp}`, U.isHovered(this.rerollBtn, input), rgb(140, 205, 255));
+      coinIcon(ctx, this.rerollBtn.x + this.rerollBtn.w - 22, this.rerollBtn.y + 26, 8);
+      U.drawButton(g, this.leaveBtn, I().t('merchant.leave'), U.isHovered(this.leaveBtn, input), rgb(200, 212, 235));
+
+      if (this.msgT > 0 && this.msg) {
+        ctx.globalAlpha = Math.min(1, this.msgT * 2);
+        g.setFont(16, true);
+        const w = g.stringWidth(this.msg) + 40;
+        box(ctx, W / 2 - w / 2, 324, w, 38, 10, 'rgba(14,16,28,0.96)', this.msgGood ? 'rgb(120,235,140)' : 'rgb(255,90,100)', 2);
+        txt(g, this.msg, W / 2, 349, 16, true, this.msgGood ? rgb(150, 245, 165) : rgb(255, 130, 135), 'center');
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+  CH.MerchantState = MerchantState;
 
   // -------------------------------------------------------------------------
   class RunEndState {

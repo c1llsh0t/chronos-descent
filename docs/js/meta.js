@@ -119,11 +119,12 @@
     runReward(session, outcome) {
       const p = session.player;
       const floorsCleared = session.currentFloor - 1 + (outcome === 'WIN' ? 1 : 0);
+      // Etwas weniger Gold für die Lobby: 60 % des übrigen Run-Golds, 8 pro Stufe, 30 pro Ebene, 120 bei Sieg
       const parts = {
-        gold: p.gold,
-        levels: 10 * (p.level - 1),
-        floors: 40 * floorsCleared,
-        victory: outcome === 'WIN' ? 150 : 0,
+        gold: Math.round(p.gold * 0.6),
+        levels: 8 * (p.level - 1),
+        floors: 30 * floorsCleared,
+        victory: outcome === 'WIN' ? 120 : 0,
       };
       const mult = session.difficulty.name === 'NIGHTMARE' ? 2 : session.difficulty.name === 'HARD' ? 1.5 : 1;
       let total = (parts.gold + parts.levels + parts.floors + parts.victory) * mult;

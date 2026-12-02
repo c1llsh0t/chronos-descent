@@ -1108,6 +1108,37 @@
           ctx.restore();
           break;
         }
+        case 'SHOP_DOOR': {
+          const bottom = sy - TS / 2 + 3, top = bottom - 42, dw = 30;
+          // Fußmatte
+          ctx.fillStyle = '#7a3a28'; ctx.fillRect(sx - 18, bottom, 36, 12);
+          ctx.strokeStyle = '#d8a060'; ctx.lineWidth = 1; ctx.strokeRect(sx - 15, bottom + 2, 30, 8);
+          // Rahmen
+          ctx.fillStyle = '#3a2a1e';
+          ctx.beginPath(); ctx.moveTo(sx - dw / 2 - 4, bottom); ctx.lineTo(sx - dw / 2 - 4, top + 12);
+          ctx.arc(sx, top + 12, dw / 2 + 4, Math.PI, 0); ctx.lineTo(sx + dw / 2 + 4, bottom); ctx.closePath(); ctx.fill();
+          // Holzbretter
+          const wg = ctx.createLinearGradient(sx - dw / 2, 0, sx + dw / 2, 0);
+          wg.addColorStop(0, '#7a4a26'); wg.addColorStop(0.5, '#a8683a'); wg.addColorStop(1, '#6a3e1e');
+          ctx.fillStyle = wg;
+          ctx.beginPath(); ctx.moveTo(sx - dw / 2, bottom); ctx.lineTo(sx - dw / 2, top + 12);
+          ctx.arc(sx, top + 12, dw / 2, Math.PI, 0); ctx.lineTo(sx + dw / 2, bottom); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(40,20,8,0.7)'; ctx.lineWidth = 1;
+          for (const ox of [-7.5, 0, 7.5]) { ctx.beginPath(); ctx.moveTo(sx + ox, bottom); ctx.lineTo(sx + ox, top + 4); ctx.stroke(); }
+          ctx.fillStyle = '#3c3c44';
+          ctx.fillRect(sx - dw / 2, top + 16, dw, 3); ctx.fillRect(sx - dw / 2, bottom - 10, dw, 3);
+          ctx.fillStyle = '#ffd25a'; ctx.beginPath(); ctx.arc(sx + 9, bottom - 18, 2.2, 0, TAU); ctx.fill();
+          // Schild mit Münze
+          ctx.strokeStyle = '#2a2018'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(sx - 8, top - 10); ctx.lineTo(sx - 8, top - 4); ctx.moveTo(sx + 8, top - 10); ctx.lineTo(sx + 8, top - 4); ctx.stroke();
+          ctx.fillStyle = '#8a5a32'; ctx.fillRect(sx - 13, top - 4, 26, 12);
+          ctx.fillStyle = '#ffcc33'; ctx.beginPath(); ctx.arc(sx, top + 2, 4, 0, TAU); ctx.fill();
+          ctx.strokeStyle = '#8a5a10'; ctx.stroke();
+          // Laterne
+          ctx.fillStyle = '#2a2a30'; ctx.fillRect(sx + dw / 2 + 6, top + 8, 8, 11);
+          ctx.fillStyle = `rgba(255,${200 + 30 * Math.sin(time * 6)},110,0.95)`; ctx.fillRect(sx + dw / 2 + 7.5, top + 10, 5, 7);
+          break;
+        }
         case 'EXIT_PORTAL': {
           const ring = unlocked ? rgb(72, 238, 255) : rgb(220, 68, 86);
           ctx.save(); ctx.translate(sx, sy);
@@ -1143,6 +1174,7 @@
     propGlow(ctx, prop, sx, sy, unlocked, time) {
       const pulse = 0.5 + 0.5 * Math.sin(prop.pulseTime * 4);
       if (prop.type === 'EXIT_PORTAL') glow(ctx, unlocked ? rgb(72, 238, 255) : rgb(220, 68, 86), sx, sy, 80, 0.32 + 0.12 * pulse);
+      else if (prop.type === 'SHOP_DOOR') { glow(ctx, rgb(255, 200, 110), sx + 25, sy - TS / 2 - 27, 40, 0.45 + 0.08 * Math.sin(time * 6)); glow(ctx, rgb(255, 180, 90), sx, sy - TS / 2 - 15, 60, 0.12); }
       else if (prop.used) return;
       else if (prop.type === 'HEALING_SHRINE') glow(ctx, rgb(80, 245, 155), sx, sy - 18, 46, 0.35 + 0.15 * pulse);
       else if (prop.type === 'RELIC_ALTAR') glow(ctx, rgb(188, 108, 255), sx, sy - 18, 46, 0.35 + 0.15 * pulse);
@@ -2727,6 +2759,7 @@
         case 'HEALING_SHRINE': msg = prop.used ? null : I().t('hud.interact_shrine'); break;
         case 'RELIC_ALTAR': msg = prop.used ? null : I().t('hud.interact_altar'); break;
         case 'EXIT_PORTAL': msg = s.portalUnlocked ? I().t('hud.interact_portal') : I().t('hud.portal_locked'); break;
+        case 'SHOP_DOOR': msg = I().t('hud.interact_shop'); break;
       }
       if (!msg) return;
       g.setFont(14, true);

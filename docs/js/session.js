@@ -138,6 +138,7 @@
       this.trapTimer = 0; this.runDurationSeconds = 0; this.totalKills = 0; this.totalDamageDealt = 0;
       this.chestsOpened = 0; this.portalUnlocked = false; this.runFinished = false; this.victory = false;
       this.pendingAltarUpgrade = false;
+      this.pendingShop = false;
       // Zähler für die Gesamtstatistik (wird am Run-Ende bzw. beim Abbruch gespeichert)
       this.stats = {
         killsByType: {}, bossKills: 0, damageTaken: 0, goldCollected: 0, shrinesUsed: 0, altarsUsed: 0,
@@ -167,6 +168,7 @@
       this.camera.snapTo(p.x, p.y);
       this.map.updateFogOfWar(p.x, p.y, Config.VISION_RADIUS_TILES);
       this.populateFloorEntities();
+      this.placeShopDoor();
       if (n >= 3) this.unlockAchievement('DEEP_DELVER');
       this.eventBus.publish('FloorChanged', { floor: n });
     }
@@ -225,6 +227,69 @@
           default: break;
         }
       }
+    }
+
+    /**
+     * Händler: Holztür an der oberen Wand des Startraums. Dahinter liegt der Laden (keine Gegner).
+     * Angebot pro Ebene mit eigenem Zufallsstrom, damit Dungeon & Beute gleich bleiben.
+     */
+    placeShopDoor() {
+      const room = this.map.startRoom, map = this.map, TSZ = Config.TILE_SIZE;
+      const ty = room.tileY; // oberste Bodenreihe des Raums
+      const cx = room.centerTileX();
+      const T = CH.Tile;
+      let door = null;
+      for (const off of [-1, 1, -2, 2, 0, -3, 3]) {
+        const tx = cx + off;
+        if (map.getTile(tx, ty) === T.FLOOR && map.getTile(tx, ty - 1) === T.WALL
+          && map.getTile(tx - 1, ty - 1) === T.WALL && map.getTile(tx + 1, ty - 1) === T.WALL) { door = tx; break; }
+      }
+      if (door === null) door = cx;
+      this.props.push(new InteractiveProp((door + 0.5) * TSZ, (ty + 0.5) * TSZ, 'SHOP_DOOR'));
+      const rng = new CH.SeededRandom(CH.Long.xor(this.seed, CH.Long.mul(this.currentFloor + 211, 0x9E3779B97F4A7C15n)));
+      this.shopRng = rng;
+      this.shop = { offers: this.rollShopOffers(), potionBuys: 0, rerolls: 0 };
+    }
+
+    rollShopOffers() {
+      return CH.UpgradePool.rollChoices(this.shopRng, 4).map(u => ({ upgrade: u, price: this.shopPrice(u), sold: false }));
+    }
+
+    shopPrice(u) {
+      const base = { COMMON: 60, RARE: 100, EPIC: 160, LEGENDARY: 240 }[u.rarity.id] || 100;
+      return Math.round(base * (1 + 0.25 * (this.currentFloor - 1)) / 5) * 5;
+    }
+    potionPrice() { return 40 + 20 * this.shop.potionBuys; }
+    rerollPrice() { return 25 + 15 * this.shop.rerolls; }
+
+    /** Kauf im Laden. kind: 'offer' (index), 'potion', 'reroll'. Gibt 'ok' oder 'nogold' / 'sold' / 'full' zurück. */
+    shopBuy(kind, index) {
+      const p = this.player, sh = this.shop;
+      if (kind === 'offer') {
+        const o = sh.offers[index];
+        if (!o || o.sold) return 'sold';
+        if (p.gold < o.price) return 'nogold';
+        p.gold -= o.price; o.sold = true;
+        this.applyChosenUpgrade(o.upgrade);
+        this.stats.shopBuys = (this.stats.shopBuys || 0) + 1;
+        return 'ok';
+      }
+      if (kind === 'potion') {
+        if (p.hp >= p.maxHp) return 'full';
+        const c = this.potionPrice();
+        if (p.gold < c) return 'nogold';
+        p.gold -= c; sh.potionBuys++;
+        p.heal(p.maxHp * 0.4);
+        return 'ok';
+      }
+      if (kind === 'reroll') {
+        const c = this.rerollPrice();
+        if (p.gold < c) return 'nogold';
+        p.gold -= c; sh.rerolls++;
+        sh.offers = this.rollShopOffers();
+        return 'ok';
+      }
+      return 'sold';
     }
 
     pickEnemyForFloor(f) {
@@ -428,7 +493,7 @@
             this.stats.levelUps++;
             this.particles.spawnShockwave(p.x, p.y, 130, 0.45, rgb(255, 225, 95));
             this.addFloatingText(new FloatingText(p.x, p.y - 30, 'LEVEL UP!', rgb(255, 230, 100), 18, 1.2));
-            this.addFloatingText(new FloatingText(p.x, p.y - 50, '+10 Gold (Shop)', rgb(255, 205, 70), 13, 1.3));
+            this.addFloatingText(new FloatingText(p.x, p.y - 50, '+8 Gold (Lobby)', rgb(255, 205, 70), 13, 1.3));
             this.eventBus.publish('LevelUp', { level: p.level });
             if (p.level >= 5) this.unlockAchievement('LEVEL_5');
           }
@@ -489,6 +554,10 @@
             this.eventBus.publish('UiClick', {});
           }
           break;
+        case 'SHOP_DOOR':
+          this.pendingShop = true;
+          this.eventBus.publish('UiClick', {});
+          break;
         case 'EXIT_PORTAL':
           if (this.portalUnlocked) {
             this.stats.portalsUsed++;
@@ -508,7 +577,7 @@
     getNearestInteractableProp() {
       let best = null, bestD = Config.INTERACT_RADIUS;
       for (const pr of this.props) {
-        if (pr.used && pr.type !== 'EXIT_PORTAL') continue;
+        if (pr.used && pr.type !== 'EXIT_PORTAL' && pr.type !== 'SHOP_DOOR') continue;
         const d = Math.hypot(this.player.x - pr.x, this.player.y - pr.y);
         if (d <= bestD) { bestD = d; best = pr; }
       }

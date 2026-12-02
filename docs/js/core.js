@@ -12,7 +12,7 @@ const CH = window.CH = window.CH || {};
 // ---------------------------------------------------------------------------
 CH.Config = Object.freeze({
   GAME_TITLE: "CHRONOS: Aethelgard's Descent",
-  VERSION: '1.7.0-web',
+  VERSION: '1.8.0-web',
   LOGICAL_WIDTH: 1280,
   LOGICAL_HEIGHT: 720,
   TARGET_FPS: 60,
@@ -338,7 +338,7 @@ reg('shop.reset_info', 'Gold, Kämpfer, Stufen, Ausrüstung, Farben, Statistik, 
 reg('shop.reset_yes', 'Ja, alles löschen', 'Yes, delete everything');
 reg('shop.reset_no', 'Abbrechen', 'Cancel');
 reg('shop.reset_done', 'Fortschritt zurückgesetzt.', 'Progress reset.');
-reg('shop.earn', 'Gold bekommst du nach jedem Run: gesammeltes Gold + 10 pro Stufe + 40 pro Ebene (+150 bei Sieg).', 'You earn gold after each run: collected gold + 10 per level + 40 per floor (+150 on victory).');
+reg('shop.earn', 'Lobby-Gold nach jedem Run: 60% vom übrigen Gold + 8 pro Stufe + 30 pro Ebene (+120 bei Sieg).', 'Lobby gold after each run: 60% of leftover gold + 8 per level + 30 per floor (+120 on victory).');
 reg('gear.WEAPON', 'Waffe', 'Weapon');
 reg('gear.ARMOR', 'Rüstung', 'Armor');
 reg('gear.BOOTS', 'Stiefel', 'Boots');
@@ -422,6 +422,16 @@ reg('class.SHADOWBLADE.special', 'Gift stapelt sich bis 5-fach – je mehr Treff
 reg('class.BARBARIAN.special', 'Je weniger Leben, desto mehr Schaden (bis +50%), heilt sich bei Treffern', 'Less HP = more damage (up to +50%), heals on hit');
 reg('class.RANGER.special', 'Pfeile verlangsamen, Fernschüsse (weit weg) +40% Schaden', 'Arrows slow, long-range shots +40% damage');
 reg('class.PALADIN.special', 'Jeder 3. Hammerschlag betäubt, regeneriert langsam Leben', 'Every 3rd hammer hit stuns, slowly regenerates HP');
+reg('hud.interact_shop', '[F] Händler betreten', '[F] Enter merchant');
+reg('merchant.title', 'HÄNDLER', 'MERCHANT');
+reg('merchant.safe', 'Hier drin bist du sicher – Gegner kommen nicht durch die Tür.', 'You are safe in here – enemies can\'t get through the door.');
+reg('merchant.have', 'Hast du', 'You have');
+reg('merchant.sold', 'GEKAUFT', 'SOLD');
+reg('merchant.potion', 'Heiltrank +40%', 'Potion +40%');
+reg('merchant.reroll', 'Neu würfeln', 'Reroll');
+reg('merchant.leave', 'Verlassen [F / ESC]', 'Leave [F / ESC]');
+reg('merchant.rerolled', 'Neues Angebot!', 'New offers!');
+reg('merchant.full_hp', 'Leben ist schon voll!', 'HP is already full!');
 reg('hud.floor', 'Ebene', 'Floor');
 reg('hud.level', 'Stufe', 'Lv.');
 reg('hud.gold', 'Gold', 'Gold');

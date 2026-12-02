@@ -242,6 +242,12 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 1.8.0-web – Händler auf jeder Ebene
+
+- **Händler-Laden:** Im Startraum jeder Ebene ist an der oberen Wand eine **Holztür** (mit Laterne und Münzschild). Mit **F** betritt man den Laden – dort ist man sicher, Gegner kommen nicht hinein.
+- Im Laden gibt es **4 Fähigkeiten** (dieselben wie beim Stufenaufstieg) für Run-Gold: Gewöhnlich 60, Selten 100, Episch 160, Legendär 240 – auf tieferen Ebenen 25 % teurer pro Ebene. Dazu **Heiltrank** (+40 % Leben) und **Neu würfeln**.
+- **Weniger Lobby-Gold:** 60 % des übrigen Run-Golds + 8 pro Stufe + 30 pro Ebene (+120 bei Sieg).
+
 ## Änderungen in Version 1.7.0-web – neue Upgrades, Fehlerbehebungen, schönere Gegner & Skins
 
 - **Neue Ausrüstung im Shop:** *Tempo* (schneller schießen/schlagen, −7 % Angriffszeit pro Stufe) und *Schwung* (+12 % größerer Schwung bzw. größere Geschosse pro Stufe), je 3 Stufen
@@ -267,7 +273,7 @@ Jeder Kämpfer hat jetzt einen eigenen Spielstil und eine **Spezialfähigkeit** 
 Nur die Web-Version (`docs/`). Die Schwierigkeitswerte bleiben wie in 1.3.0.
 
 **Gold & Shop** (Hauptmenü → **Shop** oder Taste **B**)
-- Nach jedem Run gibt es Gold, das bleibt: gesammeltes Gold + 10 pro Stufe + 40 pro Ebene (+150 bei Sieg), ×1,5 auf Schwer, ×2 auf Alptraum (Abbruch: die Hälfte)
+- Nach jedem Run gibt es Gold, das bleibt: 60 % des übrigen Run-Golds + 8 pro Stufe + 30 pro Ebene (+120 bei Sieg), ×1,5 auf Schwer, ×2 auf Alptraum (Abbruch: die Hälfte)
 - **Kämpfer kaufen:** Beim ersten Start wählt man **einen gewöhnlichen Kämpfer gratis** (Klingenwächter, Arkanmagier oder Schattenjäger). Alle anderen muss man erst kaufen: gewöhnliche 300 Gold, seltene (Barbar, Jägerin, Paladin) 600 Gold.
 - **Kämpfer verbessern:** Stufe 1 bis 5 (mehr Leben, Schaden, Krit)
 - **Ausrüstung** pro Kämpfer mit je 3 Stufen: Waffe, Rüstung, Stiefel, Amulett, Zeitring
