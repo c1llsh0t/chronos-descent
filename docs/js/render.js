@@ -423,7 +423,13 @@
   }
   function texFor(floor) {
     const th = THEMES[floor] || THEMES[1];
-    return themeTex[th.id] || (themeTex[th.id] = buildTheme(th));
+    if (!themeTex[th.id]) {
+      const T = buildTheme(th);
+      // Pixel-Art-Kacheln ersetzen die weichen Texturen (Schatten an Wänden bleiben)
+      if (CH.PX) Object.assign(T, CH.PX.tiles(th));
+      themeTex[th.id] = T;
+    }
+    return themeTex[th.id];
   }
 
   let vignetteCv = null, hurtCv = null;
@@ -604,7 +610,17 @@
       // 6b) Kerzen und leuchtende Kristalle/Runen
       for (const [wx, wy, kind] of this.decorLights) {
         const sx = wx - camX, sy = wy - camY;
-        if (kind === 'candles') {
+        if (kind === 'candles' && CH.PX) {
+          for (const [ox, oy] of [[11, 12], [19, 6], [27, 14]]) {
+            ctx.globalCompositeOperation = 'lighter';
+            glow(ctx, C_TORCH, sx + ox + 2, sy + oy, 16, 0.4);
+            ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+            CH.PX.drawFlame(ctx, sx + ox + 3, sy + oy + 2, time, ox + wx, 0.5);
+          }
+          ctx.globalCompositeOperation = 'lighter';
+          glow(ctx, C_TORCH, sx + 20, sy + 8, 70, 0.12);
+          ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+        } else if (kind === 'candles') {
           for (const [ox, oy, hh] of [[12, 10, 9], [19, 7, 13], [27, 11, 7]]) {
             const fx = sx + ox, fy = sy + oy - 1, fl = Math.sin(time * 13 + ox + wx) * 0.6;
             ctx.globalCompositeOperation = 'lighter';
@@ -728,7 +744,7 @@
         const x = cv.getContext('2d');
         x.setTransform(res, 0, 0, res, 0, 0);
         x.clearRect(0, 0, wpx, hpx);
-        x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'low';
+        x.imageSmoothingEnabled = !CH.PX; x.imageSmoothingQuality = 'low';
         for (let ty = y0; ty <= y1; ty++) {
           for (let tx = x0; tx <= x1; tx++) {
             if (map.getVisibility(tx, ty) === Vis.UNSEEN) continue;
@@ -752,7 +768,7 @@
         const showFront = below !== Tile.WALL && below !== Tile.VOID;
         const top = T.wallTops[h & 3];
         if (showFront) {
-          ctx.drawImage(top, 0, 0, top.width, (TS - FRONT_H) * TEX, sx, sy, TS, TS - FRONT_H);
+          ctx.drawImage(top, 0, 0, top.width, (TS - FRONT_H) * top.width / TS, sx, sy, TS, TS - FRONT_H);
           ctx.drawImage(T.wallFronts[(h >>> 3) & 3], sx, sy + TS - FRONT_H, TS, FRONT_H);
         } else {
           ctx.drawImage(top, sx, sy, TS, TS);
@@ -787,6 +803,15 @@
     bakeWallDecor(ctx, kind, sx, sy, floorN, h) {
       const th = THEMES[floorN] || THEMES[1];
       const fy = sy + TS - FRONT_H;
+      if (CH.PX) {
+        const k = kind === 'theme' ? (th.decal === 'moss' ? 'moss' : 'crystal') : kind;
+        const spr = CH.PX.decorSprite(k, floorN);
+        if (spr) {
+          const ay = kind === 'banner' ? fy - 8 : kind === 'chains' ? fy - 2 : kind === 'theme' && th.decal === 'moss' ? fy : fy - 4;
+          CH.PX.blit(ctx, spr, sx + TS / 2, ay, (spr.w - 2) / 2, 0, false, false);
+          return;
+        }
+      }
       if (kind === 'banner') {
         const col = floorN === 1 ? [150, 34, 44] : floorN === 2 ? [34, 70, 150] : [110, 30, 120];
         ctx.fillStyle = '#3a2a1a'; ctx.fillRect(sx + 6, fy - 4, TS - 12, 3);
@@ -832,6 +857,16 @@
 
     bakeFloorDecor(ctx, kind, sx, sy, floorN, h) {
       const th = THEMES[floorN] || THEMES[1];
+      if (CH.PX && kind !== 'stain') {
+        const spr = CH.PX.decorSprite(kind, floorN);
+        if (spr) {
+          if (kind === 'webL') CH.PX.blit(ctx, spr, sx, sy, -1, -1, false, false);
+          else if (kind === 'webR') CH.PX.blit(ctx, spr, sx + TS, sy, spr.w - 1, -1, false, false);
+          else if (kind === 'candles') CH.PX.blit(ctx, spr, sx + 20, sy + 22, (spr.w - 2) / 2, spr.h - 2, false, false);
+          else CH.PX.blit(ctx, spr, sx + TS / 2, sy + TS / 2, (spr.w - 2) / 2, (spr.h - 2) / 2, false, false);
+          return;
+        }
+      }
       if (kind === 'webL' || kind === 'webR') {
         const ox = kind === 'webL' ? sx : sx + TS, dir = kind === 'webL' ? 1 : -1;
         ctx.strokeStyle = 'rgba(220,225,235,0.28)'; ctx.lineWidth = 0.7;
@@ -1028,6 +1063,7 @@
     }
 
     brazierBase(ctx, sx, sy) {
+      if (CH.PX) { shadow(ctx, sx, sy + 9, 13, 0.9); CH.PX.drawBrazier(ctx, sx, sy); return; }
       shadow(ctx, sx, sy + 9, 13, 0.9);
       ctx.strokeStyle = '#2a2420'; ctx.lineWidth = 2; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(sx - 7, sy + 9); ctx.lineTo(sx - 3, sy - 3); ctx.moveTo(sx + 7, sy + 9); ctx.lineTo(sx + 3, sy - 3); ctx.moveTo(sx, sy + 10); ctx.lineTo(sx, sy - 3); ctx.stroke();
@@ -1040,6 +1076,7 @@
     }
 
     flame(ctx, sx, sy, time, seed) {
+      if (CH.PX) { CH.PX.drawFlame(ctx, sx, sy + 2, time, seed); return; }
       const f = (k) => Math.sin(time * k + seed * 0.37);
       const hgt = 18 + 3 * f(13) + 2 * f(29);
       const sway = 2 * f(7);
@@ -1058,6 +1095,18 @@
     // ------------------------------------------------------------ Objekte
     prop(ctx, prop, sx, sy, unlocked, time) {
       const pulse = 0.5 + 0.5 * Math.sin(prop.pulseTime * 4);
+      if (CH.PX && prop.type !== 'EXIT_PORTAL') {
+        if (prop.type !== 'SHOP_DOOR') shadow(ctx, sx, sy + 12, 18);
+        else { ctx.fillStyle = '#7a3a28'; ctx.fillRect(sx - 18, sy - TS / 2 + 3, 36, 10); ctx.strokeStyle = '#d8a060'; ctx.lineWidth = 1; ctx.strokeRect(sx - 15, sy - TS / 2 + 5, 30, 6); }
+        if (CH.PX.drawProp(ctx, prop, sx, sy, unlocked, time)) {
+          if (prop.type === 'SHOP_DOOR') {
+            const top = sy - TS / 2 + 3 - 42;
+            ctx.fillStyle = '#2a2a30'; ctx.fillRect(sx + 21, top + 8, 8, 11);
+            ctx.fillStyle = `rgba(255,${200 + 30 * Math.sin(time * 6)},110,0.95)`; ctx.fillRect(sx + 22.5, top + 10, 5, 7);
+          }
+          return;
+        }
+      }
       switch (prop.type) {
         case 'CHEST': {
           shadow(ctx, sx, sy + 11, 19);
@@ -1193,6 +1242,7 @@
         default: glow(ctx, rgb(88, 178, 255), sx, sy, 20, 0.5);
       }
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+      if (CH.PX) { CH.PX.drawPickup(ctx, pk, sx, sy, time); return; }
       switch (pk.kind) {
         case 'XP_GEM': {
           const facets = [['#c8f6ff', 0, -8, 6, -1, 0, 0], ['#6fe0ff', 0, -8, 0, 0, -6, -1], ['#2ea7d6', 6, -1, 0, 8, 0, 0], ['#45c4ee', -6, -1, 0, 0, 0, 8]];
@@ -1252,6 +1302,20 @@
       }
       const col = flash ? C_WHITE : e.type.color;
       if (flash) { ctx.translate(sx, sy); ctx.scale(1.14, 0.88); ctx.translate(-sx, -sy); }
+      if (CH.PX && !e.type.isBoss) {
+        shadow(ctx, sx, sy + r * 0.7, r * (e.type.id === 'WRAITH' ? 0.9 : 1.15), e.type.id === 'WRAITH' ? 0.5 : 0.95);
+        if (e.type.id === 'NECROMANCER') {
+          const cast = e.casting || 0;
+          ctx.save(); ctx.translate(sx, sy + r * 0.6); ctx.scale(1, 0.45); ctx.rotate(t * 0.8);
+          ctx.strokeStyle = `rgba(190,100,255,${0.35 + 0.5 * cast})`; ctx.lineWidth = 2;
+          circlePath(ctx, 0, 0, r * (1.5 + cast * 0.5)); ctx.stroke();
+          ctx.setLineDash([4, 6]); circlePath(ctx, 0, 0, r * (1.15 + cast * 0.4)); ctx.stroke(); ctx.setLineDash([]);
+          ctx.restore();
+        }
+        CH.PX.drawEnemy(ctx, e, sx, sy, t, flash);
+        ctx.restore(); ctx.globalAlpha = 1;
+        return;
+      }
       switch (e.type.id) {
         case 'SLIME': case 'ELDER_SLIME': this.slime(ctx, e, sx, sy, r, col, flash, t); break;
         case 'SKELETON_ARCHER': this.skeleton(ctx, e, sx, sy, r, flash, t); break;
@@ -1633,6 +1697,18 @@
       ctx.fillStyle = gg; ctx.fill();
       ctx.strokeStyle = p2 ? 'rgba(255,120,80,0.9)' : 'rgba(255,215,120,0.85)'; ctx.lineWidth = 1.6; ctx.stroke();
       ctx.restore();
+      if (CH.PX) {
+        CH.PX.drawEnemy(ctx, e, sx, sy, t, flash);
+        const fr0 = r * 0.7;
+        if (charge > 0) { ctx.fillStyle = `rgba(255,${200 + 40 * charge},120,${0.6 * charge})`; circlePath(ctx, sx, sy, fr0); ctx.fill(); }
+        const ha0 = t * (p2 ? 1.4 : 0.5), ma0 = t * (p2 ? 8 : 3.5);
+        ctx.strokeStyle = '#ffe9a0'; ctx.lineCap = 'butt'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(ha0) * fr0 * 0.5, sy + Math.sin(ha0) * fr0 * 0.5); ctx.stroke();
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(ma0) * fr0 * 0.8, sy + Math.sin(ma0) * fr0 * 0.8); ctx.stroke();
+        ctx.fillStyle = '#ffd25a'; ctx.fillRect(sx - 2, sy - 2, 4, 4);
+        return;
+      }
       // Körper
       const bg = ctx.createRadialGradient(sx - r * 0.35, sy - r * 0.4, r * 0.1, sx, sy, r * 1.1);
       bg.addColorStop(0, sh(col, 0.35)); bg.addColorStop(0.6, sh(col, -0.25)); bg.addColorStop(1, sh(col, -0.7));
@@ -1812,6 +1888,9 @@
       const acc = hc.accentColor;
       const sk = !!(hc.skinId && hc.skinId !== 'default');
       const metal = (hi, lo) => sk ? [sh(acc, 0.55), sh(hc.primaryColor, -0.35)] : [hi, lo];
+      if (CH.PX) {
+        CH.PX.drawHero(ctx, p, sx, sy, t);
+      } else {
       ctx.save(); ctx.translate(sx, sy + bob); ctx.rotate(fa);
       // Füße (laufen mit)
       {
@@ -1994,10 +2073,15 @@
         ctx.fillStyle = acc.css; ctx.fillRect(r * 0.42, -r * 0.24, 1.6, r * 0.14); ctx.fillRect(r * 0.42, r * 0.1, 1.6, r * 0.14);
       }
       ctx.restore();
+      }
       if (sk) this.skinFx(ctx, hc, sx, sy + bob, r, t);
 
       ctx.globalCompositeOperation = 'lighter';
-      if (hc.id === 'ARCANIST') {
+      if (hc.id === 'ARCANIST' && CH.PX) {
+        const dir = Math.cos(fa) < 0 ? -1 : 1, PS = CH.PX.PS;
+        const hx = sx + dir * 5 * PS, hy = sy + r * 0.75 - 8 * PS;
+        glow(ctx, acc, hx + Math.cos(fa) * 11 * PS, hy + Math.sin(fa) * 11 * PS, 14 + 3 * Math.sin(t * 6), 0.7);
+      } else if (hc.id === 'ARCANIST') {
         const cx = sx + Math.cos(fa) * r * 1.7 - Math.sin(fa) * r * 0.48, cy = sy + bob + Math.sin(fa) * r * 1.7 + Math.cos(fa) * r * 0.48;
         glow(ctx, acc, cx, cy, 16 + 3 * Math.sin(t * 6), 0.7);
         const hx = sx + Math.cos(fa) * r * 0.65 + Math.sin(fa) * r * 0.6, hy = sy + bob + Math.sin(fa) * r * 0.65 - Math.cos(fa) * r * 0.6;
@@ -2073,7 +2157,7 @@
           ctx.restore();
         }
       } else if (id === 'royal') {
-        const cx = sx, cy = sy - r * 0.95;
+        const cx = sx + (CH.PX ? 0 : 0), cy = CH.PX ? sy + r * 0.75 - 22 * CH.PX.PS : sy - r * 0.95;
         ctx.fillStyle = '#ffd25a'; ctx.strokeStyle = '#7a5310'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(cx - 7, cy + 4); ctx.lineTo(cx - 7, cy - 2); ctx.lineTo(cx - 3.5, cy + 1); ctx.lineTo(cx, cy - 5);
         ctx.lineTo(cx + 3.5, cy + 1); ctx.lineTo(cx + 7, cy - 2); ctx.lineTo(cx + 7, cy + 4); ctx.closePath(); ctx.fill(); ctx.stroke();

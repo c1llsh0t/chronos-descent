@@ -242,6 +242,16 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 1.9.0-web – Pixel-Art
+
+Das ganze Spiel ist jetzt **echte Pixel-Art** (eigene Datei `docs/js/pixelart.js`): Jede Grafik wird Pixel für Pixel erzeugt, mit automatischer dunkler Kontur sowie Licht oben und Schatten unten.
+
+- **Kämpfer** von vorne mit Lauf-Animation, nach links/rechts gespiegelt; die Waffe dreht sich zur Maus (Nahkämpfer schwingen sie beim Angriff). Alle Farben/Skins werden übernommen.
+- **Gegner:** Schleim, Großer Schleim, Käfer, Skelett, Ork, Hexe, Geist und Malakor als Pixel-Figuren mit Animationen (hüpfen, krabbeln, schweben, zielen)
+- **Welt:** Pixel-Böden, Ziegelwände, Säulen und Deko (Banner, Ketten, Kristalle, Moos, Spinnweben, Kerzen, Pfützen, Totenköpfe) für alle drei Ebenen
+- **Objekte & Beute:** Truhen, Schreine, Altar, Händler-Tür, Feuerschalen mit Pixel-Flammen, Kristalle, Münzen (drehen sich), Tränke, Schild-Kugeln
+- Licht, Effekte, Schrift und HUD bleiben weich und gestochen scharf
+
 ## Änderungen in Version 1.8.0-web – Händler auf jeder Ebene
 
 - **Händler-Laden:** Im Startraum jeder Ebene ist an der oberen Wand eine **Holztür** (mit Laterne und Münzschild). Mit **F** betritt man den Laden – dort ist man sicher, Gegner kommen nicht hinein.

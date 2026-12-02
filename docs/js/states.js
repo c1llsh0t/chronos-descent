@@ -327,7 +327,7 @@
         selected ? built.accentColor.css : 'rgb(68,84,120)', selected ? 2.6 : 1.4);
       const cx = r.x + r.w / 2;
       ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 12); ctx.clip();
-      CH.drawHeroPreview(ctx, built, cx, r.y + 50, 1.75, this.animTime, selected ? this.animTime * 1.5 : -Math.PI / 2 + 0.2);
+      CH.drawHeroPreview(ctx, built, cx, r.y + 74, 1.35, this.animTime, selected ? this.animTime * 1.5 : 0.3);
       ctx.restore();
       rarityTag(g, r.x + 8, r.y + 8, hc.id);
       txt(g, '[' + num + ']', r.x + r.w - 10, r.y + 20, 12, true, rgb(140, 155, 185), 'right');
@@ -496,7 +496,7 @@
         const b = M().buildHero(this.save, hc.id);
         box(ctx, r.x, r.y, r.w, r.h, 12, s ? 'rgb(30,38,66)' : hov ? 'rgb(24,28,48)' : 'rgb(16,20,34)', s ? b.accentColor.css : 'rgb(60,74,108)', s ? 2.4 : 1.2);
         ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 12); ctx.clip();
-        CH.drawHeroPreview(ctx, b, r.x + 42, r.y + 40, 1.5, this.t, s ? this.t * 1.5 : -Math.PI / 2 + 0.2);
+        CH.drawHeroPreview(ctx, b, r.x + 44, r.y + 58, 1.15, this.t, s ? this.t * 1.5 : 0.3);
         ctx.restore();
         txt(g, `[${i + 1}] ${hc.displayName()}`, r.x + 88, r.y + 30, 15, true, owned ? Color.WHITE : rgb(150, 158, 175));
         rarityTag(g, r.x + r.w - 10, r.y + 10, hc.id, 'right');
@@ -695,7 +695,7 @@
         const built = CH.Meta.buildHero(save, hc.id);
         if (i % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(x0 + 2, y, w - 4, rowH); }
         ctx.save(); ctx.beginPath(); ctx.rect(x0 + 4, y, 84, rowH); ctx.clip();
-        CH.drawHeroPreview(ctx, built, x0 + 46, y + rowH / 2 + 2, 1.8, this.t + i, -Math.PI / 2 + 0.2);
+        CH.drawHeroPreview(ctx, built, x0 + 46, y + rowH / 2 + 18, 1.3, this.t + i, 0.3);
         ctx.restore();
         txt(g, hc.displayName(), cols[0], y + 30, 16, true, built.accentColor);
         rarityTag(g, cols[0], y + 36, hc.id);
