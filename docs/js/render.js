@@ -1668,6 +1668,14 @@
         else if (kind === 'drop') { ctx.beginPath(); ctx.moveTo(ix, iy - 3.6); ctx.quadraticCurveTo(ix + 3.2, iy + 0.5, ix, iy + 3); ctx.quadraticCurveTo(ix - 3.2, iy + 0.5, ix, iy - 3.6); ctx.fill(); }
         else { ctx.strokeStyle = c; ctx.lineWidth = 1.2; ctx.beginPath(); for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; ctx.moveTo(ix - Math.cos(a) * 3.4, iy - Math.sin(a) * 3.4); ctx.lineTo(ix + Math.cos(a) * 3.4, iy + Math.sin(a) * 3.4); } ctx.stroke(); }
       });
+      // Giftstapel anzeigen (Schattenjäger)
+      const pst = Math.round(e.statusMagnitude ? e.statusMagnitude('POISON') / 3 : 0);
+      if (pst >= 2) {
+        const pi = icons.findIndex(ic => ic[1] === 'drop');
+        const ix = sx - (icons.length - 1) * 5 + pi * 10;
+        ctx.font = `bold 9px ${SANS}`; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        ctx.strokeText('x' + pst, ix + 4, iy - 3); ctx.fillStyle = '#9dff8a'; ctx.fillText('x' + pst, ix + 4, iy - 3);
+      }
     }
 
     // ------------------------------------------------------------ Held

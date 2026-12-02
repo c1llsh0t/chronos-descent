@@ -273,9 +273,10 @@
       g.setFont(15, true); g.setColor(rgb(195, 208, 232)); g.drawString(I().t('menu.select_class'), 52, 186);
       CH.HERO_CLASSES.forEach((hc, i) => this.classCard(g, this.classCards[i], hc, i + 1, hc.id === this.selectedId, U.isHovered(this.classCards[i], input)));
       const sel = this.selectedClass;
-      U.drawCentered(g, sel.description(), W / 2, 388, 13, false, rgb(190, 202, 226));
+      U.drawCentered(g, sel.description(), W / 2, 380, 13, false, rgb(190, 202, 226));
+      U.drawCentered(g, I().t('special') + ': ' + I().t('class.' + sel.id + '.special'), W / 2, 397, 12, true, rgb(255, 210, 100));
 
-      g.setFont(14, true); g.setColor(rgb(195, 208, 232)); g.drawString(I().t('menu.difficulty'), 120, 416);
+      g.setFont(14, true); g.setColor(rgb(195, 208, 232)); g.drawString(I().t('menu.difficulty'), 120, 419);
       CH.DIFFICULTIES.forEach((d, i) => {
         const r = this.diffButtons[i], active = d === this.selectedDifficulty, hov = U.isHovered(r, input);
         g.setColor(active ? rgb(48, 72, 118) : (hov ? rgb(32, 38, 60) : rgb(20, 24, 38)));
@@ -286,7 +287,7 @@
       });
 
       const sb = this.seedBox;
-      g.setFont(14, true); g.setColor(rgb(195, 208, 232)); g.drawString(I().t('menu.seed'), sb.x, 416);
+      g.setFont(14, true); g.setColor(rgb(195, 208, 232)); g.drawString(I().t('menu.seed'), sb.x, 419);
       g.setColor(this.seedFocused ? rgb(32, 42, 68) : rgb(20, 24, 38)); g.fillRoundRect(sb.x, sb.y, sb.w, sb.h, 8);
       g.setColor(this.seedFocused ? rgb(110, 225, 255) : rgb(75, 92, 128)); g.setStroke(this.seedFocused ? 2.2 : 1.3);
       g.drawRoundRect(sb.x, sb.y, sb.w, sb.h, 8);
@@ -516,6 +517,8 @@
       g.setFont(12, false); g.setColor(rgb(190, 200, 222));
       let dy = 180;
       for (const line of U.wrapText(g, base.description(), 600)) { g.drawString(line, 620, dy); dy += 16; }
+      g.setFont(12, true); g.setColor(rgb(255, 210, 100));
+      for (const line of U.wrapText(g, I().t('special') + ': ' + I().t('class.' + id + '.special'), 600)) { g.drawString(line, 620, dy); dy += 16; }
 
       // Werte: jetzt -> nächste Stufe
       const lvl = M().heroLevel(meta, id);
@@ -675,7 +678,7 @@
     }
     fighters(g, input) {
       const ctx = g.ctx, save = this.ctx.saveManager;
-      const x0 = 36, y0 = 124, rowH = 84, w = W - 72;
+      const x0 = 36, y0 = 124, rowH = 81, w = W - 72;
       box(ctx, x0, y0, w, 30 + CH.HERO_CLASSES.length * rowH, 12, 'rgba(16,20,36,0.92)', 'rgba(90,110,155,0.6)', 1.3);
       const cols = [x0 + 96, x0 + 300, x0 + 530, x0 + 760, x0 + 990];
       const colW = 220;
@@ -688,8 +691,9 @@
         CH.drawHeroPreview(ctx, built, x0 + 46, y + rowH / 2 + 2, 1.8, this.t + i, -Math.PI / 2 + 0.2);
         ctx.restore();
         txt(g, hc.displayName(), cols[0], y + 30, 16, true, built.accentColor);
-        rarityTag(g, cols[0], y + 40, hc.id);
-        txt(g, `HP ${Math.trunc(built.baseHp)} · ATK ${Math.round(built.baseDamage)}`, cols[0], y + 74, 10, true, rgb(165, 220, 255));
+        rarityTag(g, cols[0], y + 36, hc.id);
+        g.setFont(10, true); g.setColor(rgb(255, 210, 100));
+        U.wrapText(g, I().t('class.' + hc.id + '.special'), cols[1] - cols[0] - 10).slice(0, 2).forEach((line, n) => g.drawString(line, cols[0], y + 64 + n * 12));
         const keys = ['atk', 'dash', 'q', 'e'];
         keys.forEach((k, j) => {
           g.setFont(12, false); g.setColor(rgb(210, 216, 232));

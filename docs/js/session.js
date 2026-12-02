@@ -318,10 +318,16 @@
             if (!e.active || p.hitEnemies.has(e)) continue;
             if (Math.hypot(p.x - e.x, p.y - e.y) <= p.radius + e.radius) {
               p.hitEnemies.add(e);
-              const fd = player.applyExecutioner(p.damage, e);
+              let fd = player.applyExecutioner(p.damage, e);
+              // Jägerin-Spezial: Fernschüsse machen mehr Schaden
+              if (p.farBonus && Math.hypot(e.x - player.x, e.y - player.y) > 260) fd *= 1.4;
               const k = new Vec(p.vx, p.vy).normalize().scale(140);
               this.damageEnemy(e, fd, p.crit, k.x, k.y);
-              if (p.applyStatus) e.applyStatus(p.applyStatus, p.statusDuration, p.statusMagnitude);
+              if (p.applyStatus) {
+                if (p.statusStack) e.applyStackingStatus(p.applyStatus, p.statusDuration, p.statusMagnitude, p.statusStack);
+                else e.applyStatus(p.applyStatus, p.statusDuration, p.statusMagnitude);
+              }
+              if (p.splash) player.triggerExplosion(e.x, e.y, fd * 0.3, this, 56);
               // Enthält auch die Explosion bei kritischen Treffern (Arkane Detonation)
               player.applyWeaponOnHitEffects(e, fd, p.crit, this);
               if (p.pierceLeft > 0) p.pierceLeft--;
@@ -604,6 +610,8 @@
       // Gegner-Level zählt, mindestens aber die aktuelle Ebene (Fallen & Co. nutzen die Ebene).
       const L = Math.max(this.currentFloor, level || 0);
       amount *= this.difficulty.enemyDamageMultiplier * (1 + (L - 1) * CH.Balance.FLOOR_DAMAGE_SCALING);
+      // Klingenwächter-Spezial: Bollwerk – 20 % weniger Schaden
+      if (p.heroClass.id === 'VANGUARD') amount *= 0.8;
       p.invulnTimer = CH.Balance.PLAYER_HIT_INVULN;
       p.hitFlashTimer = 0.16;
       p.shieldRegenDelay = 4.0;

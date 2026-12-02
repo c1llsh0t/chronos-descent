@@ -242,6 +242,19 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 1.6.0-web – jeder Kämpfer spielt sich anders
+
+Jeder Kämpfer hat jetzt einen eigenen Spielstil und eine **Spezialfähigkeit** (im Menü, im Shop und im Lexikon angezeigt). Der Schaden pro Sekunde bleibt ungefähr gleich; Schutz- und Heilfähigkeiten sind mit weniger Leben ausgeglichen, damit nichts leichter wird.
+
+| Kämpfer | Spielstil | Spezial |
+|---|---|---|
+| Klingenwächter | Tank, breiter Schwerthieb | 20 % weniger Schaden, Schild-Dash blockt Geschosse (110 HP) |
+| Arkanmagier | langsam, großer Einzelschuss | Feuerkugel sucht Ziel, explodiert und verbrennt |
+| Schattenjäger | sehr schnell, viele kleine Dolche | Gift stapelt sich bis 5-fach |
+| Barbar | Rundum-Axthieb | je weniger Leben, desto mehr Schaden (bis +50 %), heilt sich bei Treffern |
+| Jägerin | Fernkampf | Pfeile verlangsamen, Fernschüsse +40 % Schaden |
+| Paladin | langsam, Hammer | jeder 3. Schlag betäubt, regeneriert langsam Leben |
+
 ## Änderungen in Version 1.5.0-web – Shop, neue Kämpfer & Lexikon
 
 Nur die Web-Version (`docs/`). Die Schwierigkeitswerte bleiben wie in 1.3.0.

@@ -12,7 +12,7 @@ const CH = window.CH = window.CH || {};
 // ---------------------------------------------------------------------------
 CH.Config = Object.freeze({
   GAME_TITLE: "CHRONOS: Aethelgard's Descent",
-  VERSION: '1.5.2-web',
+  VERSION: '1.6.0-web',
   LOGICAL_WIDTH: 1280,
   LOGICAL_HEIGHT: 720,
   TARGET_FPS: 60,
@@ -292,15 +292,15 @@ reg('diff.HARD', 'Schwer', 'Hard');
 reg('diff.NIGHTMARE', 'Alptraum', 'Nightmare');
 
 reg('class.VANGUARD.name', 'Klingenwächter', 'Vanguard');
-reg('class.VANGUARD.role', 'Nahkampf-Tank & Schildbrecher', 'Melee Bruiser & Shieldbreaker');
+reg('class.VANGUARD.role', 'Tank & Rückstoß', 'Tank & Knockback');
 reg('class.VANGUARD.desc', 'Breiter Schwertbogen, Schild-Dash blockt Geschosse, Wirbelnova [Q], Unbezwingbare Ägis [E].',
   'Wide blade cleave, shield dash blocks projectiles, Whirlwind Nova [Q], Immortal Aegis [E].');
 reg('class.ARCANIST.name', 'Arkanmagier', 'Arcanist');
-reg('class.ARCANIST.role', 'Elementarmagie & Flächenschaden', 'Arcane Burst & Area Control');
-reg('class.ARCANIST.desc', 'Zielsuchende Arkanbolzen, Arkan-Dash, Frostnova [Q], Meteorsturm [E].',
-  'Homing arcane bolts, arcane dash, Frost Nova [Q], Meteor Storm [E].');
+reg('class.ARCANIST.role', 'Langsam & Feuer-Einzelschuss', 'Slow & Fire Single Shot');
+reg('class.ARCANIST.desc', 'Große, langsame Feuerkugel (sucht Ziel, explodiert), Frostnova [Q], Meteorsturm [E].',
+  'Big slow fire orb (homing, explodes), Frost Nova [Q], Meteor Storm [E].');
 reg('class.SHADOWBLADE.name', 'Schattenjäger', 'Shadowblade');
-reg('class.SHADOWBLADE.role', 'Hohes Tempo & Kritische Treffer', 'High Mobility & Critical Strikes');
+reg('class.SHADOWBLADE.role', 'Sehr schnell & Gift', 'Very Fast & Poison');
 reg('class.SHADOWBLADE.desc', 'Giftige Wurfdolche, explosiver Schatten-Dash, Klingenfächer [Q], Schattenrausch [E].',
   'Poisoned throwing daggers, exploding shadow dash, Fan of Knives [Q], Shadow Frenzy [E].');
 
@@ -383,27 +383,27 @@ reg('ability.BERSERKER', 'Lädt einen Sturmangriff auf (rote Bahn), lenkt nach; 
 reg('ability.NECROMANCER', 'Beschwört Schleime, schießt 3 Schattenkugeln und springt weg, wenn du nah kommst.', 'Summons slimes, fires 3 shadow orbs and blinks away when you get close.');
 reg('ability.WRAITH', 'Kreist um dich, markiert einen Punkt hinter dir, teleportiert sich hin und stößt zu.', 'Circles you, marks a spot behind you, teleports there and lunges.');
 reg('ability.BOSS_MALAKOR', 'Geschoss-Spirale, Boden-Slams, Zeitring mit Lücke; ab 50% Phase II mit Verstärkung.', 'Bullet spiral, ground slams, time ring with a gap; phase II below 50% with reinforcements.');
-reg('ab.VANGUARD.atk', 'Breiter Schwerthieb nach vorne', 'Wide sword slash forward');
+reg('ab.VANGUARD.atk', 'Breiter Schwerthieb, starker Rückstoß', 'Wide sword slash, strong knockback');
 reg('ab.VANGUARD.dash', 'Schild-Dash blockt Geschosse', 'Shield dash blocks projectiles');
 reg('ab.VANGUARD.q', 'Wirbelnova: Rundumschlag, betäubt', 'Whirl Nova: spin hit, stuns');
 reg('ab.VANGUARD.e', 'Ägis: 1,6 s unverwundbar + Schild + Stoß', 'Aegis: 1.6 s invulnerable + shield + blast');
-reg('ab.ARCANIST.atk', 'Zielsuchende Arkanbolzen', 'Homing arcane bolts');
+reg('ab.ARCANIST.atk', 'Langsame Feuerkugel: sucht Ziel, explodiert, Brand', 'Slow fire orb: homing, explodes, burn');
 reg('ab.ARCANIST.dash', 'Arkan-Dash mit Druckwelle', 'Arcane dash with shockwave');
 reg('ab.ARCANIST.q', 'Frostnova: Schaden + stark verlangsamt', 'Frost Nova: damage + heavy slow');
 reg('ab.ARCANIST.e', 'Meteorsturm auf die Mausposition', 'Meteor storm at the cursor');
-reg('ab.SHADOWBLADE.atk', 'Giftige Wurfdolche', 'Poison throwing daggers');
+reg('ab.SHADOWBLADE.atk', 'Sehr schnelle Dolche, Gift stapelt sich', 'Very fast daggers, stacking poison');
 reg('ab.SHADOWBLADE.dash', 'Schatten-Dash explodiert', 'Shadow dash explodes');
 reg('ab.SHADOWBLADE.q', 'Klingenfächer: 9 Giftdolche', 'Blade Fan: 9 poison daggers');
 reg('ab.SHADOWBLADE.e', 'Schattenrausch: schneller, Abklingzeiten zurück', 'Shadow Frenzy: faster, cooldowns reset');
-reg('ab.BARBARIAN.atk', 'Rundum-Axthieb um dich herum', 'Spinning axe strike all around');
+reg('ab.BARBARIAN.atk', 'Rundum-Axthieb, heilt dich etwas', 'Spinning axe strike, heals a bit');
 reg('ab.BARBARIAN.dash', 'Normaler Dash', 'Normal dash');
 reg('ab.BARBARIAN.q', 'Axtwurf: durchschlägt alles', 'Axe Throw: pierces everything');
 reg('ab.BARBARIAN.e', 'Blutrausch: +35% Schaden, schneller, Lebensraub', 'Blood Rage: +35% damage, faster, lifesteal');
-reg('ab.RANGER.atk', 'Schneller, durchschlagender Pfeil', 'Fast piercing arrow');
+reg('ab.RANGER.atk', 'Durchschlagender Pfeil, verlangsamt', 'Piercing arrow, slows');
 reg('ab.RANGER.dash', 'Normaler Dash', 'Normal dash');
 reg('ab.RANGER.q', 'Pfeilregen auf die Mausposition', 'Arrow Rain at the cursor');
 reg('ab.RANGER.e', 'Salto rückwärts + 5 bremsende Pfeile', 'Backflip + 5 slowing arrows');
-reg('ab.PALADIN.atk', 'Hammerschlag, Krit betäubt kurz', 'Hammer smash, crits stun briefly');
+reg('ab.PALADIN.atk', 'Hammerschlag, jeder 3. betäubt', 'Hammer smash, every 3rd stuns');
 reg('ab.PALADIN.dash', 'Normaler Dash', 'Normal dash');
 reg('ab.PALADIN.q', 'Heiliger Hammer: fliegt, durchschlägt, betäubt', 'Holy Hammer: flies, pierces, stuns');
 reg('ab.PALADIN.e', 'Weihe: heilt 15% + Schadenszone 5 s', 'Consecration: heals 15% + damage zone 5 s');
@@ -411,6 +411,13 @@ reg('pixel.mode', 'Pixel-Look [G]', 'Pixel look [G]');
 reg('pixel.0', 'Aus', 'Off');
 reg('pixel.1', 'Leicht', 'Light');
 reg('pixel.2', 'Mittel', 'Medium');
+reg('special', 'Spezial', 'Special');
+reg('class.VANGUARD.special', 'Bollwerk: 20% weniger Schaden, Schild-Dash blockt Geschosse', 'Bulwark: 20% less damage taken, shield dash blocks shots');
+reg('class.ARCANIST.special', 'Feuerkugel explodiert und verbrennt Gegner (Brand)', 'Fire orb explodes and burns enemies');
+reg('class.SHADOWBLADE.special', 'Gift stapelt sich bis 5-fach – je mehr Treffer, desto stärker', 'Poison stacks up to 5x – more hits, more damage');
+reg('class.BARBARIAN.special', 'Je weniger Leben, desto mehr Schaden (bis +50%), heilt sich bei Treffern', 'Less HP = more damage (up to +50%), heals on hit');
+reg('class.RANGER.special', 'Pfeile verlangsamen, Fernschüsse (weit weg) +40% Schaden', 'Arrows slow, long-range shots +40% damage');
+reg('class.PALADIN.special', 'Jeder 3. Hammerschlag betäubt, regeneriert langsam Leben', 'Every 3rd hammer hit stuns, slowly regenerates HP');
 reg('hud.floor', 'Ebene', 'Floor');
 reg('hud.level', 'Stufe', 'Lv.');
 reg('hud.gold', 'Gold', 'Gold');

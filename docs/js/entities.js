@@ -20,13 +20,13 @@
       description() { return CH.I18n.t('class.' + id + '.desc'); },
     };
   }
-  hero('VANGUARD', 135, 210, 26, 0.34, 0.14, 30, 4.5, 11.0, rgb(72, 168, 255), rgb(190, 232, 255));
-  hero('ARCANIST', 95, 222, 21, 0.30, 0.16, 10, 4.0, 12.0, rgb(174, 96, 255), rgb(102, 240, 255));
-  hero('SHADOWBLADE', 105, 252, 16, 0.19, 0.28, 0, 3.5, 10.0, rgb(58, 228, 168), rgb(210, 255, 120));
+  hero('VANGUARD', 110, 205, 26, 0.34, 0.14, 30, 4.5, 11.0, rgb(72, 168, 255), rgb(190, 232, 255));
+  hero('ARCANIST', 95, 198, 31, 0.72, 0.16, 10, 4.0, 12.0, rgb(174, 96, 255), rgb(102, 240, 255));
+  hero('SHADOWBLADE', 105, 252, 12, 0.19, 0.28, 0, 3.5, 10.0, rgb(58, 228, 168), rgb(210, 255, 120));
   // Seltene Kämpfer (Web-Version 1.5.0): im Shop kaufbar, einer ist am Anfang gratis
-  hero('BARBARIAN', 165, 205, 30, 0.50, 0.12, 0, 6.0, 13.0, rgb(196, 92, 52), rgb(255, 192, 112));
+  hero('BARBARIAN', 150, 205, 30, 0.50, 0.12, 0, 6.0, 13.0, rgb(196, 92, 52), rgb(255, 192, 112));
   hero('RANGER', 92, 238, 18, 0.33, 0.22, 0, 6.5, 9.0, rgb(86, 166, 72), rgb(222, 255, 150));
-  hero('PALADIN', 125, 212, 23, 0.42, 0.10, 25, 6.0, 15.0, rgb(226, 194, 104), rgb(255, 250, 210));
+  hero('PALADIN', 115, 196, 23, 0.42, 0.10, 25, 6.0, 15.0, rgb(226, 194, 104), rgb(255, 250, 210));
   CH.HeroClass = HeroClass;
   CH.HERO_CLASSES = [HeroClass.VANGUARD, HeroClass.ARCANIST, HeroClass.SHADOWBLADE, HeroClass.BARBARIAN, HeroClass.RANGER, HeroClass.PALADIN];
 
@@ -178,6 +178,13 @@
       if (ex) ex.refresh(duration, magnitude);
       else this.statusEffects.set(type, new StatusEffect(type, duration, magnitude));
     }
+    /** Stapelbarer Effekt (z. B. Gift des Schattenjägers): jede Anwendung erhöht die Stärke bis zum Maximum. */
+    applyStackingStatus(type, duration, addMagnitude, maxMagnitude) {
+      const ex = this.statusEffects.get(type);
+      if (ex) ex.refresh(duration, Math.min(maxMagnitude, ex.magnitude + addMagnitude));
+      else this.statusEffects.set(type, new StatusEffect(type, duration, addMagnitude));
+    }
+    statusMagnitude(type) { const e = this.statusEffects.get(type); return e ? e.magnitude : 0; }
     hasStatus(type) { return this.statusEffects.has(type); }
     getSpeedMultiplierFromStatus() {
       if (this.statusEffects.has('STUN')) return 0;
@@ -260,7 +267,9 @@
       return this.heroClass.baseSpeed * mult * this.getSpeedMultiplierFromStatus();
     }
     getEffectiveDamage() {
-      const rage = this.hasStatus('RAGE') ? 0.35 : 0;
+      let rage = this.hasStatus('RAGE') ? 0.35 : 0;
+      // Barbar-Spezial: je weniger Leben, desto mehr Schaden (bis +50 %)
+      if (this.heroClass.id === 'BARBARIAN') rage += 0.5 * CH.clamp(1 - this.hp / Math.max(1, this.maxHp), 0, 1);
       return this.heroClass.baseDamage * (1 + 0.20 * this.getUpgradeCount('POWER_STRIKE') + 0.30 * this.getUpgradeCount('CHRONO_OVERDRIVE') + rage);
     }
     getEffectiveAttackCooldown() {
@@ -313,6 +322,8 @@
         }
       }
 
+      // Paladin-Spezial: langsame Regeneration
+      if (this.heroClass.id === 'PALADIN' && this.hp > 0 && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + 0.8 * dt);
       // Paladin: Heilige Weihe verletzt Gegner in der Nähe
       if (this.hasStatus('CONSECRATE')) {
         this.consecrateTick = (this.consecrateTick || 0) + dt;
@@ -422,7 +433,7 @@
           const fd = this.applyExecutioner(dmg, e);
           world.damageEnemy(e, fd, crit, dir.x * 300, dir.y * 300);
           this.applyWeaponOnHitEffects(e, fd, crit, world);
-          if (this.hasStatus('RAGE')) this.heal(fd * 0.12);
+          this.heal(fd * (this.hasStatus('RAGE') ? 0.12 : 0.02));
         }
       }
     }
@@ -438,6 +449,8 @@
         const p = new Projectile(this.x + Math.cos(a) * 16, this.y + Math.sin(a) * 16, v.x, v.y, 5, dmg, true, 1.2, this.heroClass.accentColor);
         p.crit = crit;
         p.kind = 'arrow';
+        p.applyStatus = 'SLOW'; p.statusDuration = 1.2; p.statusMagnitude = 0.3;
+        p.farBonus = true;
         p.bouncesLeft = this.getUpgradeCount('RICOCHET');
         p.pierceLeft = 1 + this.getUpgradeCount('RICOCHET');
         p.explosive = crit && this.getUpgradeCount('EXPLOSIVE_IMPACT') > 0;
@@ -451,6 +464,10 @@
       const halfArc = 55 * Math.PI / 180;
       world.getParticles().spawnSlash(this.x, this.y, this.facingAngle, 110, reach * 0.85, crit ? rgb(255, 240, 150) : this.heroClass.accentColor);
       const facing = Vec.fromAngle(this.facingAngle, 1);
+      // Paladin-Spezial: jeder 3. Schlag betäubt
+      this.smashCount = (this.smashCount || 0) + 1;
+      const heavy = this.smashCount % 3 === 0;
+      if (heavy) world.getParticles().spawnShockwave(this.x + Math.cos(this.facingAngle) * 40, this.y + Math.sin(this.facingAngle) * 40, 60, 0.25, rgb(255, 235, 150));
       for (const e of world.getEnemies().slice()) {
         if (!e.active) continue;
         const to = new Vec(e.x - this.x, e.y - this.y);
@@ -461,7 +478,8 @@
         if ((dist < this.radius + e.radius + 12 || angleDiff <= halfArc) && world.getMap().hasLineOfSight(this.x, this.y, e.x, e.y)) {
           const fd = this.applyExecutioner(dmg, e);
           world.damageEnemy(e, fd, crit, dir.x * 280, dir.y * 280);
-          if (crit) e.applyStatus('STUN', 0.4, 1);
+          if (heavy) e.applyStatus('STUN', 0.6, 1);
+          else if (crit) e.applyStatus('STUN', 0.4, 1);
           this.applyWeaponOnHitEffects(e, fd, crit, world);
         }
       }
@@ -473,15 +491,18 @@
       const start = this.facingAngle - spread * (count - 1) / 2;
       for (let i = 0; i < count; i++) {
         const a = start + i * spread;
-        const v = Vec.fromAngle(a, 540);
-        const p = new Projectile(this.x + Math.cos(a) * 18, this.y + Math.sin(a) * 18, v.x, v.y, 7, dmg, true, 1.5, this.heroClass.accentColor);
+        // Arkanmagier-Spezial: langsame, große Einzelkugel, explodiert beim Treffer und verbrennt
+        const v = Vec.fromAngle(a, 380);
+        const p = new Projectile(this.x + Math.cos(a) * 18, this.y + Math.sin(a) * 18, v.x, v.y, 10, dmg, true, 1.9, this.heroClass.accentColor);
         p.crit = crit;
         p.kind = 'arcane';
         p.homing = true;
+        p.splash = true;
+        p.applyStatus = 'BURN'; p.statusDuration = 3; p.statusMagnitude = 3.5;
         p.bouncesLeft = this.getUpgradeCount('RICOCHET');
         p.pierceLeft = this.getUpgradeCount('RICOCHET');
         p.explosive = crit && this.getUpgradeCount('EXPLOSIVE_IMPACT') > 0;
-        if (this.getUpgradeCount('PHOENIX_SOUL') > 0) { p.applyStatus = 'BURN'; p.statusDuration = 3; p.statusMagnitude = 7; }
+        if (this.getUpgradeCount('PHOENIX_SOUL') > 0) p.statusMagnitude = 8;
         world.spawnProjectile(p);
       }
     }
@@ -499,7 +520,8 @@
         p.bouncesLeft = this.getUpgradeCount('RICOCHET');
         p.pierceLeft = 1 + this.getUpgradeCount('RICOCHET');
         p.explosive = crit && this.getUpgradeCount('EXPLOSIVE_IMPACT') > 0;
-        p.applyStatus = 'POISON'; p.statusDuration = 2.5; p.statusMagnitude = 4.5;
+        // Schattenjäger-Spezial: Gift stapelt sich (bis 5-fach)
+        p.applyStatus = 'POISON'; p.statusDuration = 3; p.statusMagnitude = 3; p.statusStack = 15;
         world.spawnProjectile(p);
       }
     }
@@ -656,10 +678,9 @@
       if (crit && this.getUpgradeCount('EXPLOSIVE_IMPACT') > 0) this.triggerExplosion(hit.x, hit.y, dealt * 0.55, world);
     }
 
-    triggerExplosion(ex, ey, dmg, world) {
-      const radius = 78;
+    triggerExplosion(ex, ey, dmg, world, radius = 78) {
       world.getParticles().spawnShockwave(ex, ey, radius, 0.24, rgb(255, 145, 70));
-      world.getParticles().spawnBurst(ex, ey, 14, 50, 180, 4.5, 0.35, rgb(255, 180, 75), true);
+      world.getParticles().spawnBurst(ex, ey, radius > 60 ? 14 : 8, 50, 180, 4.5, 0.35, rgb(255, 180, 75), true);
       for (const e of world.getEnemies().slice()) {
         if (!e.active) continue;
         if (Math.hypot(e.x - ex, e.y - ey) <= radius + e.radius) world.damageEnemy(e, dmg, false, 0, 0);
