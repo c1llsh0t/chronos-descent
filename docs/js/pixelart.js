@@ -136,7 +136,8 @@
     return build(key, 18, 24, (s) => {
       const lift = frame === 1 ? [1, 0] : frame === 3 ? [0, 1] : [0, 0];
       const legs = (c) => { s.rect(6, 20 - lift[0], 2, 4, c); s.rect(10, 20 - lift[1], 2, 4, c); s.rect(6, 23 - lift[0], 3, 1, BOOT); s.rect(10, 23 - lift[1], 3, 1, BOOT); };
-      const capeC = { VANGUARD: col(170, 40, 50), ARCANIST: drk(P, 0.45), SHADOWBLADE: col(24, 56, 50), BARBARIAN: col(110, 70, 40), RANGER: drk(P, 0.4), PALADIN: col(236, 230, 214) }[id];
+      const capeC = { VANGUARD: col(170, 40, 50), ARCANIST: drk(P, 0.45), SHADOWBLADE: col(24, 56, 50), BARBARIAN: col(110, 70, 40), RANGER: drk(P, 0.4), PALADIN: col(236, 230, 214),
+        MONK: col(150, 60, 30), ALCHEMIST: col(90, 60, 40), CRYOMANCER: drk(P, 0.35), SUMMONER: col(30, 24, 40) }[id];
       const cape = skin ? drk(P, 0.45) : capeC;
       if (id === 'VANGUARD') {
         s.rect(3, 12, 4, 9, cape); s.rect(2, 18, 2, 3, cape);
@@ -186,6 +187,53 @@
         s.ell(11, 9, 3, 3, SKIN); s.rect(8, 5, 2, 7, P);
         s.set(12, 8, BLACK); s.set(10, 8, BLACK);
         s.set(8, 3, A); s.set(7, 4, A);
+      } else if (id === 'MONK') {
+        // kahler Kopf, Robe über eine Schulter, Schärpe, Gebetskette
+        legs(drk(P, 0.25));
+        s.poly([[5, 12], [13, 12], [14, 20], [4, 20]], P);
+        s.rect(5, 12, 3, 5, SKIN); s.line(8, 12, 12, 17, drk(P, 0.3));
+        s.rect(4, 16, 10, 2, A); s.set(4, 18, A); s.set(4, 19, A);
+        s.rect(2, 13, 2, 5, SKIN); s.rect(14, 13, 2, 5, SKIN);
+        s.rect(2, 17, 2, 2, col(240, 236, 220)); s.rect(14, 17, 2, 2, col(240, 236, 220));
+        s.disc(9, 8, 4, SKIN);
+        s.set(11, 8, BLACK); s.set(13, 8, BLACK); s.rect(11, 7, 3, 1, drk(SKIN, 0.35));
+        s.set(12, 10, drk(SKIN, 0.3));
+        s.set(9, 4, lit(SKIN, 0.4)); s.set(8, 5, lit(SKIN, 0.3));
+        for (const [x, y] of [[6, 12], [7, 13], [8, 14], [9, 14], [10, 13]]) s.set(x, y, col(90, 50, 30));
+        s.set(9, 15, GOLD);
+      } else if (id === 'ALCHEMIST') {
+        // Mantel, Lederschürze, Hut mit Schutzbrille, Fläschchen am Gürtel
+        s.rect(3, 12, 3, 9, cape);
+        legs(col(70, 60, 50));
+        s.rect(5, 12, 8, 9, P); s.rect(7, 13, 5, 8, col(140, 96, 56));
+        s.rect(5, 17, 8, 1, col(70, 44, 26));
+        s.rect(5, 18, 2, 2, GLOW(col(255, 120, 60))); s.rect(11, 18, 2, 2, GLOW(col(120, 235, 90)));
+        s.rect(13, 13, 2, 5, P); s.rect(3, 13, 2, 5, P); s.set(14, 18, SKIN);
+        s.disc(9, 8, 4, SKIN);
+        s.rect(9, 10, 5, 2, col(120, 110, 100)); s.set(12, 8, BLACK);
+        s.rect(4, 5, 11, 1, col(60, 44, 36)); s.rect(6, 1, 7, 4, col(60, 44, 36)); s.rect(6, 4, 7, 1, A);
+        s.rect(10, 5, 4, 2, col(90, 80, 70)); s.set(11, 5, GLOW(A)); s.set(13, 5, GLOW(A));
+      } else if (id === 'CRYOMANCER') {
+        // Kapuzenrobe, weißes Haar, Eiskristall-Krone
+        s.poly([[3, 12], [6, 12], [4, 23], [1, 22]], cape);
+        s.poly([[5, 12], [13, 12], [15, 23], [3, 23]], P);
+        s.rect(8, 12, 2, 11, lit(P, 0.45)); s.rect(4, 22, 11, 1, A);
+        s.rect(13, 13, 2, 5, P); s.set(14, 18, col(230, 220, 230));
+        s.disc(9, 8, 4, lit(P, 0.2));
+        s.ell(10, 9, 3, 3, col(240, 222, 214));
+        s.rect(7, 6, 3, 7, col(236, 244, 255));
+        s.set(11, 9, GLOW(col(120, 220, 255))); s.set(13, 9, GLOW(col(120, 220, 255)));
+        s.set(8, 2, GLOW(A)); s.set(10, 1, GLOW(A)); s.set(12, 2, GLOW(A)); s.rect(8, 3, 5, 1, GLOW(col(160, 225, 255)));
+      } else if (id === 'SUMMONER') {
+        // dunkle Robe, Totenkopf-Maske, grüne Seelenflammen
+        s.poly([[5, 12], [13, 12], [16, 23], [2, 23]], P);
+        s.rect(5, 16, 9, 1, A); s.set(9, 17, GLOW(A));
+        for (const x of [4, 8, 12]) s.set(x, 23, drk(P, 0.4));
+        s.rect(13, 13, 2, 5, P); s.set(14, 18, col(220, 214, 196));
+        s.disc(9, 8, 5, drk(P, 0.3));
+        s.ell(10, 9, 3, 3, col(226, 220, 200));
+        s.set(9, 9, GLOW(A)); s.set(12, 9, GLOW(A)); s.rect(10, 11, 3, 1, BLACK); s.set(11, 11, col(226, 220, 200));
+        s.set(5, 4, GLOW(A)); s.set(6, 3, GLOW(lit(A, 0.4)));
       } else {
         s.rect(3, 12, 4, 9, cape);
         legs(col(110, 100, 80));
@@ -208,6 +256,10 @@
       case 'SHADOWBLADE': return { s: build(key, 9, 3, (s) => { s.rect(0, 1, 2, 1, BLACK); s.rect(2, 0, 1, 3, A); s.rect(3, 1, 5, 1, STEEL); s.set(8, 1, WHITE); }), px: 1, py: 1 };
       case 'BARBARIAN': return { s: build(key, 15, 9, (s) => { s.rect(0, 4, 13, 1, WOOD); s.poly([[10, 4], [11, 0], [14, 1], [15, 4], [14, 7], [11, 8]], STEEL); s.line(14, 1, 14, 7, WHITE); }), px: 1, py: 4 };
       case 'RANGER': return { s: build(key, 6, 15, (s) => { s.line(1, 0, 3, 3, WOOD); s.line(3, 3, 4, 7, WOOD); s.line(4, 7, 3, 11, WOOD); s.line(3, 11, 1, 14, WOOD); s.line(1, 0, 1, 14, col(230, 230, 210)); s.set(4, 7, A); }, { shade: false }), px: 3, py: 7 };
+      case 'MONK': return { s: build(key, 5, 5, (s) => { s.rect(0, 1, 4, 3, SKIN); s.rect(0, 1, 2, 3, col(240, 236, 220)); s.set(4, 2, SKIN); s.set(3, 1, drk(SKIN, 0.2)); }), px: -3, py: 2 };
+      case 'ALCHEMIST': return { s: build(key, 7, 9, (s) => { s.rect(2, 0, 3, 1, WOOD); s.rect(2, 1, 3, 2, col(200, 220, 235)); s.disc(3, 5.5, 3, col(200, 220, 235)); s.ell(3, 6.5, 2.4, 1.6, GLOW(A)); s.set(2, 4, GLOW(WHITE)); }), px: -2, py: 5 };
+      case 'CRYOMANCER': return { s: build(key, 18, 7, (s) => { s.rect(0, 3, 13, 1, col(200, 220, 240)); s.set(4, 2, A); s.set(8, 4, A); s.poly([[12, 3], [15, 0], [18, 3], [15, 6]], GLOW(col(150, 225, 255))); s.set(15, 2, GLOW(WHITE)); s.set(14, 3, GLOW(A)); }), px: 4, py: 3 };
+      case 'SUMMONER': return { s: build(key, 18, 9, (s) => { s.rect(0, 4, 12, 1, col(220, 214, 196)); s.set(3, 3, col(220, 214, 196)); s.set(7, 5, col(220, 214, 196)); s.disc(14, 4, 3.4, col(226, 220, 200)); s.set(13, 3, GLOW(A)); s.set(15, 3, GLOW(A)); s.rect(13, 6, 3, 1, BLACK); s.set(17, 0, GLOW(A)); s.set(16, 0, GLOW(lit(A, 0.5))); }), px: 4, py: 4 };
       default: return { s: build(key, 15, 8, (s) => { s.rect(0, 3, 10, 2, WOOD); s.rect(10, 0, 5, 8, GOLD); s.rect(10, 0, 5, 1, lit(GOLD, 0.3)); s.rect(11, 3, 3, 2, A); }), px: 1, py: 4 };
     }
   }
@@ -222,6 +274,9 @@
     const flash = p.hitFlashTimer > 0;
     const bob = moving && (frame === 1 || frame === 3) ? -1 : 0;
     const baseY = sy + p.radius * 0.75 + bob;
+    // Riesentrank (Alchemist): größer
+    const gs = p.hasStatus && p.hasStatus('GIANT') ? 1.3 : 1;
+    if (gs !== 1) { ctx.save(); ctx.translate(sx, baseY); ctx.scale(gs, gs); ctx.translate(-sx, -baseY); }
     // Waffe
     const W = weaponSprite(hc.id, fromC(hc.accentColor));
     let ang = p.facingAngle;
@@ -230,8 +285,15 @@
       if (since < 0.18) { const k = since / 0.18; ang += (flip ? 1 : -1) * (-1.4 + 2.8 * (1 - (1 - k) * (1 - k))); }
     }
     const handX = sx + (flip ? -1 : 1) * 5 * PS, handY = baseY - 8 * PS;
+    // Mönch: Faust stößt beim Schlag nach vorne
+    let jab = 0;
+    if (hc.id === 'MONK' && p.attackTimer > 0) {
+      const since = p.getEffectiveAttackCooldown() - p.attackTimer;
+      jab = since < 0.1 ? Math.sin(since / 0.1 * Math.PI) * 9 : 0;
+    }
+    if (hc.id === 'MONK' && p.kickTimer > 0) jab = 8;
     const drawW = () => {
-      ctx.save(); ctx.translate(handX, handY); ctx.rotate(ang);
+      ctx.save(); ctx.translate(handX, handY); ctx.rotate(ang); ctx.translate(jab, 0);
       if (flip) ctx.scale(1, -1);
       const prev = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
       ctx.drawImage(flash ? W.s.flash : W.s.cv, -(W.px + 1) * PS, -(W.py + 1) * PS, W.s.w * PS, W.s.h * PS);
@@ -242,6 +304,31 @@
     if (behind) drawW();
     blit(ctx, spr, sx, baseY, 9, 23, flip, flash);
     if (!behind) drawW();
+    if (gs !== 1) ctx.restore();
+  }
+
+  /** Skelett-Diener des Totenbeschwörers (12×17). */
+  function minionSprite(f, A) {
+    return build(`minion:${f}:${A.k}`, 13, 17, (s) => {
+      const B = col(226, 220, 200), Bd = col(168, 160, 140);
+      s.rect(4, 13 - (f ? 1 : 0), 1, 4, Bd); s.rect(7, 13 - (f ? 0 : 1), 1, 4, Bd);
+      s.rect(4, 11, 4, 2, Bd);
+      s.rect(5, 6, 2, 5, B); for (const y of [7, 9]) s.rect(3, y, 6, 1, B);
+      s.rect(2, 7, 1, 4, Bd); s.rect(9, 7, 1, 3, Bd);
+      s.disc(6, 3, 3, B);
+      s.set(5, 3, GLOW(A)); s.set(7, 3, GLOW(A)); s.rect(5, 5, 3, 1, BLACK);
+      s.rect(10, 2, 1, 7, STEEL); s.set(10, 1, WHITE); s.rect(9, 8, 3, 1, WOOD);
+    });
+  }
+  function drawMinion(ctx, m, sx, sy, t, A) {
+    const f = m.moving ? Math.floor(m.anim * 8) % 2 : 0;
+    const rise = m.rise > 0 ? 1 - m.rise / 0.45 : 1;
+    const fade = m.life < 1.5 ? 0.4 + 0.6 * (m.life / 1.5) : 1;
+    ctx.save();
+    ctx.globalAlpha *= fade;
+    ctx.beginPath(); ctx.rect(sx - 30, sy - 60, 60, 60 + 10 * 0 + 10); ctx.clip();
+    blit(ctx, minionSprite(f, A), sx, sy + 9 + (1 - rise) * 30, 6, 16, Math.cos(m.facing) < 0, false);
+    ctx.restore();
   }
 
   // ------------------------------------------------------------------ Gegner
@@ -370,6 +457,104 @@
           s.set(0, 11, C); s.set(1, 10, C); s.set(17, 11, C); s.set(16, 10, C);
         }), ax: 9, ay: 21, alpha: true };
       }
+      case 'SPIDER': {
+        const f = Math.floor(t * 12 + e.animOffset) % 2;
+        return { s: build(`spider:${f}:${C.k}`, 22, 14, (s) => {
+          const L = drk(C, 0.45);
+          for (let i = 0; i < 4; i++) {
+            const lx = 6 + i * 3, o = (i + f) % 2;
+            s.line(lx, 6, lx - 3 - o, 2, L); s.line(lx - 3 - o, 2, lx - 5, 9 - o, L);
+            s.line(lx + 2, 8, lx + 4 + o, 4, L); s.line(lx + 4 + o, 4, lx + 6, 13 - o, L);
+          }
+          s.ell(7, 8, 5, 4, C);
+          s.set(5, 6, col(230, 60, 70)); s.set(6, 7, col(230, 60, 70)); s.set(7, 6, col(230, 60, 70));
+          s.ell(14, 8, 3.4, 3, drk(C, 0.2));
+          for (const [x, y] of [[15, 6], [17, 7], [15, 8], [17, 9]]) s.set(x, y, GLOW(col(255, 60, 60)));
+          s.set(18, 10, WHITE); s.set(17, 11, WHITE);
+        }), ax: 11, ay: 13 };
+      }
+      case 'GOLEM': {
+        const f = Math.floor(t * 4 + e.animOffset) % 2;
+        const broken = e.hp <= e.maxHp * 0.5 ? 1 : 0;
+        const stomp = (e.windup || 0) > 0 ? 1 : 0;
+        return { s: build(`golem:${f}:${broken}:${stomp}`, 28, 28, (s) => {
+          const S = col(140, 132, 122), Sd = col(104, 98, 92), M = col(90, 140, 70);
+          s.rect(7, 22 - f, 5, 6, Sd); s.rect(16, 22 - (1 - f), 5, 6, Sd);
+          s.ell(14, 15, 10, 8, S);
+          s.ell(14, 8, 6, 5, S);
+          const ay = stomp ? 2 : 0;
+          s.ell(3, 13 - ay * 3, 3, 6, Sd); s.ell(25, 13 - ay * 3, 3, 6, Sd);
+          s.rect(1, 18 - ay * 6, 5, 4, S); s.rect(22, 18 - ay * 6, 5, 4, S);
+          s.rect(10, 7, 3, 2, GLOW(col(255, stomp ? 90 : 170, 60))); s.rect(15, 7, 3, 2, GLOW(col(255, stomp ? 90 : 170, 60)));
+          s.rect(11, 11, 6, 1, Sd);
+          for (const [x, y] of [[8, 14], [19, 17], [12, 19], [17, 3], [6, 11]]) s.set(x, y, M);
+          s.set(9, 14, M); s.set(20, 17, M);
+          if (broken) { s.line(10, 12, 13, 18, col(40, 32, 30)); s.line(13, 18, 11, 22, col(40, 32, 30)); s.line(19, 9, 17, 14, col(40, 32, 30)); s.set(14, 16, GLOW(col(255, 140, 60))); }
+          else { s.rect(9, 13, 10, 1, lit(S, 0.25)); }
+        }), ax: 14, ay: 27 };
+      }
+      case 'MUSHROOM': {
+        const f = Math.floor(t * 5 + e.animOffset) % 2;
+        const puff = (e.casting || 0) > 0 ? 1 : 0;
+        return { s: build(`shroom:${f}:${puff}:${C.k}`, 20, 22, (s) => {
+          const St = col(236, 226, 200);
+          s.rect(6, 19 - f, 3, 3, drk(St, 0.3)); s.rect(11, 19 - (1 - f), 3, 3, drk(St, 0.3));
+          s.ell(10, 15, 5, 5, St);
+          s.set(8, 15, BLACK); s.set(12, 15, BLACK); s.rect(9, 17, 3, 1, drk(St, 0.5));
+          s.set(7, 13, BLACK); s.set(13, 13, BLACK);
+          const capY = puff ? 6 : 7;
+          s.ell(10, capY, 9.5, 5.5, puff ? lit(C, 0.15) : C);
+          s.rect(1, capY + 2, 19, 2, drk(C, 0.35));
+          for (const [x, y] of [[5, capY - 2], [10, capY - 4], [14, capY - 1], [8, capY + 1], [16, capY + 2], [3, capY + 1]]) s.disc(x, y, 1, col(250, 244, 230));
+        }), ax: 10, ay: 21 };
+      }
+      case 'BAT': {
+        const f = Math.floor(t * 14 + e.animOffset * 3) % 3;
+        return { s: build(`bat:${f}:${C.k}`, 22, 12, (s) => {
+          const Wn = drk(C, 0.3);
+          const wy = [0, 4, 7][f];
+          s.poly([[9, 5], [1, wy], [0, wy + 4], [3, wy + 3], [5, wy + 5], [9, 8]], Wn);
+          s.poly([[13, 5], [21, wy], [22, wy + 4], [19, wy + 3], [17, wy + 5], [13, 8]], Wn);
+          s.ell(11, 6, 3, 3.6, C);
+          s.set(9, 2, C); s.set(13, 2, C); s.set(9, 1, C); s.set(13, 1, C);
+          s.set(10, 5, GLOW(col(255, 70, 70))); s.set(12, 5, GLOW(col(255, 70, 70)));
+          s.set(10, 8, WHITE); s.set(12, 8, WHITE);
+        }), ax: 11, ay: 11, fly: true };
+      }
+      case 'FROST_MAGE': {
+        const cast = (e.casting || 0) > 0 ? 1 : 0;
+        return { s: build(`fmage:${cast}:${C.k}`, 20, 27, (s) => {
+          const R = col(70, 110, 190), Rl = col(200, 230, 255);
+          s.poly([[5, 12], [13, 12], [16, 26], [2, 26]], R);
+          s.rect(8, 12, 2, 14, Rl); s.rect(3, 25, 13, 1, Rl);
+          s.disc(9, 9, 4, R);
+          s.ell(10, 10, 2.6, 2.6, col(214, 226, 240));
+          s.rect(8, 12, 5, 3, col(240, 246, 255)); s.set(10, 15, col(240, 246, 255));
+          s.set(9, 9, GLOW(col(120, 220, 255))); s.set(11, 9, GLOW(col(120, 220, 255)));
+          s.poly([[5, 6], [13, 6], [10, 0]], R); s.rect(5, 6, 9, 1, Rl);
+          s.rect(17, 7, 1, 19, col(200, 220, 240));
+          s.poly([[17, 0], [19, 3], [17, 7], [15, 3]], GLOW(cast ? col(230, 250, 255) : col(130, 210, 255)));
+          s.set(17, 2, GLOW(WHITE));
+        }), ax: 9, ay: 26 };
+      }
+      case 'SHIELD_KNIGHT': {
+        const f = Math.floor(t * 7 + e.animOffset) % 2;
+        const bash = e.knightPhase === 'BASH' || e.knightPhase === 'WIND' ? 1 : 0;
+        return { s: build(`knight:${f}:${bash}`, 24, 25, (s) => {
+          const A = col(176, 182, 198), Ad = col(120, 126, 146), Cl = col(60, 70, 120);
+          s.rect(7, 20 - f, 3, 4, Ad); s.rect(12, 20 - (1 - f), 3, 4, Ad);
+          s.rect(6, 23, 4, 2, BOOT); s.rect(12, 23, 4, 2, BOOT);
+          s.rect(6, 11, 10, 10, A); s.rect(7, 13, 8, 5, Cl); s.set(11, 15, GOLD);
+          s.rect(4, 12, 3, 6, Ad);
+          s.disc(11, 7, 4.5, A);
+          s.rect(11, 6, 5, 1, BLACK); s.rect(13, 5, 1, 4, BLACK);
+          s.rect(9, 1, 3, 2, col(200, 50, 60)); s.set(8, 2, col(200, 50, 60));
+          const sx0 = bash ? 18 : 16;
+          s.rect(sx0, 8, 5, 14, col(150, 110, 60));
+          s.rect(sx0, 8, 5, 1, GOLD); s.rect(sx0, 21, 5, 1, GOLD); s.rect(sx0 + 4, 8, 1, 14, GOLD);
+          s.rect(sx0 + 1, 13, 3, 3, Cl); s.set(sx0 + 2, 14, GOLD);
+        }), ax: 11, ay: 24 };
+      }
       default: { // Malakor
         const p2 = e.bossPhase === 2 ? 1 : 0;
         return { s: build(`boss:${p2}:${C.k}`, 36, 36, (s) => {
@@ -392,6 +577,10 @@
     if (d.center) { blit(ctx, d.s, sx, sy, d.ax, d.ay, false, flash); return d; }
     const baseY = sy + e.radius * 0.7 - (d.lift || 0);
     const sc = e.elite ? 1.15 : 1;
+    if (d.fly) {
+      blit(ctx, d.s, sx, baseY - 10 + Math.sin(t * 9 + e.animOffset) * 3, d.ax, d.ay, flip, flash, sc);
+      return d;
+    }
     if (d.alpha) {
       const st = e.wraithState || 'STALK';
       const a = flash ? 1 : st === 'MARK' ? 0.55 - 0.4 * (e.markProgress || 0) : st === 'LUNGE' ? 1 : 0.75 + 0.12 * Math.sin(t * 7 + e.animOffset);
@@ -786,6 +975,16 @@
       case 'axe': return weaponSprite('BARBARIAN', C).s;
       case 'hammer': return weaponSprite('PALADIN', col(255, 235, 150)).s;
       case 'skull': return build('pj:skull', 7, 7, (s) => { s.disc(3, 3, 3, GLOW(col(200, 130, 255))); s.set(2, 3, BLACK); s.set(4, 3, BLACK); s.rect(2, 5, 3, 1, col(90, 30, 140)); s.set(2, 1, GLOW(WHITE)); });
+      case 'chi': return build('pj:chi:' + C.k, 9, 13, (s) => {
+        for (let y = 0; y < 13; y++) { const x = Math.round(5 - Math.abs(y - 6) * 0.7); s.set(x, y, GLOW(C)); s.set(x + 1, y, GLOW(lit(C, 0.5))); s.set(x + 2, y, GLOW(WHITE)); s.set(x - 1, y, GLOW(drk(C, 0.2))); }
+      }, { outline: false });
+      case 'ice': return build('pj:ice:' + C.k + p.fromPlayer, 11, 5, (s) => { s.poly([[0, 2], [4, 0], [11, 2], [4, 4]], GLOW(col(160, 220, 255))); s.line(2, 2, 9, 2, GLOW(WHITE)); s.set(4, 1, GLOW(lit(C, 0.4))); }, { outlineColor: col(20, 50, 90) });
+      case 'soul': return build('pj:soul:' + C.k, 11, 7, (s) => { s.disc(7, 3, 3, GLOW(C)); s.set(6, 2, GLOW(WHITE)); s.set(8, 2, GLOW(WHITE)); s.rect(6, 4, 3, 1, GLOW(drk(C, 0.5))); s.line(0, 3, 4, 3, GLOW(drk(C, 0.3))); s.line(1, 1, 4, 2, GLOW(drk(C, 0.45))); s.line(1, 5, 4, 4, GLOW(drk(C, 0.45))); }, { outline: false });
+      case 'web': return build('pj:web', 9, 9, (s) => {
+        const Wc = col(236, 236, 244);
+        for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4; s.line(4 - Math.cos(a) * 4, 4 - Math.sin(a) * 4, 4 + Math.cos(a) * 4, 4 + Math.sin(a) * 4, Wc); }
+        for (let i = 0; i < 12; i++) { const a = i * TAU / 12; s.set(4 + Math.cos(a) * 2.6, 4 + Math.sin(a) * 2.6, Wc); }
+      }, { outlineColor: col(60, 50, 70) });
       case 'arcane': return build('pj:arc:' + C.k, 9, 9, (s) => { s.disc(4, 4, 4, GLOW(C)); s.disc(4, 4, 2, GLOW(lit(C, 0.6))); s.set(3, 3, GLOW(WHITE)); s.set(4, 3, GLOW(WHITE)); }, { outline: false });
       default:
         if (p.fromPlayer) return build('pj:bolt:' + C.k, 7, 5, (s) => { s.ell(3, 2, 3, 2, GLOW(C)); s.rect(3, 2, 2, 1, GLOW(WHITE)); }, { outline: false });
@@ -797,7 +996,7 @@
     const big = p.kind === 'axe' || p.kind === 'hammer';
     const scale = Math.max(1, (p.radius * 2) / ((spr.w - 2) * PS) * (big ? 1.4 : 1.1));
     ctx.save(); ctx.translate(sx, sy);
-    ctx.rotate(big ? t * 20 : (p.kind === 'skull' || p.kind === 'arcane' || (!p.fromPlayer && !p.kind) || p.kind === 'orb' || p.kind === 'ring') ? 0 : Math.atan2(p.vy, p.vx));
+    ctx.rotate(big ? t * 20 : p.kind === 'web' ? t * 6 : (p.kind === 'skull' || p.kind === 'arcane' || (!p.fromPlayer && !p.kind) || p.kind === 'orb' || p.kind === 'ring') ? 0 : Math.atan2(p.vy, p.vx));
     blit(ctx, spr, 0, 0, (spr.w - 2) / 2, (spr.h - 2) / 2, false, false, scale);
     ctx.restore();
   }
@@ -822,5 +1021,11 @@
     blit(ctx, portalSprite(unlocked, f), sx, sy, 14.5, 14.5, false, false);
   }
 
-  CH.PX = { PS, col, lit, drk, build, blit, tiles, decorSprite, menuBackground, merchantScene, merchantSprite, drawProjectile, drawPortal, drawHero, drawEnemy, drawPickup, drawProp, drawBrazier, drawFlame, heroSprite, enemySprite };
+  /** Geworfener Trank des Alchemisten (fliegt im Bogen). */
+  function flaskSprite(type) {
+    const L = { fire: col(255, 120, 50), poison: col(120, 235, 90), frost: col(130, 210, 255), acid: col(190, 255, 60) }[type] || col(255, 128, 220);
+    return build('flask:' + type, 7, 9, (s) => { s.rect(2, 0, 3, 1, WOOD); s.rect(2, 1, 3, 2, col(200, 220, 235)); s.disc(3, 5.5, 3, col(200, 220, 235)); s.ell(3, 6.5, 2.4, 1.6, GLOW(L)); s.set(2, 4, GLOW(WHITE)); });
+  }
+
+  CH.PX = { PS, flaskSprite, drawMinion, minionSprite, col, lit, drk, build, blit, tiles, decorSprite, menuBackground, merchantScene, merchantSprite, drawProjectile, drawPortal, drawHero, drawEnemy, drawPickup, drawProp, drawBrazier, drawFlame, heroSprite, enemySprite };
 })();

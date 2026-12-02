@@ -591,10 +591,12 @@
         draws.push({ y: e.y, k: 1, o: e });
       }
       draws.push({ y: session.player.y, k: 2, o: session.player });
+      for (const m of session.player.minions || []) if (visible(m.x, m.y)) draws.push({ y: m.y, k: 3, o: m });
       draws.sort((a, b) => a.y - b.y);
       for (const d of draws) {
         if (d.k === 0) this.prop(ctx, d.o, d.o.x - camX, d.o.y - camY, session.portalUnlocked, time);
         else if (d.k === 1) this.enemy(ctx, d.o, d.o.x - camX, d.o.y - camY, time, session.player);
+        else if (d.k === 3) this.minion(ctx, d.o, d.o.x - camX, d.o.y - camY, time, session.player);
         else this.player(ctx, d.o, d.o.x - camX, d.o.y - camY, time);
       }
       ctx.globalAlpha = 1;
@@ -675,6 +677,7 @@
       }
 
       // 8) Gefahrenzonen & Telegraphen
+      for (const z of session.lingerZones || []) if (visible(z.x, z.y)) this.lingerZone(ctx, z, z.x - camX, z.y - camY, time);
       for (const hz of session.hazardZones) this.hazard(ctx, hz, hz.x - camX, hz.y - camY, time);
       for (const e of session.enemies) {
         if (!e.active) continue;
@@ -1336,7 +1339,8 @@
       const col = flash ? C_WHITE : e.type.color;
       if (flash) { ctx.translate(sx, sy); ctx.scale(1.14, 0.88); ctx.translate(-sx, -sy); }
       if (CH.PX && !e.type.isBoss) {
-        shadow(ctx, sx, sy + r * 0.7, r * (e.type.id === 'WRAITH' ? 0.9 : 1.15), e.type.id === 'WRAITH' ? 0.5 : 0.95);
+        const airy = e.type.id === 'WRAITH' || e.type.id === 'BAT';
+        shadow(ctx, sx, sy + r * 0.7, r * (airy ? 0.9 : 1.15), airy ? 0.45 : 0.95);
         if (e.type.id === 'NECROMANCER') {
           const cast = e.casting || 0;
           ctx.save(); ctx.translate(sx, sy + r * 0.6); ctx.scale(1, 0.45); ctx.rotate(t * 0.8);
@@ -1346,6 +1350,7 @@
           ctx.restore();
         }
         CH.PX.drawEnemy(ctx, e, sx, sy, t, flash);
+        this.enemyStatusFx(ctx, e, sx, sy, t);
         ctx.restore(); ctx.globalAlpha = 1;
         return;
       }
@@ -1802,6 +1807,10 @@
           break;
         }
         case 'WRAITH': glow(ctx, e.type.color, sx, sy - 4, e.radius * 2.6, e.wraithState === 'LUNGE' ? 0.45 : 0.2); break;
+        case 'FROST_MAGE': glow(ctx, rgb(130, 210, 255), sx + 14, sy - 30, 14 + 18 * (e.casting || 0), 0.3 + 0.4 * (e.casting || 0)); break;
+        case 'GOLEM': if (e.windup > 0) glow(ctx, rgb(255, 170, 80), sx, sy, e.radius * (1.5 + 2 * e.windup), 0.15 + 0.3 * e.windup); break;
+        case 'MUSHROOM': if (e.casting > 0) glow(ctx, rgb(150, 230, 80), sx, sy - 6, e.radius * (1.5 + 1.5 * e.casting), 0.2 + 0.3 * e.casting); break;
+        case 'SPIDER': glow(ctx, rgb(255, 60, 60), sx + Math.cos(e.facingAngle) * 8, sy - 6, 10, e.telegraphing ? 0.5 : 0.18); break;
         case 'BOSS_MALAKOR': {
           const p2 = e.bossPhase === 2;
           glow(ctx, p2 ? rgb(255, 70, 40) : rgb(255, 58, 98), sx, sy, e.radius * 3.4, 0.28 + 0.08 * Math.sin(t * 4));
@@ -1923,6 +1932,7 @@
       const metal = (hi, lo) => sk ? [sh(acc, 0.55), sh(hc.primaryColor, -0.35)] : [hi, lo];
       if (CH.PX) {
         CH.PX.drawHero(ctx, p, sx, sy, t);
+        if (p.hasStatus) this.playerStatusFx(ctx, p, sx, sy, t);
       } else {
       ctx.save(); ctx.translate(sx, sy + bob); ctx.rotate(fa);
       // Füße (laufen mit)
@@ -2201,9 +2211,131 @@
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     }
 
+    /** Eis, Eisschild, Kälte-Stapel, Schild-Block (neue Effekte 2.0.0). */
+    enemyStatusFx(ctx, e, sx, sy, t) {
+      const r = e.radius;
+      if (e.iceShield > 0) {
+        const k = e.iceShield / Math.max(1, e.iceShieldMax || e.iceShield);
+        ctx.save();
+        ctx.fillStyle = `rgba(170,225,255,${0.12 + 0.1 * k})`;
+        ctx.strokeStyle = `rgba(200,240,255,${0.5 + 0.3 * k})`; ctx.lineWidth = 2;
+        circlePath(ctx, sx, sy - r * 0.3, r * 1.45); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(Math.round(sx - r * 0.7), Math.round(sy - r * 1.3), 4, 2);
+        ctx.restore();
+      }
+      if (e.hasStatus('FREEZE')) {
+        ctx.save();
+        const w = r * 2.3, h = r * 2.6, x = Math.round(sx - w / 2), y = Math.round(sy + r * 0.7 - h);
+        ctx.fillStyle = 'rgba(150,215,255,0.38)'; ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = 'rgba(225,248,255,0.85)'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.fillRect(x + 4, y + 4, 4, 2); ctx.fillRect(x + 4, y + 6, 2, 6); ctx.fillRect(x + w - 8, y + h - 10, 2, 6);
+        ctx.restore();
+      } else if (e.chill > 0) {
+        for (let i = 0; i < 4; i++) {
+          ctx.fillStyle = i < e.chill ? 'rgba(170,230,255,0.95)' : 'rgba(40,60,90,0.6)';
+          ctx.fillRect(Math.round(sx - 13 + i * 7), Math.round(sy + r * 0.9 + 4), 5, 3);
+        }
+      }
+      if (e.blockFlash > 0) {
+        e.blockFlash -= 1 / 60;
+        const a = e.facingAngle;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        glow(ctx, rgb(255, 240, 190), sx + Math.cos(a) * r, sy - 6 + Math.sin(a) * r * 0.5, r * 1.2, 0.6);
+        ctx.restore(); ctx.globalAlpha = 1;
+      }
+    }
+
+    /** Gift, Netz/Verlangsamung, Hundert Fäuste, Riesentrank am Spieler. */
+    playerStatusFx(ctx, p, sx, sy, t) {
+      if (p.hasStatus('POISON')) {
+        for (let i = 0; i < 4; i++) {
+          const ph = (t * 1.2 + i * 0.25) % 1;
+          ctx.fillStyle = `rgba(140,235,90,${0.85 * (1 - ph)})`;
+          ctx.fillRect(Math.round(sx - 10 + i * 6 + Math.sin(t * 3 + i) * 2), Math.round(sy - 10 - ph * 26), 3, 3);
+        }
+      }
+      if (p.hasStatus('SLOW')) {
+        ctx.strokeStyle = 'rgba(235,235,245,0.75)'; ctx.lineWidth = 1;
+        const fy = sy + p.radius * 0.75;
+        for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(sx - 14 + i * 4, fy - 2); ctx.lineTo(sx + 6 + i * 4, fy + 2 - i * 3); ctx.stroke(); }
+        ctx.beginPath(); ctx.moveTo(sx - 10, fy + 2); ctx.lineTo(sx + 2, fy - 10); ctx.lineTo(sx + 12, fy + 1); ctx.stroke();
+      }
+      if (p.hasStatus('FISTS')) {
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        glow(ctx, p.heroClass.accentColor, sx, sy - 8, 34 + 4 * Math.sin(t * 20), 0.28);
+        ctx.restore(); ctx.globalAlpha = 1;
+      }
+      if (p.hasStatus('GIANT')) {
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        glow(ctx, p.heroClass.accentColor, sx, sy - 14, 46, 0.18 + 0.06 * Math.sin(t * 6));
+        ctx.restore(); ctx.globalAlpha = 1;
+      }
+    }
+
+    /** Skelett-Diener des Totenbeschwörers. */
+    minion(ctx, m, sx, sy, t, player) {
+      shadow(ctx, sx, sy + 9, 9, 0.8);
+      CH.PX.drawMinion(ctx, m, sx, sy, t, CH.PX.col(player.heroClass.accentColor.r, player.heroClass.accentColor.g, player.heroClass.accentColor.b));
+    }
+
+    /** Bleibende Zonen: Säurepfütze, Schneesturm, Sporenwolke. */
+    lingerZone(ctx, z, sx, sy, t) {
+      const fadeIn = Math.min(1, (z.maxLife - z.life) * 4), fadeOut = Math.min(1, z.life * 2);
+      const a = fadeIn * fadeOut, R = z.radius, c = z.color;
+      ctx.save(); ctx.globalAlpha = a;
+      if (z.kind === 'acid') {
+        ctx.fillStyle = sh(c, -0.55, 0.22); circlePath(ctx, sx, sy, R); ctx.fill();
+        ctx.fillStyle = sh(c, -0.3, 0.14); circlePath(ctx, sx, sy, R * 0.72); ctx.fill();
+        ctx.strokeStyle = sh(c, 0, 0.5); ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.lineDashOffset = -t * 12;
+        circlePath(ctx, sx, sy, R); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+        for (let i = 0; i < 7; i++) {
+          const ph = (t * 1.4 + i * 0.37) % 1, ang = i * 2.4 + z.x;
+          const bx = sx + Math.cos(ang) * R * 0.6 * ((i * 0.53) % 1), by = sy + Math.sin(ang) * R * 0.45 * ((i * 0.71) % 1);
+          ctx.fillStyle = `rgba(220,255,140,${0.8 * (1 - ph)})`;
+          const sz = 2 + Math.round(ph * 4);
+          ctx.fillRect(Math.round(bx - sz / 2), Math.round(by - sz / 2 - ph * 6), sz, sz);
+        }
+      } else if (z.kind === 'blizzard') {
+        ctx.fillStyle = 'rgba(170,220,255,0.14)'; circlePath(ctx, sx, sy, R); ctx.fill();
+        ctx.strokeStyle = 'rgba(210,240,255,0.55)'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]); ctx.lineDashOffset = t * 40;
+        circlePath(ctx, sx, sy, R); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+        ctx.fillStyle = 'rgba(245,252,255,0.9)';
+        for (let i = 0; i < 26; i++) {
+          const ang = i * 2.39996 + t * (1.2 + (i % 3) * 0.4), rr = R * ((i * 0.618) % 1);
+          ctx.fillRect(Math.round(sx + Math.cos(ang) * rr), Math.round(sy + Math.sin(ang) * rr * 0.8), i % 4 ? 2 : 3, i % 4 ? 2 : 3);
+        }
+      } else {
+        // Sporen: grünliche Wolke aus Pixelklumpen
+        for (let i = 0; i < 16; i++) {
+          const ang = i * 2.39996 + t * 0.5, rr = R * 0.8 * ((i * 0.618) % 1);
+          const bx = sx + Math.cos(ang) * rr, by = sy + Math.sin(ang) * rr * 0.75 - ((t * 10 + i * 7) % 14);
+          const sz = 8 + (i % 4) * 4;
+          ctx.fillStyle = `rgba(${140 + (i % 3) * 20},${200 + (i % 2) * 30},80,0.22)`;
+          ctx.fillRect(Math.round(bx - sz / 2), Math.round(by - sz / 2), sz, sz);
+        }
+        ctx.strokeStyle = 'rgba(160,230,90,0.45)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 6]);
+        circlePath(ctx, sx, sy, R); ctx.stroke(); ctx.setLineDash([]);
+      }
+      ctx.restore(); ctx.globalAlpha = 1;
+    }
+
     // ------------------------------------------------------------ Gefahren & Telegraphen
     hazard(ctx, hz, sx, sy, t) {
       const p = hz.progress(), R = hz.radius, c = hz.color;
+      if (hz.kind === 'flask') {
+        // Trank fliegt im Bogen vom Werfer zum Ziel; am Boden nur ein dezenter Zielring
+        ctx.save();
+        ctx.strokeStyle = sh(c, 0.2, 0.25 + 0.4 * p); ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]);
+        circlePath(ctx, sx, sy, R * (0.5 + 0.5 * p)); ctx.stroke(); ctx.setLineDash([]);
+        ctx.restore();
+        const fx = hz.fromX + (hz.x - hz.fromX) * p, fy = hz.fromY + (hz.y - hz.fromY) * p - Math.sin(p * Math.PI) * 70;
+        const ox = sx - hz.x, oy = sy - hz.y;
+        ctx.save(); ctx.translate(fx + ox, fy + oy); ctx.rotate(p * 9);
+        CH.PX.blit(ctx, CH.PX.flaskSprite(hz.flaskType), 0, 0, 3, 4, false, false, R > 70 ? 1.5 : 1);
+        ctx.restore();
+        return;
+      }
       ctx.save(); ctx.translate(sx, sy);
       const fg = ctx.createRadialGradient(0, 0, 0, 0, 0, R);
       fg.addColorStop(0, sh(c, 0, 0.05 + 0.15 * p)); fg.addColorStop(1, sh(c, 0, 0.18 + 0.2 * p));
@@ -2230,6 +2362,13 @@
           const ax = sx + ox, ay = sy + oy - fall;
           ctx.beginPath(); ctx.moveTo(ax, ay - 16); ctx.lineTo(ax, ay); ctx.stroke();
           ctx.fillStyle = '#dfffaa'; ctx.beginPath(); ctx.moveTo(ax, ay + 4); ctx.lineTo(ax - 3, ay - 1); ctx.lineTo(ax + 3, ay - 1); ctx.closePath(); ctx.fill();
+        }
+      }
+      if (hz.kind === 'quake') {
+        ctx.fillStyle = 'rgba(70,50,30,0.5)';
+        for (let i = 0; i < 6; i++) {
+          const a = i * TAU / 6 + 0.3, l = R * (0.3 + 0.6 * p);
+          for (let k = 0; k < l; k += 6) ctx.fillRect(Math.round(sx + Math.cos(a + Math.sin(k) * 0.1) * k), Math.round(sy + Math.sin(a + Math.sin(k) * 0.1) * k), 3, 3);
         }
       }
       if (hz.kind === 'meteor') {
@@ -2840,6 +2979,50 @@
           break;
         case 'e_PALADIN':
           ctx.fillRect(-2.5, -10, 5, 20); ctx.fillRect(-8, -4, 16, 5);
+          break;
+        case 'atk_MONK':
+          ctx.fillRect(-7, -5, 10, 10); ctx.fillRect(3, -3, 5, 7);
+          ctx.globalAlpha = 0.6; for (const o of [-8, 0, 8]) { ctx.beginPath(); ctx.moveTo(-12, o * 0.6); ctx.lineTo(-9, o * 0.6); ctx.stroke(); }
+          break;
+        case 'q_MONK':
+          ctx.beginPath(); ctx.moveTo(-10, 8); ctx.lineTo(0, -2); ctx.lineTo(10, -2); ctx.stroke();
+          ctx.fillRect(6, -6, 6, 7);
+          ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-4, -6); ctx.stroke();
+          break;
+        case 'e_MONK':
+          for (const [x, y] of [[-6, -6], [4, -6], [-6, 4], [4, 4]]) ctx.fillRect(x, y, 6, 6);
+          break;
+        case 'atk_ALCHEMIST': case 'q_ALCHEMIST':
+          ctx.fillRect(-2, -10, 4, 4);
+          ctx.beginPath(); ctx.arc(0, 2, 7, 0, TAU); ctx.stroke();
+          ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(0, 3, 5, 0.1, Math.PI - 0.1); ctx.fill();
+          if (kind === 'q_ALCHEMIST') { ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.ellipse(0, 11, 11, 2.5, 0, 0, TAU); ctx.fill(); }
+          break;
+        case 'e_ALCHEMIST':
+          ctx.beginPath(); ctx.moveTo(0, -11); ctx.lineTo(0, 11); ctx.moveTo(-6, -5); ctx.lineTo(0, -11); ctx.lineTo(6, -5); ctx.stroke();
+          ctx.fillRect(-9, 6, 18, 4);
+          break;
+        case 'atk_CRYOMANCER':
+          ctx.beginPath(); ctx.moveTo(-10, 6); ctx.lineTo(8, -6); ctx.lineTo(4, 0); ctx.closePath(); ctx.fill();
+          break;
+        case 'q_CRYOMANCER': case 'e_CRYOMANCER':
+          for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; ctx.beginPath(); ctx.moveTo(-Math.cos(a) * 10, -Math.sin(a) * 10); ctx.lineTo(Math.cos(a) * 10, Math.sin(a) * 10); ctx.stroke(); }
+          if (kind === 'e_CRYOMANCER') { ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(0, 0, 12, 0.2, 2.6); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, 12, 3.3, 5.8); ctx.stroke(); }
+          else { ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, TAU); ctx.fill(); }
+          break;
+        case 'atk_SUMMONER':
+          ctx.beginPath(); ctx.arc(3, -1, 5, 0, TAU); ctx.fill();
+          ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.moveTo(-10, 6); ctx.quadraticCurveTo(-4, -4, -1, 1); ctx.stroke();
+          break;
+        case 'q_SUMMONER':
+          ctx.beginPath(); ctx.arc(0, -4, 6, 0, TAU); ctx.fill();
+          ctx.fillRect(-4, 2, 8, 4);
+          ctx.fillStyle = '#10141e'; ctx.fillRect(-4, -5, 3, 3); ctx.fillRect(1, -5, 3, 3);
+          ctx.fillStyle = c.css; ctx.fillRect(-1, 8, 2, 4); ctx.fillRect(-6, 10, 12, 2);
+          break;
+        case 'e_SUMMONER':
+          for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ctx.beginPath(); ctx.moveTo(Math.cos(a) * 4, Math.sin(a) * 4); ctx.lineTo(Math.cos(a) * 11, Math.sin(a) * 11); ctx.stroke(); }
+          ctx.beginPath(); ctx.arc(0, 0, 3, 0, TAU); ctx.fill();
           break;
         case 'e_ARCANIST':
           ctx.beginPath(); ctx.arc(3, 3, 5, 0, TAU); ctx.fill();

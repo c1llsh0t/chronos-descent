@@ -133,6 +133,7 @@
       this.enemies = []; this.pendingEnemies = [];
       this.projectiles = []; this.pendingProjectiles = [];
       this.hazardZones = []; this.pendingHazardZones = [];
+      this.lingerZones = [];
       this.pickups = []; this.props = []; this.floatingTexts = []; this.toasts = [];
 
       this.trapTimer = 0; this.runDurationSeconds = 0; this.totalKills = 0; this.totalDamageDealt = 0;
@@ -158,13 +159,14 @@
       this.variantRandom = new CH.SeededRandom(CH.Long.xor(this.seed, CH.Long.mul(n + 101, 0x2545F4914F6CDD1Dn)));
       this.map = this.generator.generate(n, this.seed);
       for (const l of [this.enemies, this.pendingEnemies, this.projectiles, this.pendingProjectiles,
-        this.hazardZones, this.pendingHazardZones, this.pickups, this.props, this.floatingTexts]) l.length = 0;
+        this.hazardZones, this.pendingHazardZones, this.lingerZones, this.pickups, this.props, this.floatingTexts]) l.length = 0;
       this.particles.clear();
       this.portalUnlocked = false;
 
       const spawn = this.map.startRoom.centerWorld();
       const p = this.player;
       p.x = spawn.x; p.y = spawn.y; p.knockVx = 0; p.knockVy = 0;
+      for (const m of p.minions) { m.x = spawn.x; m.y = spawn.y; m.target = null; }
       this.camera.snapTo(p.x, p.y);
       this.map.updateFogOfWar(p.x, p.y, Config.VISION_RADIUS_TILES);
       this.populateFloorEntities();
@@ -199,7 +201,15 @@
             const count = this.random.nextInt(3 + f, 5 + f) + d.extraEnemiesPerRoom;
             for (let i = 0; i < count; i++) {
               const p = this.findFreeSpot(room, 18);
-              if (p) this.enemies.push(mk(p.x, p.y, this.applyVariantType(this.pickEnemyForFloor(f), f), room.id, 1));
+              if (!p) continue;
+              const t = this.applyNewTypes(this.applyVariantType(this.pickEnemyForFloor(f), f), f);
+              this.enemies.push(mk(p.x, p.y, t, room.id, 1));
+              // Fledermäuse kommen im Schwarm zu dritt
+              if (t === EnemyType.BAT) {
+                for (const [ox, oy] of [[22, 8], [-20, 12]]) {
+                  if (!this.map.collidesCircleWithWalls(p.x + ox, p.y + oy, 12)) this.enemies.push(mk(p.x + ox, p.y + oy, t, room.id, 1));
+                }
+              }
             }
             if (this.random.chance(0.45)) {
               const cp = this.findFreeSpot(room, 18);
@@ -314,6 +324,18 @@
       return t;
     }
 
+    /** Neue Gegner (2.0.0): ersetzen einen Teil der bisherigen Typen – mit eigenem Zufall, Haupt-Zufall bleibt gleich. */
+    applyNewTypes(t, f) {
+      const v = this.variantRandom.nextDouble();
+      const T = EnemyType;
+      if (t === T.SLIME) { if (v < 0.22) return T.SPIDER; if (v < 0.30) return T.BAT; if (v < 0.46) return T.MUSHROOM; }
+      if (t === T.ELDER_SLIME) { if (v < 0.30) return T.MUSHROOM; if (f >= 2 && v < 0.55) return T.GOLEM; }
+      if (t === T.SKELETON_ARCHER) { if (v < 0.18) return T.SPIDER; if (f >= 2 && v < 0.42) return T.FROST_MAGE; }
+      if (t === T.BERSERKER) { if (v < 0.10) return T.BAT; if (f >= 2 && v < 0.48) return T.SHIELD_KNIGHT; if (f >= 3 && v < 0.62) return T.GOLEM; }
+      if (t === T.NECROMANCER && v < 0.35) return T.FROST_MAGE;
+      return t;
+    }
+
     /** Level (1–3) für einen Gegner auf Ebene f: 60 % Lv.f, 30 % Lv.f+1, 10 % Lv.f+2 – höchstens Lv.3. */
     rollLevel(f) {
       const v = this.variantRandom.nextDouble();
@@ -369,8 +391,14 @@
           const dist = player.pos().distanceTo(e.pos());
           if (dist < player.radius + e.radius) {
             const push = player.pos().sub(e.pos()).normalize().scale(220);
+            const hpBefore = player.hp + player.shield;
             this.damagePlayer(e.contactDamage, push.x, push.y, e.level);
             e.contactCooldown = 0.65;
+            // Fledermaus-Biss heilt die Fledermaus
+            if (e.type === EnemyType.BAT && player.hp + player.shield < hpBefore) {
+              e.hp = Math.min(e.maxHp, e.hp + 6);
+              this.addFloatingText(new FloatingText(e.x, e.y - 18, '+6', rgb(255, 90, 120), 11, 0.6));
+            }
           }
         }
       }
@@ -386,8 +414,9 @@
               let fd = player.applyExecutioner(p.damage, e);
               // Jägerin-Spezial: Fernschüsse machen mehr Schaden
               if (p.farBonus && Math.hypot(e.x - player.x, e.y - player.y) > 260) fd *= 1.4;
-              const k = new Vec(p.vx, p.vy).normalize().scale(140);
+              const k = new Vec(p.vx, p.vy).normalize().scale(p.knock || 140);
               this.damageEnemy(e, fd, p.crit, k.x, k.y);
+              if (p.chill && e.active) player.addChill(e, p.chill, this);
               if (p.applyStatus) {
                 if (p.statusStack) e.applyStackingStatus(p.applyStatus, p.statusDuration, p.statusMagnitude, p.statusStack);
                 else e.applyStatus(p.applyStatus, p.statusDuration, p.statusMagnitude);
@@ -411,6 +440,7 @@
               p.active = false;
               const k = new Vec(p.vx, p.vy).normalize().scale(160);
               this.damagePlayer(p.damage, k.x, k.y, p.level);
+              if (p.applyStatus) player.applyStatus(p.applyStatus, p.statusDuration, p.statusMagnitude);
             }
           }
         }
@@ -424,16 +454,46 @@
           this.particles.spawnBurst(hz.x, hz.y, 18, 60, 220, 5, 0.4, hz.color, true);
           this.camera.addShake(0.24);
           this.eventBus.publish('Explosion', { hostile: hz.hurtsPlayer });
-          this.addDecal(hz.x, hz.y, hz.radius * (hz.kind === 'arrows' ? 0.35 : 0.75), hz.color, 'scorch');
+          if (hz.kind !== 'spores') this.addDecal(hz.x, hz.y, hz.radius * (hz.kind === 'arrows' ? 0.35 : 0.75), hz.color, 'scorch');
+          if (hz.linger) this.spawnLingerZone(hz.linger);
           if (hz.hurtsPlayer) {
-            if (!player.isInvulnerable() && Math.hypot(player.x - hz.x, player.y - hz.y) <= hz.radius + player.radius * 0.7) this.damagePlayer(hz.damage, 0, 0, hz.level);
+            if (hz.damage > 0 && !player.isInvulnerable() && Math.hypot(player.x - hz.x, player.y - hz.y) <= hz.radius + player.radius * 0.7) this.damagePlayer(hz.damage, 0, 0, hz.level);
           } else {
-            for (const e of this.enemies) {
-              if (e.active && Math.hypot(e.x - hz.x, e.y - hz.y) <= hz.radius + e.radius) this.damageEnemy(e, hz.damage, false, 0, 0);
+            for (const e of this.enemies.slice()) {
+              if (!e.active || Math.hypot(e.x - hz.x, e.y - hz.y) > hz.radius + e.radius) continue;
+              this.damageEnemy(e, hz.damage, !!hz.crit, 0, 0);
+              if (!e.active) continue;
+              if (hz.applyStatus) {
+                if (hz.statusStack) e.applyStackingStatus(hz.applyStatus, hz.statusDuration, hz.statusMagnitude, hz.statusStack);
+                else e.applyStatus(hz.applyStatus, hz.statusDuration, hz.statusMagnitude);
+              }
+              if (hz.weapon) player.applyWeaponOnHitEffects(e, hz.damage, !!hz.crit, this);
             }
           }
         }
       }
+
+      // Bleibende Zonen (Säure, Schneesturm, Sporen)
+      for (const z of this.lingerZones) {
+        z.life -= dt; z.tick -= dt;
+        if (z.tick > 0) continue;
+        z.tick += z.interval;
+        if (z.hurtsPlayer) {
+          if (Math.hypot(player.x - z.x, player.y - z.y) <= z.radius + player.radius * 0.5 && !player.isInvulnerable()) {
+            if (z.status) player.applyStatus(z.status, z.statusDuration, z.statusMagnitude);
+            if (z.damage > 0) this.damagePlayerDot(z.damage, 'POISON', z.level);
+          }
+        } else {
+          for (const e of this.enemies.slice()) {
+            if (!e.active || Math.hypot(e.x - z.x, e.y - z.y) > z.radius + e.radius) continue;
+            this.damageEnemy(e, z.damage, false, 0, 0, z.kind === 'blizzard' ? rgb(180, 230, 255) : rgb(180, 255, 90));
+            if (!e.active) continue;
+            if (z.status) e.applyStatus(z.status, z.statusDuration, z.statusMagnitude);
+            if (z.chill) player.addChill(e, z.chill, this);
+          }
+        }
+      }
+      this.lingerZones = this.lingerZones.filter(z => z.life > 0);
 
       for (const pk of this.pickups) {
         if (!pk.active) continue;
@@ -506,8 +566,12 @@
           break;
         case 'HEALTH_POTION':
           this.stats.potions++;
-          p.heal(pk.value);
-          this.addFloatingText(new FloatingText(p.x, p.y - 22, '+' + pk.value + ' HP', rgb(95, 240, 130), 14, 0.8));
+          {
+            // Alchemist-Spezial: Tränke heilen 50 % mehr
+            const hv = p.heroClass.id === 'ALCHEMIST' ? Math.round(pk.value * 1.5) : pk.value;
+            p.heal(hv);
+            this.addFloatingText(new FloatingText(p.x, p.y - 22, '+' + hv + ' HP', rgb(95, 240, 130), 14, 0.8));
+          }
           break;
         case 'SHIELD_ORB':
           this.stats.shieldOrbs++;
@@ -605,6 +669,38 @@
 
     damageEnemy(e, amount, crit, kx, ky, textColor) {
       if (!e.active || amount <= 0) return;
+      const id = e.type.id;
+      // Eismagierin-Spezial: eingefrorene Gegner nehmen 50 % mehr Schaden
+      if (e.hasStatus('FREEZE') && this.player.heroClass.id === 'CRYOMANCER') amount *= 1.5;
+      // Steingolem: Steinhaut halbiert den Schaden, bis er unter 50 % HP ist
+      if (id === 'GOLEM' && e.hp > e.maxHp * 0.5) {
+        amount *= 0.5;
+        if (e.hp - amount <= e.maxHp * 0.5) {
+          this.particles.spawnDebris(e.x, e.y, 16, rgb(150, 140, 128));
+          this.addFloatingText(new FloatingText(e.x, e.y - e.radius - 16, CH.I18n.isDe() ? 'STEINHAUT BRICHT!' : 'STONESKIN BREAKS!', rgb(255, 200, 120), 13, 0.9));
+        }
+      }
+      // Schildritter: Treffer von vorne werden zu 80 % geblockt (Flächenschaden und Gift kommen durch)
+      if (id === 'SHIELD_KNIGHT' && (kx || ky) && !e.hasStatus('STUN') && !e.hasStatus('FREEZE')) {
+        const len = Math.hypot(kx, ky);
+        const front = Math.cos(e.facingAngle) * (-kx / len) + Math.sin(e.facingAngle) * (-ky / len);
+        if (front > 0.42) {
+          amount *= 0.2; kx *= 0.2; ky *= 0.2;
+          if ((e.blockTextCd || 0) <= this.runDurationSeconds) {
+            e.blockTextCd = this.runDurationSeconds + 0.5;
+            this.addFloatingText(new FloatingText(e.x, e.y - e.radius - 16, 'BLOCK', rgb(190, 200, 220), 12, 0.5));
+          }
+          this.particles.spawnBurst(e.x + Math.cos(e.facingAngle) * e.radius, e.y + Math.sin(e.facingAngle) * e.radius, 5, 40, 130, 3, 0.2, rgb(255, 240, 190), true);
+          e.blockFlash = 0.12;
+        }
+      }
+      // Eisschild (vom Frostmagier) fängt Schaden ab
+      if (e.iceShield > 0) {
+        const abs = Math.min(e.iceShield, amount);
+        e.iceShield -= abs; amount -= abs;
+        if (e.iceShield <= 0) { e.iceShield = 0; this.particles.spawnBurst(e.x, e.y, 12, 40, 160, 4, 0.35, rgb(190, 235, 255), true); }
+        if (amount <= 0) { e.hitFlashTimer = 0.06; e.alerted = true; return; }
+      }
       e.hp -= amount;
       e.hitFlashTimer = 0.09;
       e.alerted = true;
@@ -666,6 +762,8 @@
           }
         }
       }
+      if (e.type === EnemyType.MUSHROOM) this.spawnSporeCloud(e.x, e.y, e.level, e.elite);
+      p.onEnemyKilled(e, this);
       if (e.type.isBoss) this.unlockAchievement('BOSS_SLAYER');
       if (this.totalKills === 1) this.unlockAchievement('FIRST_BLOOD');
       if (p.combo >= 10) this.unlockAchievement('COMBO_10');
@@ -681,6 +779,15 @@
       amount *= this.difficulty.enemyDamageMultiplier * (1 + (L - 1) * CH.Balance.FLOOR_DAMAGE_SCALING);
       // Klingenwächter-Spezial: Bollwerk – 20 % weniger Schaden
       if (p.heroClass.id === 'VANGUARD') amount *= 0.8;
+      // Alchemist im Riesentrank: 30 % weniger Schaden
+      if (p.hasStatus('GIANT')) amount *= 0.7;
+      // Mönch-Spezial: weicht 20 % der Treffer aus (Hundert Fäuste: 50 %)
+      if (p.heroClass.id === 'MONK' && this.random.nextDouble() < (p.hasStatus('FISTS') ? 0.5 : 0.2)) {
+        p.invulnTimer = 0.35;
+        this.addFloatingText(new FloatingText(p.x, p.y - 24, CH.I18n.isDe() ? 'AUSGEWICHEN!' : 'DODGED!', rgb(255, 232, 150), 13, 0.6));
+        this.particles.spawnAfterimage(p.x, p.y, p.radius, p.heroClass.primaryColor);
+        return;
+      }
       p.invulnTimer = CH.Balance.PLAYER_HIT_INVULN;
       p.hitFlashTimer = 0.16;
       p.shieldRegenDelay = 4.0;
@@ -698,6 +805,32 @@
       this.particles.spawnBurst(p.x, p.y, 10, 50, 180, 4, 0.3, rgb(255, 80, 80), true);
       this.eventBus.publish('PlayerHurt', {});
       if (p.hp <= 0) this.endRun(false);
+    }
+
+    /** Schaden über Zeit am Spieler (Gift/Brand): skaliert wie normaler Schaden, aber ohne Rückstoß und Schutzzeit. */
+    damagePlayerDot(amount, type, level) {
+      const p = this.player;
+      if (this.runFinished || p.isDashing()) return;
+      const L = Math.max(this.currentFloor, level || 0);
+      amount *= this.difficulty.enemyDamageMultiplier * (1 + (L - 1) * CH.Balance.FLOOR_DAMAGE_SCALING);
+      if (p.hasStatus('GIANT')) amount *= 0.7;
+      let rem = amount;
+      if (p.shield > 0) { const abs = Math.min(p.shield, rem); p.shield -= abs; rem -= abs; }
+      p.shieldRegenDelay = Math.max(p.shieldRegenDelay, 2.0);
+      this.stats.damageTaken += amount;
+      if (rem > 0) p.hp = Math.max(0, p.hp - rem);
+      this.floatingTexts.push(new FloatingText(p.x + 10, p.y - 18, '-' + Math.max(1, Math.round(amount)), type === 'BURN' ? rgb(255, 150, 60) : rgb(140, 235, 90), 12, 0.6));
+      if (p.hp <= 0) this.endRun(false);
+    }
+
+    /** Giftpilz: Sporenwolke mit kurzer Vorwarnung, bleibt einige Sekunden und vergiftet. */
+    spawnSporeCloud(x, y, level, elite) {
+      const hz = new CH.HazardZone(x, y, 92, 0.55, 6, true, rgb(150, 220, 80));
+      hz.kind = 'spores'; hz.level = level;
+      const z = new CH.LingerZone(x, y, 92, 3.0, 0, true, rgb(150, 220, 80), 'spores');
+      z.status = 'POISON'; z.statusDuration = 2.5; z.statusMagnitude = elite ? 3.5 : 2.5; z.level = level;
+      hz.linger = z;
+      this.spawnHazardZone(hz);
     }
 
     unlockAchievement(id) {
@@ -733,6 +866,7 @@
     spawnProjectile(p) { this.pendingProjectiles.push(p); }
     spawnEnemy(e) { this.pendingEnemies.push(e); }
     spawnHazardZone(z) { this.pendingHazardZones.push(z); }
+    spawnLingerZone(z) { this.lingerZones.push(z); }
     addFloatingText(t) { this.floatingTexts.push(t); }
     addDecal(x, y, r, color, kind) {
       if (!this.decals) this.decals = [];

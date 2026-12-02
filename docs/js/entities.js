@@ -27,8 +27,13 @@
   hero('BARBARIAN', 150, 205, 30, 0.50, 0.12, 0, 6.0, 13.0, rgb(196, 92, 52), rgb(255, 192, 112));
   hero('RANGER', 92, 238, 18, 0.33, 0.22, 0, 6.5, 9.0, rgb(86, 166, 72), rgb(222, 255, 150));
   hero('PALADIN', 115, 196, 23, 0.42, 0.10, 25, 6.0, 15.0, rgb(226, 194, 104), rgb(255, 250, 210));
+  // Neu in 2.0.0-web: vier Kämpfer mit ganz eigenen Mechaniken
+  hero('MONK', 108, 228, 10, 0.16, 0.18, 0, 5.0, 12.0, rgb(232, 140, 48), rgb(255, 232, 150));
+  hero('ALCHEMIST', 100, 210, 24, 0.62, 0.12, 10, 7.0, 14.0, rgb(96, 186, 84), rgb(255, 128, 220));
+  hero('CRYOMANCER', 90, 202, 20, 0.36, 0.14, 20, 8.0, 16.0, rgb(78, 160, 245), rgb(214, 246, 255));
+  hero('SUMMONER', 96, 204, 19, 0.42, 0.10, 15, 9.0, 16.0, rgb(84, 70, 108), rgb(140, 255, 170));
   CH.HeroClass = HeroClass;
-  CH.HERO_CLASSES = [HeroClass.VANGUARD, HeroClass.ARCANIST, HeroClass.SHADOWBLADE, HeroClass.BARBARIAN, HeroClass.RANGER, HeroClass.PALADIN];
+  CH.HERO_CLASSES = ['VANGUARD', 'ARCANIST', 'SHADOWBLADE', 'BARBARIAN', 'RANGER', 'PALADIN', 'MONK', 'ALCHEMIST', 'CRYOMANCER', 'SUMMONER'].map(id => HeroClass[id]);
 
   const EnemyType = {};
   function etype(id, baseHp, baseSpeed, contactDamage, radius, xpReward, scoreReward, color, isBoss) {
@@ -43,6 +48,13 @@
   // Neu in 1.4.0-web: kamikaze-artiger Zünderkäfer und teleportierendes Zeitphantom
   etype('BOMBER', 34, 150, 10, 12, 18, 26, rgb(255, 150, 60), false);
   etype('WRAITH', 60, 118, 18, 15, 32, 46, rgb(110, 232, 220), false);
+  // Neu in 2.0.0-web
+  etype('SPIDER', 40, 150, 12, 13, 20, 26, rgb(132, 74, 170), false);
+  etype('GOLEM', 170, 68, 26, 22, 44, 66, rgb(150, 140, 128), false);
+  etype('MUSHROOM', 52, 78, 10, 15, 22, 30, rgb(214, 64, 70), false);
+  etype('BAT', 20, 175, 9, 11, 10, 12, rgb(118, 88, 140), false);
+  etype('FROST_MAGE', 58, 92, 12, 15, 32, 46, rgb(120, 200, 255), false);
+  etype('SHIELD_KNIGHT', 112, 90, 18, 17, 36, 52, rgb(176, 180, 196), false);
   CH.EnemyType = EnemyType;
 
   const Rarity = {
@@ -159,7 +171,19 @@
       this.magnitude = Math.max(this.magnitude, magnitude);
     }
   }
-  const STATUS_ORDER = ['BURN', 'POISON', 'SLOW', 'STUN', 'FRENZY']; // Reihenfolge wie Javas EnumMap
+  // Alle zeitlich begrenzten Effekte müssen hier stehen, sonst laufen sie nie ab (RAGE/CONSECRATE fehlten bis 1.9.1)
+  const STATUS_ORDER = ['BURN', 'POISON', 'SLOW', 'STUN', 'FRENZY', 'RAGE', 'CONSECRATE', 'FREEZE', 'FISTS', 'GIANT'];
+
+  /** Bleibende Zone (Säurepfütze, Schneesturm, Sporenwolke): wirkt alle `interval` Sekunden. */
+  class LingerZone {
+    constructor(x, y, radius, life, damage, hurtsPlayer, color, kind) {
+      this.x = x; this.y = y; this.radius = radius; this.life = life; this.maxLife = life;
+      this.damage = damage; this.hurtsPlayer = hurtsPlayer; this.color = color; this.kind = kind;
+      this.interval = 0.5; this.tick = 0.15; this.status = null; this.statusDuration = 0; this.statusMagnitude = 0;
+      this.chill = 0; this.level = 1;
+    }
+  }
+  CH.LingerZone = LingerZone;
 
   // -------------------------------------------------------------------------
   // Basisklasse
@@ -187,7 +211,7 @@
     statusMagnitude(type) { const e = this.statusEffects.get(type); return e ? e.magnitude : 0; }
     hasStatus(type) { return this.statusEffects.has(type); }
     getSpeedMultiplierFromStatus() {
-      if (this.statusEffects.has('STUN')) return 0;
+      if (this.statusEffects.has('STUN') || this.statusEffects.has('FREEZE')) return 0;
       let m = 1;
       const slow = this.statusEffects.get('SLOW');
       if (slow) m *= Math.max(0.35, 1 - slow.magnitude);
@@ -234,6 +258,9 @@
       this.skillQTimer = 0; this.skillETimer = 0; this.invulnTimer = 0; this.shieldRegenDelay = 0;
       this.frostAuraTick = 0; this.dashDirX = 0; this.dashDirY = 0; this.afterimageTick = 0;
       this.upgradeStacks = new Map(); // Einfügereihenfolge wie LinkedHashMap
+      // Neue Kämpfer (2.0.0): Mönch-Kombo, Flugtritt, Alchemist-Würfe, Diener des Totenbeschwörers
+      this.fistCount = 0; this.kickTimer = 0; this.kickHit = null; this.kickDamage = 0;
+      this.flaskCount = 0; this.minions = [];
     }
 
     getUpgradeCount(id) { return this.upgradeStacks.get(id) || 0; }
@@ -270,12 +297,14 @@
       let rage = this.hasStatus('RAGE') ? 0.35 : 0;
       // Barbar-Spezial: je weniger Leben, desto mehr Schaden (bis +50 %)
       if (this.heroClass.id === 'BARBARIAN') rage += 0.5 * CH.clamp(1 - this.hp / Math.max(1, this.maxHp), 0, 1);
+      if (this.hasStatus('GIANT')) rage += 0.4;
       return this.heroClass.baseDamage * (1 + 0.20 * this.getUpgradeCount('POWER_STRIKE') + 0.30 * this.getUpgradeCount('CHRONO_OVERDRIVE') + rage);
     }
     getEffectiveAttackCooldown() {
       let bonus = 1 + 0.18 * this.getUpgradeCount('RAPID_HANDS');
       if (this.hasStatus('FRENZY')) bonus += 0.45;
       if (this.hasStatus('RAGE')) bonus += 0.25;
+      if (this.hasStatus('FISTS')) bonus += 1.5;
       return Math.max(0.08, this.heroClass.attackCooldown / bonus);
     }
     getEffectiveCritChance() {
@@ -338,6 +367,22 @@
         }
       }
 
+      // Mönch: Flugtritt trifft alles auf dem Weg
+      if (this.kickTimer > 0) {
+        this.kickTimer -= dt;
+        for (const e of world.getEnemies().slice()) {
+          if (!e.active || this.kickHit.has(e)) continue;
+          if (Math.hypot(e.x - this.x, e.y - this.y) <= this.radius + e.radius + 16) {
+            this.kickHit.add(e);
+            const d = new Vec(e.x - this.x, e.y - this.y).normalize();
+            world.damageEnemy(e, this.kickDamage, true, d.x * 420, d.y * 420);
+            e.applyStatus('STUN', 0.6, 1);
+            world.getParticles().spawnShockwave(e.x, e.y, 34, 0.2, this.heroClass.accentColor);
+          }
+        }
+      }
+      if (this.minions.length) this.updateMinions(dt, world);
+
       let stepX, stepY;
       if (this.dashTimer > 0) {
         this.dashTimer -= dt;
@@ -392,6 +437,10 @@
         case 'BARBARIAN': this.barbarianWhirl(dmg, crit, extra, world); break;
         case 'RANGER': this.rangerArrows(dmg, crit, extra, world); break;
         case 'PALADIN': this.paladinSmash(dmg, crit, extra, world); break;
+        case 'MONK': this.monkFists(dmg, crit, extra, world); break;
+        case 'ALCHEMIST': this.alchemistFlask(dmg, crit, extra, world); break;
+        case 'CRYOMANCER': this.cryoShards(dmg, crit, extra, world); break;
+        case 'SUMMONER': this.soulBolts(dmg, crit, extra, world); break;
         default: this.shadowDaggers(dmg, crit, extra, world);
       }
       world.publishEvent('AttackPerformed', { classId: this.heroClass.id, critical: crit });
@@ -531,6 +580,178 @@
       }
     }
 
+
+    // ------------------------------------------------------------------ Mönch
+    /** Mönch: sehr schnelle, kurze Faustschläge; jeder 4. Schlag schickt eine Chi-Welle los. */
+    monkFists(dmg, crit, extra, world) {
+      const rm = this.heroClass.reachMult || 1;
+      const reach = 58 * (1 + 0.2 * extra) * rm;
+      const halfArc = 48 * Math.PI / 180;
+      this.fistCount++;
+      const side = this.fistCount % 2 ? 1 : -1;
+      world.getParticles().spawnSlash(this.x, this.y, this.facingAngle + side * 0.12, 70, reach * 0.8, crit ? rgb(255, 224, 96) : this.heroClass.accentColor);
+      const facing = Vec.fromAngle(this.facingAngle, 1);
+      for (const e of world.getEnemies().slice()) {
+        if (!e.active) continue;
+        const to = new Vec(e.x - this.x, e.y - this.y), dist = to.length();
+        if (dist > reach + e.radius) continue;
+        const dir = to.normalize();
+        if ((dist < this.radius + e.radius + 10 || Math.acos(CH.clamp(facing.dot(dir), -1, 1)) <= halfArc) && world.getMap().hasLineOfSight(this.x, this.y, e.x, e.y)) {
+          const fd = this.applyExecutioner(dmg, e);
+          world.damageEnemy(e, fd, crit, dir.x * 120, dir.y * 120);
+          this.applyWeaponOnHitEffects(e, fd, crit, world);
+        }
+      }
+      if (this.fistCount % 4 === 0) {
+        const a = this.facingAngle, v = Vec.fromAngle(a, 560);
+        const p = new Projectile(this.x + Math.cos(a) * 18, this.y + Math.sin(a) * 18, v.x, v.y, 12 * rm, dmg * 2.2, true, 0.55 * rm, this.heroClass.accentColor);
+        p.kind = 'chi'; p.crit = crit; p.pierceLeft = 3; p.knock = 340;
+        world.spawnProjectile(p);
+        world.getParticles().spawnShockwave(this.x + Math.cos(a) * 22, this.y + Math.sin(a) * 22, 30, 0.18, this.heroClass.accentColor);
+      }
+    }
+
+    // ------------------------------------------------------------------ Alchemist
+    aimPoint(world, maxDist, minDist) {
+      const aim = world.getAimWorld ? world.getAimWorld() : new Vec(this.x + Math.cos(this.facingAngle) * 200, this.y + Math.sin(this.facingAngle) * 200);
+      let dx = aim.x - this.x, dy = aim.y - this.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const k = CH.clamp(d, minDist || 0, maxDist) / d;
+      return new Vec(this.x + dx * k, this.y + dy * k);
+    }
+
+    /** Wirft einen Trank im Bogen (fliegt über Wände) – abwechselnd Feuer, Gift und Frost. */
+    throwFlask(tx, ty, dmg, crit, type, big, world) {
+      const rm = this.heroClass.reachMult || 1;
+      const COL = { fire: rgb(255, 120, 50), poison: rgb(120, 235, 90), frost: rgb(130, 210, 255), acid: rgb(170, 255, 60) };
+      const r = (big ? 88 : 58) * rm;
+      const hz = new HazardZone(tx, ty, r, 0.42, dmg * (big ? 1.6 : 1), false, COL[type]);
+      hz.kind = 'flask'; hz.flaskType = type; hz.fromX = this.x; hz.fromY = this.y - 10; hz.crit = crit; hz.weapon = true;
+      if (type === 'fire') { hz.applyStatus = 'BURN'; hz.statusDuration = 3; hz.statusMagnitude = 4; }
+      else if (type === 'poison') { hz.applyStatus = 'POISON'; hz.statusDuration = 3; hz.statusMagnitude = 3; hz.statusStack = 12; }
+      else if (type === 'frost') { hz.applyStatus = 'SLOW'; hz.statusDuration = 2; hz.statusMagnitude = 0.5; }
+      world.spawnHazardZone(hz);
+      return hz;
+    }
+    alchemistFlask(dmg, crit, extra, world) {
+      const t = this.aimPoint(world, 330, 50);
+      this.flaskCount++;
+      const types = ['fire', 'poison', 'frost'];
+      const type = types[(this.flaskCount - 1) % 3];
+      const big = this.flaskCount % 5 === 0;
+      this.throwFlask(t.x, t.y, dmg, crit, type, big, world);
+      const perp = new Vec(-Math.sin(this.facingAngle), Math.cos(this.facingAngle));
+      for (let i = 1; i <= extra; i++) {
+        const s = (i % 2 ? 1 : -1) * 46 * Math.ceil(i / 2);
+        this.throwFlask(t.x + perp.x * s, t.y + perp.y * s, dmg * 0.8, crit, types[(this.flaskCount + i - 1) % 3], false, world);
+      }
+    }
+
+    // ------------------------------------------------------------------ Eismagierin
+    /** Kälte stapeln: bei 4 Stapeln friert der Gegner ein. */
+    addChill(e, n, world) {
+      if (!e.active || e.hasStatus('FREEZE')) return;
+      e.chill = (e.chill || 0) + n;
+      e.chillTimer = 3;
+      e.applyStatus('SLOW', 1.5, Math.min(0.6, 0.13 * e.chill));
+      if (e.chill >= 4) this.freezeEnemy(e, 1.4, world);
+    }
+    freezeEnemy(e, dur, world) {
+      e.chill = 0;
+      const d = e.type.isBoss ? dur * 0.35 : dur;
+      e.applyStatus('FREEZE', d, 1);
+      e.telegraphing = false; e.marking = false;
+      world.getParticles().spawnBurst(e.x, e.y, 10, 30, 120, 4, 0.35, rgb(200, 240, 255), true);
+      world.addFloatingText(new FloatingText(e.x, e.y - e.radius - 14, CH.I18n.isDe() ? 'EIS!' : 'FROZEN!', rgb(170, 230, 255), 13, 0.7));
+    }
+    cryoShards(dmg, crit, extra, world) {
+      const count = 1 + extra, spread = 7 * Math.PI / 180;
+      const start = this.facingAngle - spread * (count - 1) / 2;
+      const rm = this.heroClass.reachMult || 1;
+      for (let i = 0; i < count; i++) {
+        const a = start + i * spread, v = Vec.fromAngle(a, 640);
+        const p = new Projectile(this.x + Math.cos(a) * 16, this.y + Math.sin(a) * 16, v.x, v.y, 6 * rm, dmg, true, 0.95 * rm, this.heroClass.accentColor);
+        p.kind = 'ice'; p.crit = crit; p.chill = 1;
+        p.bouncesLeft = this.getUpgradeCount('RICOCHET');
+        p.pierceLeft = 1 + this.getUpgradeCount('RICOCHET');
+        world.spawnProjectile(p);
+      }
+    }
+
+    // ------------------------------------------------------------------ Totenbeschwörer
+    soulBolts(dmg, crit, extra, world) {
+      const count = 1 + extra, spread = 9 * Math.PI / 180;
+      const start = this.facingAngle - spread * (count - 1) / 2;
+      const rm = this.heroClass.reachMult || 1;
+      for (let i = 0; i < count; i++) {
+        const a = start + i * spread, v = Vec.fromAngle(a, 560);
+        const p = new Projectile(this.x + Math.cos(a) * 16, this.y + Math.sin(a) * 16, v.x, v.y, 6.5 * rm, dmg, true, 1.1 * rm, this.heroClass.accentColor);
+        p.kind = 'soul'; p.crit = crit; p.pierceLeft = 1 + this.getUpgradeCount('RICOCHET');
+        p.bouncesLeft = this.getUpgradeCount('RICOCHET');
+        world.spawnProjectile(p);
+      }
+    }
+    maxMinions() { return 4 + this.getUpgradeCount('MULTISHOT'); }
+    raiseMinion(x, y, world) {
+      if (this.minions.length >= this.maxMinions()) {
+        // der älteste Diener macht Platz
+        this.minions.sort((a, b) => a.life - b.life);
+        this.minions.shift();
+      }
+      const map = world.getMap();
+      if (map.collidesCircleWithWalls(x, y, 11)) { x = this.x; y = this.y; }
+      this.minions.push({ x, y, life: 14, maxLife: 14, atk: 0.4, target: null, facing: 0, rise: 0.45, moving: false, anim: Math.random() * 3 });
+      world.getParticles().spawnBurst(x, y, 12, 30, 120, 4, 0.4, this.heroClass.accentColor, true);
+      world.getParticles().spawnShockwave(x, y, 34, 0.3, this.heroClass.accentColor);
+    }
+    updateMinions(dt, world) {
+      const map = world.getMap();
+      const dmg = this.getEffectiveDamage() * 0.75;
+      for (const m of this.minions) {
+        m.life -= dt; m.anim += dt;
+        if (m.rise > 0) { m.rise -= dt; continue; }
+        m.atk -= dt;
+        // nächstes sichtbares Ziel suchen
+        if (!m.target || !m.target.active || m.retarget <= 0) {
+          let best = null, bd = 380 * 380;
+          for (const e of world.getEnemies()) {
+            if (!e.active) continue;
+            const d2 = (e.x - m.x) ** 2 + (e.y - m.y) ** 2;
+            if (d2 < bd && map.hasLineOfSight(m.x, m.y, e.x, e.y)) { bd = d2; best = e; }
+          }
+          m.target = best; m.retarget = 0.5;
+        }
+        m.retarget = (m.retarget || 0) - dt;
+        let gx = this.x, gy = this.y, near = 44;
+        const tooFar = Math.hypot(this.x - m.x, this.y - m.y) > 420;
+        if (m.target && !tooFar) { gx = m.target.x; gy = m.target.y; near = m.target.radius + 9; }
+        const dx = gx - m.x, dy = gy - m.y, d = Math.hypot(dx, dy);
+        m.moving = d > near;
+        if (d > near) {
+          const sp = 235 * dt;
+          const np = map.moveWithCollision(m.x, m.y, dx / d * sp, dy / d * sp, 10);
+          if (Math.hypot(np.x - m.x, np.y - m.y) < sp * 0.2 && !map.hasLineOfSight(m.x, m.y, gx, gy)) {
+            // hängt fest: zum Spieler zurückspringen
+            if (Math.hypot(this.x - m.x, this.y - m.y) > 160) { m.x = this.x; m.y = this.y; m.target = null; }
+          } else { m.x = np.x; m.y = np.y; }
+          m.facing = Math.atan2(dy, dx);
+        }
+        if (m.target && m.target.active && d <= m.target.radius + 16 && m.atk <= 0) {
+          m.atk = 0.7;
+          const k = new Vec(dx, dy).normalize();
+          world.damageEnemy(m.target, dmg, false, k.x * 90, k.y * 90, rgb(170, 255, 190));
+          world.getParticles().spawnBurst(m.target.x, m.target.y, 4, 30, 110, 3, 0.2, this.heroClass.accentColor, true);
+        }
+      }
+      for (const m of this.minions) if (m.life <= 0) world.getParticles().spawnBurst(m.x, m.y, 8, 20, 90, 3.5, 0.35, rgb(200, 200, 180), true);
+      this.minions = this.minions.filter(m => m.life > 0);
+    }
+    onEnemyKilled(e, world) {
+      if (this.heroClass.id !== 'SUMMONER') return;
+      const chance = e.elite || e.type.isBoss ? 1 : 0.35;
+      if (world.getRandom().nextDouble() < chance) this.raiseMinion(e.x, e.y, world);
+    }
+
     trySkillQ(world) {
       if (this.skillQTimer > 0) return false;
       this.skillQTimer = this.heroClass.skillQCooldown * this.getCooldownScale();
@@ -586,6 +807,38 @@
         p.kind = 'hammer'; p.pierceLeft = 99;
         p.applyStatus = 'STUN'; p.statusDuration = 0.6; p.statusMagnitude = 1;
         world.spawnProjectile(p);
+      } else if (this.heroClass.id === 'MONK') {
+        // Flugtritt: schießt nach vorne, trifft und betäubt alles auf dem Weg
+        const dir = Vec.fromAngle(this.facingAngle, 1);
+        this.dashDirX = dir.x; this.dashDirY = dir.y;
+        this.dashTimer = 0.3; this.afterimageTick = 0;
+        this.invulnTimer = Math.max(this.invulnTimer, 0.36);
+        this.kickTimer = 0.34; this.kickHit = new Set(); this.kickDamage = base * 2.4;
+        parts.spawnShockwave(this.x, this.y, 46, 0.2, this.heroClass.accentColor);
+        world.getCamera().addShake(0.12);
+      } else if (this.heroClass.id === 'ALCHEMIST') {
+        // Säuretrank: landet und hinterlässt 5 s eine ätzende Pfütze
+        const t = this.aimPoint(world, 340, 40);
+        const hz = this.throwFlask(t.x, t.y, base * 1.0, false, 'acid', true, world);
+        const z = new LingerZone(t.x, t.y, 92, 5, base * 0.45, false, rgb(170, 255, 60), 'acid');
+        z.status = 'POISON'; z.statusDuration = 2.5; z.statusMagnitude = 4;
+        hz.linger = z;
+      } else if (this.heroClass.id === 'CRYOMANCER') {
+        // Frostnova: alles in der Nähe friert ein
+        const radius = 145;
+        parts.spawnShockwave(this.x, this.y, radius, 0.35, rgb(170, 230, 255));
+        parts.spawnBurst(this.x, this.y, 30, 70, 260, 4.5, 0.5, rgb(210, 245, 255), true);
+        world.getCamera().addShake(0.25);
+        for (const e of world.getEnemies().slice()) {
+          if (!e.active || this.pos().distanceTo(e.pos()) > radius + e.radius) continue;
+          const dir = new Vec(e.x - this.x, e.y - this.y).normalize();
+          world.damageEnemy(e, base * 1.2, false, dir.x * 160, dir.y * 160);
+          if (e.active) this.freezeEnemy(e, 1.6, world);
+        }
+      } else if (this.heroClass.id === 'SUMMONER') {
+        // Knochen erheben: zwei Skelett-Diener am Zielpunkt
+        const t = this.aimPoint(world, 220, 30);
+        for (let i = 0; i < 2; i++) this.raiseMinion(t.x + (i ? 18 : -18), t.y, world);
       } else {
         const blades = 9, cone = 135 * Math.PI / 180;
         const start = this.facingAngle - cone / 2;
@@ -654,6 +907,39 @@
         this.consecrateTick = 0.5;
         parts.spawnShockwave(this.x, this.y, 125, 0.4, rgb(255, 230, 140));
         world.addFloatingText(new FloatingText(this.x, this.y - 28, '+' + Math.round(this.maxHp * 0.15) + ' HP', rgb(140, 255, 160), 16, 0.9));
+      } else if (this.heroClass.id === 'MONK') {
+        // Hundert Fäuste: viel schneller schlagen und öfter ausweichen
+        this.applyStatus('FISTS', 4, 1);
+        parts.spawnShockwave(this.x, this.y, 100, 0.3, this.heroClass.accentColor);
+        world.addFloatingText(new FloatingText(this.x, this.y - 28, CH.I18n.isDe() ? 'HUNDERT FÄUSTE!' : 'HUNDRED FISTS!', this.heroClass.accentColor, 15, 0.9));
+      } else if (this.heroClass.id === 'ALCHEMIST') {
+        // Riesentrank: größer, stärker, zäher
+        this.applyStatus('GIANT', 6, 1);
+        this.heal(this.maxHp * 0.12);
+        parts.spawnShockwave(this.x, this.y, 110, 0.35, rgb(255, 128, 220));
+        world.getCamera().addShake(0.2);
+        world.addFloatingText(new FloatingText(this.x, this.y - 30, CH.I18n.isDe() ? 'RIESE!' : 'GIANT!', rgb(255, 150, 225), 16, 0.9));
+      } else if (this.heroClass.id === 'CRYOMANCER') {
+        // Schneesturm am Zielpunkt: Schaden und Kälte, friert nach und nach ein
+        const t = this.aimPoint(world, 360, 0);
+        const z = new LingerZone(t.x, t.y, 125, 5, base * 0.35, false, rgb(190, 235, 255), 'blizzard');
+        z.chill = 1;
+        world.spawnLingerZone(z);
+        parts.spawnShockwave(t.x, t.y, 125, 0.4, rgb(200, 240, 255));
+      } else if (this.heroClass.id === 'SUMMONER') {
+        // Seelenexplosion: alle Diener explodieren und heilen – ohne Diener werden drei erweckt
+        if (this.minions.length) {
+          for (const m of this.minions) {
+            this.triggerExplosion(m.x, m.y, base * 2.2, world, 85);
+            parts.spawnShockwave(m.x, m.y, 85, 0.3, this.heroClass.accentColor);
+          }
+          this.heal(this.maxHp * 0.04 * this.minions.length);
+          world.addFloatingText(new FloatingText(this.x, this.y - 28, '+' + Math.round(this.maxHp * 0.04 * this.minions.length) + ' HP', rgb(140, 255, 160), 15, 0.9));
+          this.minions = [];
+          world.getCamera().addShake(0.3);
+        } else {
+          for (let i = 0; i < 3; i++) { const a = this.facingAngle + (i - 1) * 2.1; this.raiseMinion(this.x + Math.cos(a) * 34, this.y + Math.sin(a) * 34, world); }
+        }
       } else {
         this.applyStatus('FRENZY', 5, 0.45);
         this.dashCooldownTimer = 0;
@@ -698,7 +984,9 @@
     }
 
     onStatusDotTick(type, dmg, world) {
-      if (!this.isInvulnerable()) world.damagePlayer(dmg, 0, 0);
+      // Gift/Brand am Spieler (z. B. Giftpilz): eigener Weg ohne Unverwundbarkeit nach dem Treffer
+      if (world.damagePlayerDot) world.damagePlayerDot(dmg, type);
+      else if (!this.isInvulnerable()) world.damagePlayer(dmg, 0, 0);
     }
   }
   CH.Player = Player;
@@ -1133,6 +1421,229 @@
     }
   }
 
+  // ------------------------------------------------------------------ Neue Gegner (2.0.0)
+  /** Höhlenspinne: läuft im Zickzack, spuckt klebrige Netze, die dich verlangsamen. */
+  class SpiderBehavior {
+    constructor(speedScale) { this.speedScale = speedScale; this.spit = 1.6; this.wind = 0; this.angle = 0; }
+    update(enemy, dt, world) {
+      const player = world.getPlayer(), map = world.getMap();
+      const dist = enemy.pos().distanceTo(player.pos());
+      const los = map.hasLineOfSight(enemy.x, enemy.y, player.x, player.y);
+      const rate = world.getDifficulty().enemyAttackRate;
+      this.spit -= dt * rate;
+      if (this.wind > 0) {
+        this.wind -= dt;
+        enemy.telegraphing = true; enemy.telegraphWidth = 0;
+        enemy.aimProgress = 1 - this.wind / 0.4;
+        enemy.telegraphX1 = enemy.x; enemy.telegraphY1 = enemy.y;
+        enemy.telegraphX2 = enemy.x + Math.cos(this.angle) * 240; enemy.telegraphY2 = enemy.y + Math.sin(this.angle) * 240;
+        enemy.facingAngle = this.angle;
+        moveEnemy(enemy, world, 0, 0, 0, 1, dt);
+        if (this.wind <= 0) {
+          enemy.telegraphing = false;
+          const v = Vec.fromAngle(this.angle, 330);
+          const pr = new Projectile(enemy.x + v.x * 0.04, enemy.y + v.y * 0.04, v.x, v.y, 8, 8, false, 1.5, rgb(235, 235, 245));
+          pr.kind = 'web'; pr.level = enemy.level;
+          pr.applyStatus = 'SLOW'; pr.statusDuration = 2.4; pr.statusMagnitude = 0.45;
+          world.spawnProjectile(pr);
+          this.spit = 2.8;
+        }
+        return;
+      }
+      let speed = enemy.type.baseSpeed * this.speedScale * enemy.getSpeedMultiplierFromStatus();
+      let dir = moveTargetAlongPath(enemy, player.pos(), world).sub(enemy.pos()).normalize();
+      if (los && dist < 280 && dist > 50) {
+        const w = Math.sin((enemy.animTime + enemy.animOffset) * 7) * 0.9;
+        dir = dir.add(new Vec(-dir.y, dir.x).scale(w)).normalize();
+      }
+      enemy.facingAngle = player.pos().sub(enemy.pos()).angle();
+      moveEnemy(enemy, world, dir.x, dir.y, speed, 1, dt);
+      if (this.spit <= 0 && los && dist > 100 && dist < 330) {
+        this.wind = 0.4;
+        this.angle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+      }
+    }
+  }
+
+  /** Steingolem: langsam, schwer zu schubsen, Steinhaut halbiert Schaden bis 50 % HP, stampft den Boden. */
+  class GolemBehavior {
+    constructor(speedScale) { this.speedScale = speedScale; this.wind = 0; this.total = 1; }
+    update(enemy, dt, world) {
+      const player = world.getPlayer(), map = world.getMap();
+      if (this.wind > 0) {
+        this.wind -= dt;
+        enemy.windup = CH.clamp(1 - this.wind / this.total, 0, 1);
+        moveEnemy(enemy, world, 0, 0, 0, 0.1, dt);
+        if (this.wind <= 0) {
+          enemy.windup = 0;
+          enemy.attackCooldownTimer = 2.8;
+          world.getParticles().spawnDebris(enemy.x, enemy.y + enemy.radius * 0.6, 14, rgb(130, 120, 110));
+        }
+        return;
+      }
+      const dist = enemy.pos().distanceTo(player.pos());
+      const speed = enemy.type.baseSpeed * this.speedScale * enemy.getSpeedMultiplierFromStatus();
+      const dir = moveTargetAlongPath(enemy, player.pos(), world).sub(enemy.pos()).normalize();
+      enemy.facingAngle = player.pos().sub(enemy.pos()).angle();
+      moveEnemy(enemy, world, dir.x, dir.y, speed, 0.15, dt);
+      if (dist < 130 && enemy.attackCooldownTimer <= 0 && map.hasLineOfSight(enemy.x, enemy.y, player.x, player.y)) {
+        this.total = this.wind = 0.9 / Math.sqrt(world.getDifficulty().enemyAttackRate);
+        const hz = new HazardZone(enemy.x, enemy.y, 128, this.total, enemy.elite ? 36 : 30, true, rgb(200, 160, 110));
+        hz.kind = 'quake'; hz.level = enemy.level;
+        world.spawnHazardZone(hz);
+      }
+    }
+  }
+
+  /** Giftpilz: watschelt heran und stößt Sporenwolken aus, die vergiften. Platzt beim Tod. */
+  class MushroomBehavior {
+    constructor(speedScale) { this.speedScale = speedScale; this.puff = 1.2; }
+    update(enemy, dt, world) {
+      const player = world.getPlayer(), map = world.getMap();
+      const dist = enemy.pos().distanceTo(player.pos());
+      this.puff -= dt * world.getDifficulty().enemyAttackRate;
+      let speed = enemy.type.baseSpeed * this.speedScale * enemy.getSpeedMultiplierFromStatus();
+      speed *= 0.7 + 0.5 * Math.abs(Math.sin((enemy.animTime + enemy.animOffset) * 5));
+      const dir = moveTargetAlongPath(enemy, player.pos(), world).sub(enemy.pos()).normalize();
+      enemy.facingAngle = player.pos().sub(enemy.pos()).angle();
+      enemy.casting = this.puff < 0.6 && dist < 140 ? 1 - Math.max(0, this.puff) / 0.6 : 0;
+      moveEnemy(enemy, world, dir.x, dir.y, dist < 60 ? speed * 0.3 : speed, 1, dt);
+      if (this.puff <= 0 && dist < 120 && map.hasLineOfSight(enemy.x, enemy.y, player.x, player.y)) {
+        this.puff = 3.4;
+        enemy.casting = 0;
+        world.spawnSporeCloud(enemy.x, enemy.y, enemy.level, enemy.elite);
+      }
+    }
+  }
+
+  /** Fledermaus: kommt im Schwarm, flattert unruhig, stürzt zu und fliegt wieder weg. Biss heilt sie. */
+  class BatBehavior {
+    constructor(speedScale) { this.speedScale = speedScale; this.state = 'FLIT'; this.timer = 0.8; this.dx = 0; this.dy = 0; }
+    update(enemy, dt, world) {
+      const player = world.getPlayer(), map = world.getMap();
+      const dist = enemy.pos().distanceTo(player.pos());
+      const los = map.hasLineOfSight(enemy.x, enemy.y, player.x, player.y);
+      let speed = enemy.type.baseSpeed * this.speedScale * enemy.getSpeedMultiplierFromStatus();
+      this.timer -= dt * (this.state === 'FLIT' ? world.getDifficulty().enemyAttackRate : 1);
+      enemy.batState = this.state;
+      if (this.state === 'DIVE') {
+        moveEnemy(enemy, world, this.dx, this.dy, 400 * this.speedScale, 0.5, dt);
+        if (this.timer <= 0 || dist < enemy.radius + player.radius) { this.state = 'BACK'; this.timer = 0.55; }
+        return;
+      }
+      if (this.state === 'BACK') {
+        const away = enemy.pos().sub(player.pos()).normalize();
+        const side = new Vec(-away.y, away.x).scale(Math.sin(enemy.animOffset * 3) > 0 ? 0.6 : -0.6);
+        const d = away.add(side).normalize();
+        moveEnemy(enemy, world, d.x, d.y, speed * 0.9, 1, dt);
+        if (this.timer <= 0) { this.state = 'FLIT'; this.timer = 1.1 + (enemy.animOffset % 1) * 0.6; }
+        return;
+      }
+      let dir = moveTargetAlongPath(enemy, player.pos(), world).sub(enemy.pos()).normalize();
+      const w = Math.sin((enemy.animTime + enemy.animOffset) * 9) * 1.1;
+      dir = dir.add(new Vec(-dir.y, dir.x).scale(w)).normalize();
+      if (los && dist < 120) speed *= 0.5;
+      enemy.facingAngle = player.pos().sub(enemy.pos()).angle();
+      moveEnemy(enemy, world, dir.x, dir.y, speed, 1, dt);
+      if (this.timer <= 0 && los && dist < 190) {
+        const d = player.pos().sub(enemy.pos()).normalize();
+        this.dx = d.x; this.dy = d.y; this.state = 'DIVE'; this.timer = 0.4;
+      }
+    }
+  }
+
+  /** Frostmagier: hält Abstand, schießt Eissplitter (verlangsamen) und legt Eisschilde auf Verbündete. */
+  class FrostMageBehavior {
+    constructor(speedScale) { this.speedScale = speedScale; this.cast = 0; this.shieldCd = 3.5; }
+    update(enemy, dt, world) {
+      const player = world.getPlayer(), map = world.getMap();
+      const dist = enemy.pos().distanceTo(player.pos());
+      const los = map.hasLineOfSight(enemy.x, enemy.y, player.x, player.y);
+      const rate = world.getDifficulty().enemyAttackRate;
+      this.shieldCd -= dt * rate;
+      const speed = enemy.type.baseSpeed * this.speedScale * enemy.getSpeedMultiplierFromStatus();
+      enemy.facingAngle = player.pos().sub(enemy.pos()).angle();
+      if (this.cast > 0) {
+        this.cast -= dt;
+        enemy.casting = 1 - this.cast / 0.55;
+        moveEnemy(enemy, world, 0, 0, 0, 1, dt);
+        if (this.cast <= 0) {
+          enemy.casting = 0;
+          const base = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+          for (let i = -1; i <= 1; i++) {
+            const a = base + i * 0.2, v = Vec.fromAngle(a, 310);
+            const pr = new Projectile(enemy.x + Math.cos(a) * 14, enemy.y + Math.sin(a) * 14, v.x, v.y, 6, 11, false, 2.0, rgb(160, 220, 255));
+            pr.kind = 'ice'; pr.level = enemy.level;
+            pr.applyStatus = 'SLOW'; pr.statusDuration = 1.6; pr.statusMagnitude = 0.35;
+            world.spawnProjectile(pr);
+          }
+          enemy.attackCooldownTimer = 2.4;
+        }
+        return;
+      }
+      let md = Vec.ZERO;
+      if (!los || dist > 330) md = moveTargetAlongPath(enemy, player.pos(), world).sub(enemy.pos()).normalize();
+      else if (dist < 200) md = enemy.pos().sub(player.pos()).normalize();
+      moveEnemy(enemy, world, md.x, md.y, speed, 1, dt);
+      if (this.shieldCd <= 0) {
+        this.shieldCd = 7.5;
+        let n = 0;
+        for (const o of world.getEnemies()) {
+          if (!o.active || o.type.isBoss || Math.hypot(o.x - enemy.x, o.y - enemy.y) > 230) continue;
+          o.iceShield = Math.max(o.iceShield || 0, o.maxHp * 0.3); o.iceShieldMax = o.iceShield;
+          world.getParticles().spawnShockwave(o.x, o.y, o.radius * 1.8, 0.3, rgb(170, 225, 255));
+          n++;
+        }
+        if (n) world.addFloatingText(new FloatingText(enemy.x, enemy.y - 26, CH.I18n.isDe() ? 'EISSCHILD!' : 'ICE SHIELD!', rgb(170, 225, 255), 12, 0.7));
+      }
+      if (los && dist < 380 && enemy.attackCooldownTimer <= 0) this.cast = 0.55;
+    }
+  }
+
+  /** Schildritter: Schild vorne blockt 80 % – er dreht sich nur langsam, also umlaufen! Schildstoß nach vorne. */
+  class ShieldKnightBehavior {
+    constructor(speedScale) { this.speedScale = speedScale; this.phase = 'WALK'; this.timer = 0; this.dx = 0; this.dy = 0; this.init = false; }
+    update(enemy, dt, world) {
+      const player = world.getPlayer(), map = world.getMap();
+      if (!this.init) { this.init = true; enemy.facingAngle = Math.atan2(player.y - enemy.y, player.x - enemy.x); }
+      const want = Math.atan2(player.y - enemy.y, player.x - enemy.x);
+      const turn = (maxTurn) => {
+        let diff = want - enemy.facingAngle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        enemy.facingAngle += CH.clamp(diff, -maxTurn, maxTurn);
+        return Math.abs(diff);
+      };
+      enemy.knightPhase = this.phase;
+      if (this.phase === 'WIND') {
+        this.timer -= dt;
+        enemy.windup = 1 - this.timer / 0.5;
+        enemy.telegraphing = true; enemy.telegraphWidth = enemy.radius * 2;
+        enemy.telegraphX1 = enemy.x; enemy.telegraphY1 = enemy.y;
+        enemy.telegraphX2 = enemy.x + this.dx * 150; enemy.telegraphY2 = enemy.y + this.dy * 150;
+        moveEnemy(enemy, world, 0, 0, 0, 0.3, dt);
+        if (this.timer <= 0) { enemy.telegraphing = false; enemy.windup = 0; this.phase = 'BASH'; this.timer = 0.26; }
+        return;
+      }
+      if (this.phase === 'BASH') {
+        this.timer -= dt;
+        moveEnemy(enemy, world, this.dx, this.dy, 520 * this.speedScale, 0.2, dt);
+        world.getParticles().spawnAfterimage(enemy.x, enemy.y, enemy.radius * 0.85, enemy.type.color);
+        if (this.timer <= 0) { this.phase = 'WALK'; enemy.attackCooldownTimer = 2.6; }
+        return;
+      }
+      const diff = turn(1.9 * dt * this.speedScale);
+      const dist = enemy.pos().distanceTo(player.pos());
+      const speed = enemy.type.baseSpeed * this.speedScale * enemy.getSpeedMultiplierFromStatus();
+      const dir = moveTargetAlongPath(enemy, player.pos(), world).sub(enemy.pos()).normalize();
+      moveEnemy(enemy, world, dir.x, dir.y, speed * (diff > 1.2 ? 0.55 : 1), 0.4, dt);
+      if (dist < 160 && diff < 0.45 && enemy.attackCooldownTimer <= 0 && map.hasLineOfSight(enemy.x, enemy.y, player.x, player.y)) {
+        this.phase = 'WIND'; this.timer = 0.5;
+        this.dx = Math.cos(enemy.facingAngle); this.dy = Math.sin(enemy.facingAngle);
+      }
+    }
+  }
+
   class BossBehavior {
     constructor(speedScale) { this.speedScale = speedScale; this.spiralAngle = 0; this.spiralTimer = 1.0; this.slamTimer = 3.2; this.ringTimer = 6.0; }
     update(enemy, dt, world) {
@@ -1237,6 +1748,12 @@
         case 'NECROMANCER': this.behavior = new NecromancerBehavior(speedScale); break;
         case 'BOMBER': this.behavior = new BomberBehavior(speedScale); break;
         case 'WRAITH': this.behavior = new WraithBehavior(speedScale); break;
+        case 'SPIDER': this.behavior = new SpiderBehavior(speedScale); break;
+        case 'GOLEM': this.behavior = new GolemBehavior(speedScale); break;
+        case 'MUSHROOM': this.behavior = new MushroomBehavior(speedScale); break;
+        case 'BAT': this.behavior = new BatBehavior(speedScale); break;
+        case 'FROST_MAGE': this.behavior = new FrostMageBehavior(speedScale); break;
+        case 'SHIELD_KNIGHT': this.behavior = new ShieldKnightBehavior(speedScale); break;
         default: this.behavior = new BossBehavior(speedScale);
       }
     }
@@ -1259,6 +1776,7 @@
       if (this.attackCooldownTimer > 0) this.attackCooldownTimer = Math.max(0, this.attackCooldownTimer - dt * world.getDifficulty().enemyAttackRate);
       if (this.contactCooldown > 0) this.contactCooldown = Math.max(0, this.contactCooldown - dt);
       if (this.pathRecalcTimer > 0) this.pathRecalcTimer = Math.max(0, this.pathRecalcTimer - dt);
+      if (this.chillTimer > 0) { this.chillTimer -= dt; if (this.chillTimer <= 0) this.chill = 0; }
 
       const player = world.getPlayer();
       if (!this.alerted) {
@@ -1269,7 +1787,7 @@
         else return;
       }
       // Eine gezündete Lunte lässt sich nicht durch Betäubung aufhalten
-      if (this.hasStatus('STUN') && !this.armed) {
+      if ((this.hasStatus('STUN') || this.hasStatus('FREEZE')) && !this.armed) {
         this.telegraphing = false;
         this.marking = false;
         moveEnemy(this, world, 0, 0, 0, 1, dt);

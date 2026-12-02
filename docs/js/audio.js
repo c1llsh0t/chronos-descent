@@ -127,7 +127,7 @@
     onEvent(ev) {
       switch (ev.type) {
         case 'AttackPerformed':
-          this.play(['VANGUARD', 'BARBARIAN', 'PALADIN'].includes(ev.classId) ? 'SLASH' : ev.classId === 'ARCANIST' ? 'MAGIC_BOLT' : 'DAGGER');
+          this.play(['VANGUARD', 'BARBARIAN', 'PALADIN', 'MONK'].includes(ev.classId) ? 'SLASH' : ['ARCANIST', 'CRYOMANCER', 'SUMMONER'].includes(ev.classId) ? 'MAGIC_BOLT' : 'DAGGER');
           if (ev.critical) this.play('CRIT');
           break;
         case 'EnemyKilled': this.play('HIT'); break;

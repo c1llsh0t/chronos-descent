@@ -242,6 +242,24 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 2.0.0-web – Neue Kämpfer & neue Monster
+
+**4 neue Kämpfer** (jetzt 10), jeder mit eigener Spielweise:
+- **Mönch** (Selten): blitzschnelle, sehr kurze Faustschläge, jeder 4. schickt eine Chi-Welle; weicht 20 % aller Treffer aus. Flugtritt [Q] fliegt nach vorne und betäubt alles, Hundert Fäuste [E].
+- **Alchemist** (Selten): wirft Tränke im Bogen zum Mauszeiger – **über Wände** – abwechselnd Feuer, Gift und Frost, jeder 5. ist groß; Heiltränke heilen +50 %. Säurepfütze [Q], Riesentrank [E] (größer, +40 % Schaden, −30 % erlittener Schaden).
+- **Eismagierin** (Episch): Eissplitter stapeln Kälte, bei 4 Stapeln friert der Gegner ein; eingefrorene Gegner nehmen +50 % Schaden. Frostnova [Q], Schneesturm-Zone [E].
+- **Totenbeschwörer** (Episch): besiegte Gegner stehen als **Skelett-Diener** auf und kämpfen mit (bis zu 4). Knochen erheben [Q], Seelenexplosion [E] lässt alle Diener explodieren und heilt.
+
+**6 neue Monster** (jetzt 14), auch mit eigenen Mechaniken:
+- **Spinne**: Zickzack, spuckt Netze, die dich verlangsamen.
+- **Steingolem**: Steinhaut halbiert Schaden bis 50 % HP, kaum zu schubsen, stampft im großen Kreis.
+- **Giftpilz**: Sporenwolken, die vergiften – platzt beim Tod.
+- **Fledermaus**: kommt zu dritt, stürzt zu und fliegt wieder weg, Biss heilt sie.
+- **Frostmagier**: Eissplitter-Salven und Eisschilde für Verbündete.
+- **Schildritter**: blockt 80 % von vorne und dreht sich langsam – man muss ihn umlaufen; Schildstoß.
+
+Außerdem: Menü, Shop, Lexikon (mit Seiten) und Statistik zeigen alle Kämpfer und Gegner; Tasten 1–9 und 0 wählen Kämpfer. **Fehler behoben:** Blutrausch (Barbar) und Heilige Weihe (Paladin) liefen nie ab.
+
 ## Änderungen in Version 1.9.0-web – Pixel-Art
 
 Das ganze Spiel ist jetzt **echte Pixel-Art** (eigene Datei `docs/js/pixelart.js`): Jede Grafik wird Pixel für Pixel erzeugt, mit automatischer dunkler Kontur sowie Licht oben und Schatten unten.

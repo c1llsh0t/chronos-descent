@@ -12,7 +12,7 @@ const CH = window.CH = window.CH || {};
 // ---------------------------------------------------------------------------
 CH.Config = Object.freeze({
   GAME_TITLE: "CHRONOS: Aethelgard's Descent",
-  VERSION: '1.9.1-web',
+  VERSION: '2.0.0-web',
   LOGICAL_WIDTH: 1280,
   LOGICAL_HEIGHT: 720,
   TARGET_FPS: 60,
@@ -285,7 +285,7 @@ reg('menu.difficulty', 'Schwierigkeit', 'Difficulty');
 reg('menu.seed', 'Dungeon-Seed (leer = zufällig)', 'Dungeon Seed (blank = random)');
 reg('menu.seed_hint', 'Tippen für eigenen Seed...', 'Type custom seed...');
 reg('menu.language', 'Sprache [L]: DE', 'Language [L]: EN');
-reg('menu.hint', 'ENTER / Klick: Starten   |   1-6: Klasse   |   L: Sprache   |   M: Ton', 'ENTER / Click: Start   |   1-6: Class   |   L: Language   |   M: Audio');
+reg('menu.hint', 'ENTER / Klick: Starten   |   1-0: Klasse   |   L: Sprache   |   M: Ton', 'ENTER / Click: Start   |   1-0: Class   |   L: Language   |   M: Audio');
 
 reg('diff.NORMAL', 'Normal', 'Normal');
 reg('diff.HARD', 'Schwer', 'Hard');
@@ -422,6 +422,53 @@ reg('class.SHADOWBLADE.special', 'Gift stapelt sich bis 5-fach – je mehr Treff
 reg('class.BARBARIAN.special', 'Je weniger Leben, desto mehr Schaden (bis +50%), heilt sich bei Treffern', 'Less HP = more damage (up to +50%), heals on hit');
 reg('class.RANGER.special', 'Pfeile verlangsamen, Fernschüsse (weit weg) +40% Schaden', 'Arrows slow, long-range shots +40% damage');
 reg('class.PALADIN.special', 'Jeder 3. Hammerschlag betäubt, regeneriert langsam Leben', 'Every 3rd hammer hit stuns, slowly regenerates HP');
+// ---- 2.0.0: neue Kämpfer
+reg('class.MONK.name', 'Mönch', 'Monk');
+reg('class.MONK.role', 'Faust-Kombo & Ausweichen', 'Fist Combo & Dodge');
+reg('class.MONK.desc', 'Blitzschnelle Faustschläge, jeder 4. schickt eine Chi-Welle. Flugtritt [Q], Hundert Fäuste [E].', 'Lightning-fast punches, every 4th sends a chi wave. Flying Kick [Q], Hundred Fists [E].');
+reg('class.MONK.special', 'Weicht 20% aller Treffer aus; jeder 4. Schlag ist eine Chi-Welle', 'Dodges 20% of all hits; every 4th punch is a chi wave');
+reg('ab.MONK.atk', 'Sehr kurze, sehr schnelle Fäuste; 4. Schlag: Chi-Welle', 'Very short, very fast punches; 4th hit: chi wave');
+reg('ab.MONK.dash', 'Normaler Dash', 'Normal dash');
+reg('ab.MONK.q', 'Flugtritt: fliegt nach vorne, trifft und betäubt alles', 'Flying Kick: flies forward, hits and stuns everything');
+reg('ab.MONK.e', 'Hundert Fäuste: 4 s viel schneller, 50% Ausweichen', 'Hundred Fists: 4 s much faster, 50% dodge');
+reg('class.ALCHEMIST.name', 'Alchemist', 'Alchemist');
+reg('class.ALCHEMIST.role', 'Tränke werfen (über Wände)', 'Lobbed Potions (over walls)');
+reg('class.ALCHEMIST.desc', 'Wirft Tränke im Bogen zum Mauszeiger: Feuer, Gift, Frost im Wechsel. Säurepfütze [Q], Riesentrank [E].', 'Lobs potions at the cursor: fire, poison, frost in turn. Acid Pool [Q], Giant Potion [E].');
+reg('class.ALCHEMIST.special', 'Tränke fliegen über Wände; jeder 5. ist groß; Heiltränke +50%', 'Potions fly over walls; every 5th is big; health potions +50%');
+reg('ab.ALCHEMIST.atk', 'Trank zum Zeiger: Feuer → Gift → Frost', 'Potion at cursor: fire → poison → frost');
+reg('ab.ALCHEMIST.dash', 'Normaler Dash', 'Normal dash');
+reg('ab.ALCHEMIST.q', 'Säurepfütze: 5 s Schaden + Gift', 'Acid Pool: 5 s damage + poison');
+reg('ab.ALCHEMIST.e', 'Riesentrank: 6 s +40% Schaden, −30% erlittener Schaden', 'Giant Potion: 6 s +40% damage, −30% damage taken');
+reg('class.CRYOMANCER.name', 'Eismagierin', 'Cryomancer');
+reg('class.CRYOMANCER.role', 'Einfrieren & Kontrolle', 'Freeze & Control');
+reg('class.CRYOMANCER.desc', 'Eissplitter stapeln Kälte – bei 4 Stapeln friert der Gegner ein. Frostnova [Q], Schneesturm [E].', 'Ice shards stack chill – at 4 stacks the enemy freezes. Frost Nova [Q], Blizzard [E].');
+reg('class.CRYOMANCER.special', 'Eingefrorene Gegner nehmen 50% mehr Schaden', 'Frozen enemies take 50% more damage');
+reg('ab.CRYOMANCER.atk', 'Eissplitter: +1 Kälte, bei 4 einfrieren', 'Ice shard: +1 chill, freeze at 4');
+reg('ab.CRYOMANCER.dash', 'Normaler Dash', 'Normal dash');
+reg('ab.CRYOMANCER.q', 'Frostnova: friert alle in der Nähe ein', 'Frost Nova: freezes everything nearby');
+reg('ab.CRYOMANCER.e', 'Schneesturm: 5 s Zone, Schaden + Kälte', 'Blizzard: 5 s zone, damage + chill');
+reg('class.SUMMONER.name', 'Totenbeschwörer', 'Necromancer');
+reg('class.SUMMONER.role', 'Skelett-Diener kämpfen für dich', 'Skeleton minions fight for you');
+reg('class.SUMMONER.desc', 'Seelenblitze; besiegte Gegner stehen als Skelett-Diener auf. Knochen erheben [Q], Seelenexplosion [E].', 'Soul bolts; slain foes rise as skeleton minions. Raise Bones [Q], Soul Blast [E].');
+reg('class.SUMMONER.special', 'Besiegte Gegner werden zu 35% zu Dienern (Elite immer), bis zu 4', 'Slain foes rise as minions 35% of the time (elites always), up to 4');
+reg('ab.SUMMONER.atk', 'Seelenblitz, durchschlägt 1 Gegner', 'Soul bolt, pierces 1 enemy');
+reg('ab.SUMMONER.dash', 'Normaler Dash', 'Normal dash');
+reg('ab.SUMMONER.q', 'Knochen erheben: 2 Diener am Zeiger', 'Raise Bones: 2 minions at cursor');
+reg('ab.SUMMONER.e', 'Seelenexplosion: Diener explodieren und heilen dich', 'Soul Blast: minions explode and heal you');
+// ---- 2.0.0: neue Gegner
+reg('enemy.SPIDER', 'Spinne', 'Spider');
+reg('enemy.GOLEM', 'Steingolem', 'Stone Golem');
+reg('enemy.MUSHROOM', 'Giftpilz', 'Toadstool');
+reg('enemy.BAT', 'Fledermaus', 'Bat');
+reg('enemy.FROST_MAGE', 'Frostmagier', 'Frost Mage');
+reg('enemy.SHIELD_KNIGHT', 'Schildritter', 'Shield Knight');
+reg('ability.SPIDER', 'Läuft im Zickzack und spuckt Netze (Ziel-Linie) – getroffen bist du langsamer.', 'Zigzags and spits webs (aim line) – getting hit slows you.');
+reg('ability.GOLEM', 'Steinhaut: halber Schaden bis 50% HP. Kaum zu schubsen. Stampft – brauner Kreis = weg da!', 'Stoneskin: half damage until 50% HP. Hard to push. Stomps – brown circle = move!');
+reg('ability.MUSHROOM', 'Stößt Sporenwolken aus, die vergiften, und platzt beim Tod in eine Wolke.', 'Puffs poisonous spore clouds and bursts into one when it dies.');
+reg('ability.BAT', 'Kommt zu dritt, flattert, stürzt zu und fliegt weg. Ihr Biss heilt sie.', 'Comes in threes, flutters, dives in and flies off. Its bite heals it.');
+reg('ability.FROST_MAGE', 'Hält Abstand, 3 Eissplitter (verlangsamen), gibt Verbündeten einen Eisschild.', 'Keeps distance, 3 ice shards (slow), gives allies an ice shield.');
+reg('ability.SHIELD_KNIGHT', 'Schild vorne blockt 80% – dreht sich langsam, also lauf hinter ihn! Schildstoß.', 'Front shield blocks 80% – turns slowly, so get behind him! Shield bash.');
+reg('lex.page', 'Seite', 'Page');
 reg('hud.interact_shop', '[F] Händler betreten', '[F] Enter merchant');
 reg('merchant.title', 'HÄNDLER', 'MERCHANT');
 reg('merchant.safe', 'Hier drin bist du sicher – Gegner kommen nicht durch die Tür.', 'You are safe in here – enemies can\'t get through the door.');
