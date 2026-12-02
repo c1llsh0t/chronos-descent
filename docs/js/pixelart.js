@@ -818,13 +818,37 @@
         const W = col(236, 226, 200);
         for (const [x, h] of [[2, 5], [6, 8], [10, 4]]) s.rect(x, 10 - h, 2, h, W);
       });
-      case 'banner': return build('banner:' + floorN, 14, 16, (s) => {
-        const c = floorN === 1 ? col(160, 36, 46) : floorN === 2 ? col(36, 74, 160) : col(118, 32, 128);
-        s.rect(0, 0, 14, 1, WOOD);
-        s.rect(1, 1, 12, 13, c); s.set(1, 14, c); s.set(12, 14, c); s.rect(2, 14, 2, 1, c); s.rect(10, 14, 2, 1, c);
-        s.rect(1, 1, 1, 13, GOLD); s.rect(12, 1, 1, 13, GOLD);
-        s.disc(6.5, 6, 2.5, GOLD); s.disc(6.5, 6, 1, c);
-      });
+      case 'banner0': case 'banner1': case 'banner2': case 'banner3': case 'banner': {
+        const v = kind === 'banner' ? 0 : +kind[6];
+        // Farben je Ebene, jedes Muster etwas anders getönt
+        const base = floorN === 1 ? [col(160, 36, 46), col(140, 30, 40), col(170, 60, 30), col(120, 28, 60)]
+          : floorN === 2 ? [col(36, 74, 160), col(30, 100, 130), col(56, 60, 150), col(160, 36, 46)]
+          : [col(118, 32, 128), col(150, 30, 60), col(70, 30, 110), col(36, 74, 160)];
+        const c = base[v];
+        const long = v === 2;
+        return build('banner:' + floorN + ':' + v, 14, long ? 22 : 16, (s) => {
+          const H = long ? 20 : 13;
+          s.rect(0, 0, 14, 1, WOOD); s.set(0, 1, WOOD); s.set(13, 1, WOOD);
+          s.rect(1, 1, 12, H, c);
+          // Schwalbenschwanz / Spitze unten
+          if (v === 1) { for (let i = 0; i < 4; i++) { s.rect(1 + i, H + 1 + i, 6 - i * 1.5, 1, c); s.rect(13 - 6 + i * 1.5, H + 1 + i, 6 - i * 1.5, 1, c); } }
+          else { s.set(1, H + 1, c); s.set(12, H + 1, c); s.rect(2, H + 1, 2, 1, c); s.rect(10, H + 1, 2, 1, c); }
+          s.rect(1, 1, 1, H, GOLD); s.rect(12, 1, 1, H, GOLD);
+          if (v === 0) { s.disc(6.5, 6, 2.5, GOLD); s.disc(6.5, 6, 1, c); }
+          else if (v === 1) { // Wappenschild mit Streifen
+            s.rect(4, 3, 6, 5, lit(c, 0.25)); s.rect(5, 8, 4, 1, lit(c, 0.25)); s.rect(6, 9, 2, 1, lit(c, 0.25));
+            s.rect(6, 3, 2, 6, GOLD);
+          } else if (v === 2) { // langes Banner mit Krone und Streifen
+            s.rect(4, 4, 6, 2, GOLD); s.set(4, 3, GOLD); s.set(7, 2, GOLD); s.set(6, 3, GOLD); s.set(9, 3, GOLD); s.set(7, 3, GOLD);
+            s.set(5, 4, col(230, 50, 70)); s.set(8, 4, col(80, 160, 255));
+            s.rect(2, 10, 10, 1, GOLD); s.rect(2, 14, 10, 1, GOLD);
+            s.rect(5, 16, 4, 2, lit(c, 0.3));
+          } else { // gekreuzte Schwerter
+            s.line(3, 3, 10, 10, STEEL); s.line(10, 3, 3, 10, STEEL);
+            s.rect(2, 9, 3, 1, GOLD); s.rect(9, 9, 3, 1, GOLD); s.set(3, 11, WOOD); s.set(10, 11, WOOD);
+          }
+        });
+      }
       case 'chains': return build('chains', 14, 10, (s) => {
         const c = col(150, 150, 166);
         for (let y = 0; y < 8; y += 2) { s.set(3, y, c); s.set(3, y + 1, drk(c, 0.3)); }

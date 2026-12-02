@@ -501,10 +501,12 @@
     const h = hash2(tx, ty, floorN + 33) % 100;
     const sideWalls = map.getTile(tx - 1, ty) === Tile.WALL && map.getTile(tx + 1, ty) === Tile.WALL
       && map.getTile(tx - 1, ty + 1) === Tile.FLOOR && map.getTile(tx + 1, ty + 1) === Tile.FLOOR;
-    if (sideWalls && h < 9) return 'banner';
-    if (h >= 9 && h < 16) return 'chains';
-    if (h >= 16 && h < 26) return 'theme';
-    if (h >= 26 && h < 30) return 'niche';
+    // Banner (4 Muster) jetzt viel häufiger; nie zwei direkt nebeneinander
+    const leftBanner = (hash2(tx - 1, ty, floorN + 33) % 100) < 24;
+    if (h < 24 && (sideWalls || h < 14) && !leftBanner) return 'banner' + (hash2(tx, ty, floorN + 5) % 4);
+    if (h >= 24 && h < 31) return 'chains';
+    if (h >= 31 && h < 40) return 'theme';
+    if (h >= 40 && h < 44) return 'niche';
     return null;
   }
   // Leichtes Rauschen mit niedriger Frequenz gegen das „Kachel-Muster“
@@ -584,7 +586,7 @@
       const draws = [];
       for (const prop of session.props) {
         if (map.getVisibility(map.worldToTile(prop.x), map.worldToTile(prop.y)) === Vis.UNSEEN) continue;
-        draws.push({ y: prop.y, k: 0, o: prop });
+        draws.push({ y: prop.type === 'SHOP_DOOR' ? prop.y - 60 : prop.y, k: 0, o: prop });
       }
       for (const e of session.enemies) {
         if (!e.active || !visible(e.x, e.y)) continue;
@@ -838,12 +840,12 @@
         const k = kind === 'theme' ? (th.decal === 'moss' ? 'moss' : 'crystal') : kind;
         const spr = CH.PX.decorSprite(k, floorN);
         if (spr) {
-          const ay = kind === 'banner' ? fy - 8 : kind === 'chains' ? fy - 2 : kind === 'theme' && th.decal === 'moss' ? fy : fy - 4;
+          const ay = kind.startsWith('banner') ? fy - 8 : kind === 'chains' ? fy - 2 : kind === 'theme' && th.decal === 'moss' ? fy : fy - 4;
           CH.PX.blit(ctx, spr, sx + TS / 2, ay, (spr.w - 2) / 2, 0, false, false);
           return;
         }
       }
-      if (kind === 'banner') {
+      if (kind.startsWith('banner')) {
         const col = floorN === 1 ? [150, 34, 44] : floorN === 2 ? [34, 70, 150] : [110, 30, 120];
         ctx.fillStyle = '#3a2a1a'; ctx.fillRect(sx + 6, fy - 4, TS - 12, 3);
         const bg = ctx.createLinearGradient(sx + 10, 0, sx + TS - 10, 0);
