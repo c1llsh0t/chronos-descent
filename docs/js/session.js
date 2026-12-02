@@ -270,7 +270,7 @@
       return Math.round(base * (1 + 0.25 * (this.currentFloor - 1)) / 5) * 5;
     }
     potionPrice() { return 40 + 20 * this.shop.potionBuys; }
-    rerollPrice() { return 25 + 15 * this.shop.rerolls; }
+    rerollPrice() { return 25; } // Neu würfeln kostet immer 25 Gold
 
     /** Kauf im Laden. kind: 'offer' (index), 'potion', 'reroll'. Gibt 'ok' oder 'nogold' / 'sold' / 'full' zurück. */
     shopBuy(kind, index) {
