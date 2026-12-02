@@ -25,6 +25,14 @@
   CH.StateManager = StateManager;
 
   function bgGradient(g, c0, c1) {
+    if (CH.PX) {
+      // Pixel-Art-Hintergrund: Ziegelwand, eingefärbt mit den Farben des Bildschirms
+      const ctx = g.ctx, prev = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(CH.PX.menuBackground(c0, c1), 0, 0, W, H);
+      ctx.imageSmoothingEnabled = prev;
+      return;
+    }
     g.setPaint(g.linearGradient(0, 0, c0, 0, H, c1));
     g.fillRect(0, 0, W, H);
   }
@@ -941,6 +949,7 @@
 
     scene(g) {
       const ctx = g.ctx, t = this.t;
+      if (CH.PX) return this.pixelScene(g);
       // Rückwand aus Stein
       let gr = ctx.createLinearGradient(0, 0, 0, 340);
       gr.addColorStop(0, '#2a211c'); gr.addColorStop(1, '#3b2e25');
@@ -1034,6 +1043,38 @@
       ctx.fillStyle = '#ffdc90'; ctx.fillRect(W - 244, 262, 18, 24);
     }
 
+    pixelScene(g) {
+      const ctx = g.ctx, t = this.t, PX = CH.PX;
+      const prev = ctx.imageSmoothingEnabled;
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(PX.merchantScene(), 0, 0, W, H);
+      ctx.imageSmoothingEnabled = prev;
+      for (const fx of [386, 890]) {
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        const lg = ctx.createRadialGradient(fx, 120, 4, fx, 120, 190);
+        lg.addColorStop(0, 'rgba(255,170,70,0.32)'); lg.addColorStop(1, 'rgba(255,120,40,0)');
+        ctx.fillStyle = lg; ctx.fillRect(fx - 190, -70, 380, 380);
+        ctx.restore();
+        PX.drawFlame(ctx, fx, 134, t, fx, 2.2);
+      }
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const ll = ctx.createRadialGradient(1032, 264, 2, 1032, 264, 80);
+      ll.addColorStop(0, 'rgba(255,210,120,0.55)'); ll.addColorStop(1, 'rgba(255,180,80,0)');
+      ctx.fillStyle = ll; ctx.fillRect(952, 184, 160, 160);
+      ctx.restore();
+      const blink = Math.sin(t * 0.9) > 0.97;
+      PX.blit(ctx, PX.merchantSprite(blink), W / 2, 292 + Math.round(Math.sin(t * 1.6)) * 2, 16.5, 33, false, false, 2);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(PX.merchantScene(), 26, 72, 268, 19, 104, 288, 1072, 76);
+      ctx.imageSmoothingEnabled = prev;
+      ctx.fillStyle = '#3a2614'; ctx.fillRect(W / 2 - 164, 22, 328, 64);
+      ctx.fillStyle = '#7a5232'; ctx.fillRect(W / 2 - 160, 26, 320, 56);
+      ctx.fillStyle = '#946640'; ctx.fillRect(W / 2 - 160, 26, 320, 6);
+      ctx.fillStyle = '#5a3a20'; ctx.fillRect(W / 2 - 160, 76, 320, 6);
+      for (const nx of [W / 2 - 150, W / 2 + 144]) { ctx.fillStyle = '#c8c8d0'; ctx.fillRect(nx, 32, 6, 6); }
+      txt(g, I().t('merchant.title'), W / 2, 66, 26, true, rgb(255, 214, 120), 'center');
+    }
+
     render(g, input) {
       const ctx = g.ctx, s = this.session, p = s.player;
       this.scene(g);
@@ -1051,7 +1092,9 @@
         const r = this.cards[i], u = o.upgrade, col = u.rarity.color;
         const hov = U.isHovered(r, input) && !o.sold;
         const afford = p.gold >= o.price;
-        box(ctx, r.x, r.y, r.w, r.h, 14, hov ? 'rgba(40,44,70,0.97)' : 'rgba(22,24,40,0.95)', col.css, hov ? 3 : 2);
+        box(ctx, r.x, r.y, r.w, r.h, 14, hov ? 'rgba(74,50,30,0.98)' : 'rgba(48,32,20,0.97)', col.css, hov ? 3 : 2);
+        ctx.fillStyle = 'rgba(255,220,160,0.08)'; ctx.fillRect(r.x + 6, r.y + 4, r.w - 12, 3);
+        ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(r.x + 6, r.y + r.h - 7, r.w - 12, 3);
         if (this.flash[i] > 0) { ctx.fillStyle = `rgba(255,255,255,${this.flash[i] * 0.5})`; ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 14); ctx.fill(); }
         ctx.fillStyle = col.withAlpha(0.18).css; ctx.beginPath(); ctx.roundRect(r.x + 12, r.y + 12, r.w - 24, 24, 7); ctx.fill();
         txt(g, I().t('rarity.' + u.rarity.id).toUpperCase(), r.x + r.w / 2, r.y + 29, 11, true, col, 'center');

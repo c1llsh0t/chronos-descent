@@ -62,6 +62,7 @@
     fillOval(x, y, w, h) { if (w <= 0 || h <= 0) return; this.applyFill(); this.ellipsePath(x, y, w, h); this.ctx.fill(); }
     drawOval(x, y, w, h) { if (w <= 0 || h <= 0) return; this.applyStroke(); this.ellipsePath(x, y, w, h); this.ctx.stroke(); }
     roundRectPath(x, y, w, h, arc) {
+      if (CH.pixelRect) { CH.pixelRect(this.ctx, x, y, w, h, arc / 2); return; }
       const r = Math.max(0, Math.min(arc / 2, w / 2, h / 2));
       const c = this.ctx;
       c.beginPath();
@@ -160,6 +161,20 @@
   CH.rect = (x, y, w, h) => ({ x, y, w, h });
 
 
+  /** Pixel-Art-Ecken: statt runder Ecken zwei Pixelstufen (überall in Menüs, HUD und Karten). */
+  CH.pixelRect = function (c, x, y, w, h, r) {
+    const s = r >= 3 ? Math.min(3, Math.floor(Math.min(w, h) / 6)) : (r > 0 ? 1.5 : 0);
+    c.beginPath();
+    if (s <= 0 || w < 8 || h < 8) { c.rect(x, y, w, h); return c; }
+    const t = 2 * s;
+    c.moveTo(x + t, y); c.lineTo(x + w - t, y); c.lineTo(x + w - t, y + s); c.lineTo(x + w - s, y + s); c.lineTo(x + w - s, y + t);
+    c.lineTo(x + w, y + t); c.lineTo(x + w, y + h - t); c.lineTo(x + w - s, y + h - t); c.lineTo(x + w - s, y + h - s);
+    c.lineTo(x + w - t, y + h - s); c.lineTo(x + w - t, y + h); c.lineTo(x + t, y + h); c.lineTo(x + t, y + h - s);
+    c.lineTo(x + s, y + h - s); c.lineTo(x + s, y + h - t); c.lineTo(x, y + h - t); c.lineTo(x, y + t); c.lineTo(x + s, y + t);
+    c.lineTo(x + s, y + s); c.lineTo(x + t, y + s); c.closePath();
+    return c;
+  };
+
   // Kleine Absicherung für ältere Browser ohne CanvasRenderingContext2D.roundRect
   if (!CanvasRenderingContext2D.prototype.roundRect) {
     CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
@@ -169,6 +184,19 @@
       return this;
     };
   }
+  // Alle abgerundeten Rechtecke als Pixel-Stufen (fügt keinen neuen Pfad an, wie roundRect: beginPath bleibt beim Aufrufer)
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+    const rr = typeof r === 'number' ? r : 0;
+    const s = rr >= 3 ? Math.min(3, Math.floor(Math.min(w, h) / 6)) : (rr > 0 ? 1.5 : 0);
+    if (s <= 0 || w < 8 || h < 8) { this.rect(x, y, w, h); return this; }
+    const t = 2 * s;
+    this.moveTo(x + t, y); this.lineTo(x + w - t, y); this.lineTo(x + w - t, y + s); this.lineTo(x + w - s, y + s); this.lineTo(x + w - s, y + t);
+    this.lineTo(x + w, y + t); this.lineTo(x + w, y + h - t); this.lineTo(x + w - s, y + h - t); this.lineTo(x + w - s, y + h - s);
+    this.lineTo(x + w - t, y + h - s); this.lineTo(x + w - t, y + h); this.lineTo(x + t, y + h); this.lineTo(x + t, y + h - s);
+    this.lineTo(x + s, y + h - s); this.lineTo(x + s, y + h - t); this.lineTo(x, y + h - t); this.lineTo(x, y + t); this.lineTo(x + s, y + t);
+    this.lineTo(x + s, y + s); this.lineTo(x + t, y + s); this.closePath();
+    return this;
+  };
 
   // -------------------------------------------------------------------------
   // Welt-Renderer (1.4.0-web): prozedurale Texturen, weiche Lichtkarte,
@@ -1095,6 +1123,11 @@
     // ------------------------------------------------------------ Objekte
     prop(ctx, prop, sx, sy, unlocked, time) {
       const pulse = 0.5 + 0.5 * Math.sin(prop.pulseTime * 4);
+      if (CH.PX && prop.type === 'EXIT_PORTAL') {
+        ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.beginPath(); ctx.ellipse(sx, sy + 6, 32, 28, 0, 0, TAU); ctx.fill();
+        CH.PX.drawPortal(ctx, unlocked, sx, sy, prop.pulseTime);
+        return;
+      }
       if (CH.PX && prop.type !== 'EXIT_PORTAL') {
         if (prop.type !== 'SHOP_DOOR') shadow(ctx, sx, sy + 12, 18);
         else { ctx.fillStyle = '#7a3a28'; ctx.fillRect(sx - 18, sy - TS / 2 + 3, 36, 10); ctx.strokeStyle = '#d8a060'; ctx.lineWidth = 1; ctx.strokeRect(sx - 15, sy - TS / 2 + 5, 30, 6); }
@@ -2344,6 +2377,7 @@
       glow(ctx, c, sx, sy, R * (p.crit ? 4.4 : 3.4), p.fromPlayer ? 0.65 : 0.75);
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
+      if (CH.PX) { CH.PX.drawProjectile(ctx, p, sx, sy, t); return; }
       ctx.save(); ctx.translate(sx, sy); ctx.rotate(ang);
       switch (p.kind) {
         case 'dagger': {
@@ -2434,15 +2468,19 @@
           ctx.restore();
           continue;
         }
+        // Pixel-Partikel: kleine Quadrate auf dem 2er-Raster
+        const q = Math.max(2, Math.round(s * 0.5) * 2);
+        const px = Math.round(sx / 2) * 2, py = Math.round(sy / 2) * 2;
         if (p.glow) {
           ctx.globalCompositeOperation = 'lighter';
           glow(ctx, p.color, sx, sy, s * 2.2, alpha * 0.55);
           ctx.globalAlpha = alpha;
-          ctx.fillStyle = '#ffffff'; circlePath(ctx, sx, sy, s * 0.28); ctx.fill();
+          ctx.fillStyle = p.color.css; ctx.fillRect(px - q / 2, py - q / 2, q, q);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(px - 1, py - 1, 2, 2);
           ctx.globalCompositeOperation = 'source-over';
         } else {
           ctx.globalAlpha = alpha;
-          ctx.fillStyle = p.color.css; circlePath(ctx, sx, sy, s * 0.5); ctx.fill();
+          ctx.fillStyle = p.color.css; ctx.fillRect(px - q / 2, py - q / 2, q, q);
         }
       }
       ctx.globalAlpha = 1;

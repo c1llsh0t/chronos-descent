@@ -659,5 +659,168 @@
     }
   }
 
-  CH.PX = { PS, col, lit, drk, build, blit, tiles, decorSprite, drawHero, drawEnemy, drawPickup, drawProp, drawBrazier, drawFlame, heroSprite, enemySprite };
+
+  // ------------------------------------------------------------------ Pixel-Szenen (320×180, 4-fach vergrößert)
+  const sceneCache = new Map();
+  function brickWall(set, w, y0, y1, base, R) {
+    const mortar = add(base, -26);
+    for (let y = y0; y < y1; y++) for (let x = 0; x < w; x++) set(x, y, mortar);
+    for (let r = 0; y0 + r * 8 < y1; r++) {
+      let x0 = r % 2 ? -8 : 0;
+      while (x0 < w) {
+        const bw = 14 + Math.floor(R() * 6), b = add(base, Math.round((R() - 0.5) * 16));
+        for (let y = 0; y < 7; y++) for (let x = 0; x < bw - 1; x++) {
+          const py = y0 + r * 8 + y; if (py >= y1) continue;
+          let c = b; if (y === 0) c = add(b, 14); else if (y === 6) c = add(b, -14); else if (R() < 0.06) c = add(b, -10);
+          set(x0 + x, py, c);
+        }
+        x0 += bw;
+      }
+    }
+  }
+  /** Hintergrund für Menüs: Pixel-Ziegelwand, eingefärbt mit den Farben des Bildschirms. */
+  function menuBackground(c0, c1) {
+    const key = `bg:${c0.r},${c0.g},${c0.b}:${c1.r},${c1.g},${c1.b}`;
+    let cv = sceneCache.get(key);
+    if (cv) return cv;
+    const R = rng(4242);
+    const mix = [(c0.r + c1.r) / 2 + 22, (c0.g + c1.g) / 2 + 20, (c0.b + c1.b) / 2 + 24];
+    cv = canvasPx(320, 180, (set) => {
+      brickWall(set, 320, 0, 180, mix, R);
+      for (let y = 0; y < 180; y++) for (let x = 0; x < 320; x++) {
+        const dx = (x - 160) / 160, dy = (y - 90) / 90, v = Math.min(1, Math.hypot(dx, dy) * 0.75);
+        const t = y / 180;
+        const tc = [c0.r * (1 - t) + c1.r * t, c0.g * (1 - t) + c1.g * t, c0.b * (1 - t) + c1.b * t];
+        set(x, y, tc, 0.55 + 0.35 * v);
+        if (((x + y) & 1) === 0 && v > 0.8) set(x, y, [0, 0, 0], 0.25);
+      }
+    });
+    sceneCache.set(key, cv);
+    return cv;
+  }
+
+  /** Händler-Laden: statische Pixel-Szene. */
+  function merchantScene() {
+    let cv = sceneCache.get('merchant');
+    if (cv) return cv;
+    const R = rng(777);
+    cv = canvasPx(320, 180, (set) => {
+      brickWall(set, 320, 0, 86, [72, 56, 46], R);
+      // Holzboden
+      for (let y = 86; y < 180; y++) {
+        const row = Math.floor((y - 86) / 9);
+        for (let x = 0; x < 320; x++) {
+          const seam = (x + (row % 2) * 22) % 44 === 0;
+          let c = [92 - row * 3, 62 - row * 2, 38 - row];
+          if ((y - 86) % 9 === 0 || seam) c = add(c, -26);
+          else if ((y - 86) % 9 === 1) c = add(c, 10);
+          else if (R() < 0.05) c = add(c, -8);
+          set(x, y, c);
+        }
+      }
+      // Regale
+      const potionCols = [[232, 56, 79], [75, 212, 255], [125, 255, 106], [194, 123, 255], [255, 207, 64]];
+      for (const sx of [12, 226]) {
+        for (const sy of [30, 54]) {
+          for (let x = 0; x < 82; x++) { set(sx + x, sy, [124, 82, 44]); set(sx + x, sy + 1, [90, 58, 30]); set(sx + x, sy + 2, [40, 26, 14]); }
+          for (let i = 0; i < 9; i++) {
+            const x = sx + 4 + i * 9, kind = (i + sy + sx) % 3;
+            if (kind === 0) {
+              const c = potionCols[(i * 3 + sy) % potionCols.length];
+              for (let yy = -6; yy < 0; yy++) for (let xx = -3; xx <= 3; xx++) if (xx * xx + (yy + 3) * (yy + 3) <= 10) set(x + xx, sy + yy, yy > -3 ? c : [200, 220, 235]);
+              set(x, sy - 7, [200, 220, 235]); set(x, sy - 8, [124, 82, 44]); set(x - 2, sy - 5, [255, 255, 255]);
+              for (let xx = -3; xx <= 3; xx++) set(x + xx, sy - 7 + 7, [30, 20, 12], 0);
+            } else if (kind === 1) {
+              const bc = [[150, 40, 40], [40, 70, 150], [40, 130, 70], [150, 120, 40]];
+              for (let k = 0; k < 3; k++) for (let yy = 1; yy < 9 - (k % 2) * 2; yy++) for (let xx = 0; xx < 2; xx++) set(x - 3 + k * 2 + xx, sy - yy, add(bc[(i + k) % 4], xx === 0 ? 14 : 0));
+            } else {
+              for (let yy = -6; yy < 0; yy++) for (let xx = -3; xx <= 3; xx++) if (xx * xx + (yy + 3) * (yy + 3) <= 9) set(x + xx, sy + yy, [222, 214, 190]);
+              set(x - 1, sy - 4, [20, 16, 20]); set(x + 1, sy - 4, [20, 16, 20]);
+            }
+          }
+        }
+      }
+      // Fackelhalter
+      for (const fx of [96, 222]) { for (let y = 34; y < 46; y++) { set(fx, y, [74, 48, 32]); set(fx + 1, y, [60, 38, 24]); } for (let x = -2; x < 4; x++) { set(fx + x, 33, [110, 110, 116]); set(fx + x, 34, [80, 80, 86]); } }
+      // Theke
+      for (let y = 72; y < 90; y++) for (let x = 26; x < 294; x++) {
+        let c = y < 75 ? [176, 116, 62] : [124, 80, 42];
+        if (y === 72) c = [204, 146, 84];
+        if (y >= 75 && (x - 26) % 24 === 0) c = [86, 54, 28];
+        if (y === 89) c = [50, 30, 16];
+        set(x, y, c);
+      }
+      for (let x = 26; x < 294; x++) set(x, 90, [0, 0, 0], 0.4);
+      // Münzstapel & Laterne
+      for (let i = 0; i < 4; i++) for (let xx = -3; xx <= 3; xx++) { set(56 + xx, 71 - i * 2, [255, 204, 51]); set(56 + xx, 70 - i * 2, [255, 232, 140]); }
+      for (let y = 60; y < 72; y++) for (let x = 254; x < 262; x++) set(x, y, (x === 254 || x === 261 || y === 60 || y === 71) ? [50, 50, 56] : [255, 220, 140]);
+      // Schild-Kette
+      for (let y = 0; y < 8; y++) set(160, y, [80, 80, 86]);
+    });
+    sceneCache.set('merchant', cv);
+    return cv;
+  }
+
+  function merchantSprite(blink) {
+    return build('merchant:' + blink, 34, 34, (s) => {
+      const R = col(30, 64, 62), H = col(44, 90, 86), Hd = col(10, 16, 18);
+      s.poly([[3, 34], [31, 34], [26, 14], [8, 14]], R);
+      s.disc(17, 12, 11, H);
+      s.ell(17, 14, 7, 7, Hd);
+      const eye = GLOW(col(255, 210, 90));
+      if (blink) { s.rect(13, 12, 3, 1, eye); s.rect(19, 12, 3, 1, eye); }
+      else { s.rect(13, 11, 2, 3, eye); s.rect(20, 11, 2, 3, eye); }
+      s.set(15, 17, eye); s.rect(16, 18, 3, 1, eye); s.set(19, 17, eye);
+      s.disc(17, 25, 3, GOLD); s.set(16, 24, GLOW(WHITE));
+      s.line(17, 19, 17, 22, col(180, 150, 60));
+      s.rect(9, 30, 4, 3, SKIN); s.rect(22, 30, 4, 3, SKIN);
+    });
+  }
+
+  // ------------------------------------------------------------------ Geschosse & Portal
+  function projectileSprite(p) {
+    const C = fromC(p.color);
+    switch (p.kind) {
+      case 'arrow': return build('pj:arrow:' + C.k + p.fromPlayer, 11, 3, (s) => { s.rect(0, 1, 8, 1, WOOD); s.set(0, 0, C); s.set(0, 2, C); s.set(1, 0, C); s.set(1, 2, C); s.rect(8, 0, 2, 3, STEEL); s.set(10, 1, WHITE); });
+      case 'dagger': return build('pj:dag:' + C.k, 9, 3, (s) => { s.rect(0, 1, 2, 1, BLACK); s.rect(2, 0, 1, 3, C); s.rect(3, 1, 5, 1, STEEL); s.set(8, 1, WHITE); });
+      case 'axe': return weaponSprite('BARBARIAN', C).s;
+      case 'hammer': return weaponSprite('PALADIN', col(255, 235, 150)).s;
+      case 'skull': return build('pj:skull', 7, 7, (s) => { s.disc(3, 3, 3, GLOW(col(200, 130, 255))); s.set(2, 3, BLACK); s.set(4, 3, BLACK); s.rect(2, 5, 3, 1, col(90, 30, 140)); s.set(2, 1, GLOW(WHITE)); });
+      case 'arcane': return build('pj:arc:' + C.k, 9, 9, (s) => { s.disc(4, 4, 4, GLOW(C)); s.disc(4, 4, 2, GLOW(lit(C, 0.6))); s.set(3, 3, GLOW(WHITE)); s.set(4, 3, GLOW(WHITE)); }, { outline: false });
+      default:
+        if (p.fromPlayer) return build('pj:bolt:' + C.k, 7, 5, (s) => { s.ell(3, 2, 3, 2, GLOW(C)); s.rect(3, 2, 2, 1, GLOW(WHITE)); }, { outline: false });
+        return build('pj:orb:' + C.k, 7, 7, (s) => { s.disc(3, 3, 3, GLOW(C)); s.set(3, 3, GLOW(WHITE)); s.set(2, 3, GLOW(lit(C, 0.6))); s.set(3, 2, GLOW(lit(C, 0.6))); }, { outlineColor: col(30, 0, 10) });
+    }
+  }
+  function drawProjectile(ctx, p, sx, sy, t) {
+    const spr = projectileSprite(p);
+    const big = p.kind === 'axe' || p.kind === 'hammer';
+    const scale = Math.max(1, (p.radius * 2) / ((spr.w - 2) * PS) * (big ? 1.4 : 1.1));
+    ctx.save(); ctx.translate(sx, sy);
+    ctx.rotate(big ? t * 20 : (p.kind === 'skull' || p.kind === 'arcane' || (!p.fromPlayer && !p.kind) || p.kind === 'orb' || p.kind === 'ring') ? 0 : Math.atan2(p.vy, p.vx));
+    blit(ctx, spr, 0, 0, (spr.w - 2) / 2, (spr.h - 2) / 2, false, false, scale);
+    ctx.restore();
+  }
+  function portalSprite(unlocked, f) {
+    return build(`portal:${unlocked}:${f}`, 30, 30, (s) => {
+      const ring = unlocked ? col(72, 238, 255) : col(220, 68, 86), st = col(110, 104, 120);
+      s.disc(14.5, 14.5, 14.5, st);
+      s.disc(14.5, 14.5, 12, GLOW(drk(ring, 0.55)));
+      for (let i = 0; i < 3; i++) {
+        for (let k = 0; k < 14; k++) {
+          const a = f * 0.7 + i * TAU / 3 + k * 0.14, rr = 2 + k * 0.7;
+          s.set(14.5 + Math.cos(a) * rr, 14.5 + Math.sin(a) * rr, GLOW(lit(ring, 0.2 + k * 0.03)));
+        }
+      }
+      s.disc(14.5, 14.5, 2, GLOW(unlocked ? WHITE : col(60, 10, 20)));
+      for (let i = 0; i < 8; i++) { const a = i * TAU / 8; s.rect(14 + Math.cos(a) * 13.2, 14 + Math.sin(a) * 13.2, 2, 2, GLOW(ring)); }
+      if (!unlocked) { s.line(7, 7, 22, 22, col(255, 140, 150)); s.line(22, 7, 7, 22, col(255, 140, 150)); }
+    });
+  }
+  function drawPortal(ctx, unlocked, sx, sy, t) {
+    const f = Math.floor(t * (unlocked ? 10 : 3)) % 9;
+    blit(ctx, portalSprite(unlocked, f), sx, sy, 14.5, 14.5, false, false);
+  }
+
+  CH.PX = { PS, col, lit, drk, build, blit, tiles, decorSprite, menuBackground, merchantScene, merchantSprite, drawProjectile, drawPortal, drawHero, drawEnemy, drawPickup, drawProp, drawBrazier, drawFlame, heroSprite, enemySprite };
 })();

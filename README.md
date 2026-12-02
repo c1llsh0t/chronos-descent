@@ -250,7 +250,10 @@ Das ganze Spiel ist jetzt **echte Pixel-Art** (eigene Datei `docs/js/pixelart.js
 - **Gegner:** Schleim, Großer Schleim, Käfer, Skelett, Ork, Hexe, Geist und Malakor als Pixel-Figuren mit Animationen (hüpfen, krabbeln, schweben, zielen)
 - **Welt:** Pixel-Böden, Ziegelwände, Säulen und Deko (Banner, Ketten, Kristalle, Moos, Spinnweben, Kerzen, Pfützen, Totenköpfe) für alle drei Ebenen
 - **Objekte & Beute:** Truhen, Schreine, Altar, Händler-Tür, Feuerschalen mit Pixel-Flammen, Kristalle, Münzen (drehen sich), Tränke, Schild-Kugeln
-- Licht, Effekte, Schrift und HUD bleiben weich und gestochen scharf
+- **Händler-Laden** als Pixel-Szene (Ziegelwand, Regale mit Tränken/Büchern/Totenköpfen, Fackeln, Holzboden, Theke, Pixel-Händler), Angebotskarten in Holzoptik
+- **Menüs** (Lobby, Shop, Lexikon, Pause, Run-Ende …) mit Pixel-Ziegel-Hintergrund; alle Rahmen, Knöpfe, Karten und HUD-Balken mit Pixel-Ecken
+- **Geschosse** (Pfeile, Dolche, Axt, Hammer, Feuer- und Schattenkugeln), **Portal** und **Partikel** als Pixel-Grafik
+- Licht, Ziel-Linien/Gefahrenzonen und Schrift bleiben bewusst klar und gut lesbar
 
 ## Änderungen in Version 1.8.0-web – Händler auf jeder Ebene
 
