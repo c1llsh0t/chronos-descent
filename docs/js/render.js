@@ -2157,7 +2157,58 @@
 
     /** Eigene Effekte je Skin (Farbe aus dem Shop). */
     skinFx(ctx, hc, sx, sy, r, t) {
-      const id = hc.skinId;
+      const id = hc.skinFx || hc.skinId;
+      const PX = !!CH.PX, headY = PX ? sy + r * 0.75 - 22 * CH.PX.PS : sy - r * 0.95;
+      if (id === 'toxic') {
+        // grüne Giftblasen steigen auf
+        for (let i = 0; i < 5; i++) {
+          const ph = (t * 0.9 + i / 5) % 1;
+          ctx.fillStyle = `rgba(150,255,90,${0.85 * (1 - ph)})`;
+          const sz = 2 + (i % 2) * 2;
+          ctx.fillRect(Math.round(sx + Math.sin(i * 2.1 + t) * r * 0.9 - sz / 2), Math.round(sy + r * 0.4 - ph * r * 2.2), sz, sz);
+        }
+        ctx.globalCompositeOperation = 'lighter'; glow(ctx, rgb(130, 255, 80), sx, sy, r * 2.2, 0.1);
+      } else if (id === 'holy') {
+        // Heiligenschein und Lichtstrahlen
+        ctx.strokeStyle = `rgba(255,240,160,${0.75 + 0.2 * Math.sin(t * 4)})`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(sx, headY - 4, 8, 3, 0, 0, TAU); ctx.stroke();
+        ctx.globalCompositeOperation = 'lighter';
+        glow(ctx, rgb(255, 235, 150), sx, headY - 4, 14, 0.35);
+        glow(ctx, rgb(255, 240, 180), sx, sy, r * 2.4, 0.1);
+      } else if (id === 'blood') {
+        // rote Tropfen fallen
+        for (let i = 0; i < 4; i++) {
+          const ph = (t * 1.1 + i / 4) % 1;
+          ctx.fillStyle = `rgba(220,30,50,${0.9 * (1 - ph * 0.6)})`;
+          ctx.fillRect(Math.round(sx - r * 0.8 + i * r * 0.55), Math.round(sy - r * 0.6 + ph * r * 1.6), 2, 3);
+        }
+        ctx.globalCompositeOperation = 'lighter'; glow(ctx, rgb(255, 40, 60), sx, sy, r * 2.2, 0.12);
+      } else if (id === 'nature') {
+        // Blätter wirbeln herum
+        for (let i = 0; i < 4; i++) {
+          const a = t * 1.3 + i * TAU / 4, x = sx + Math.cos(a) * r * 1.4, y = sy - r * 0.3 + Math.sin(a) * r * 0.8;
+          ctx.fillStyle = i % 2 ? '#7ec850' : '#c8a040';
+          ctx.fillRect(Math.round(x), Math.round(y), 3, 2); ctx.fillRect(Math.round(x) + 1, Math.round(y) - 1, 1, 1);
+        }
+      } else if (id === 'storm') {
+        // kleine Blitze knistern
+        ctx.strokeStyle = 'rgba(190,240,255,0.9)'; ctx.lineWidth = 1.5;
+        const k = Math.floor(t * 8);
+        for (let i = 0; i < 2; i++) {
+          if ((k + i) % 3 === 0) continue;
+          const a = (k * 1.7 + i * 3.1), x = sx + Math.cos(a) * r * 1.1, y = sy - r * 0.4 + Math.sin(a) * r * 0.9;
+          ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x + 3, y - 1); ctx.lineTo(x - 2, y + 1); ctx.lineTo(x + 1, y + 6); ctx.stroke();
+        }
+        ctx.globalCompositeOperation = 'lighter'; glow(ctx, rgb(140, 210, 255), sx, sy, r * 2.3, 0.12);
+      } else if (id === 'void') {
+        // dunkle Pixel kreisen, lila Kern
+        for (let i = 0; i < 6; i++) {
+          const a = -t * 1.8 + i * TAU / 6, x = sx + Math.cos(a) * r * 1.5, y = sy - r * 0.2 + Math.sin(a) * r * 0.7;
+          ctx.fillStyle = i % 2 ? 'rgba(200,120,255,0.9)' : 'rgba(30,10,50,0.9)';
+          ctx.fillRect(Math.round(x - 1.5), Math.round(y - 1.5), 3, 3);
+        }
+        ctx.globalCompositeOperation = 'lighter'; glow(ctx, rgb(170, 80, 255), sx, sy, r * 2.4, 0.14);
+      }
       if (id === 'gold') {
         ctx.globalCompositeOperation = 'lighter';
         glow(ctx, rgb(255, 210, 90), sx, sy, r * 2.4, 0.14);
@@ -2201,7 +2252,8 @@
           ctx.strokeStyle = 'rgba(90,170,230,0.9)'; ctx.lineWidth = 0.8; ctx.stroke();
           ctx.restore();
         }
-      } else if (id === 'royal') {
+      }
+      if (id === 'royal') {
         const cx = sx + (CH.PX ? 0 : 0), cy = CH.PX ? sy + r * 0.75 - 22 * CH.PX.PS : sy - r * 0.95;
         ctx.fillStyle = '#ffd25a'; ctx.strokeStyle = '#7a5310'; ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(cx - 7, cy + 4); ctx.lineTo(cx - 7, cy - 2); ctx.lineTo(cx - 3.5, cy + 1); ctx.lineTo(cx, cy - 5);

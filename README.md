@@ -242,6 +242,10 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 2.1.0-web – Eigene Skins für jeden Kämpfer
+
+Jeder der 10 Kämpfer hat jetzt **fünf eigene Skins** (50 insgesamt) statt der gleichen Farben für alle – z. B. Drachenritter, Pestdoktor, Lichkönig, Schneekönigin, Blutberserker. Skins haben Seltenheiten (Selten 150, Episch 250, Legendär 400 Gold) und eigene Effekte: Gold, Schatten, Feuer, Eis, Krone, Gift, Heiligenschein, Blut, Blätter, Blitze, Leere – manche mit Hörnern. Früher gekaufte Skins werden beim ersten Start automatisch erstattet.
+
 ## Änderungen in Version 2.0.2-web
 
 - Die **Holztür zum Händler** steht jetzt auf jeder Ebene an einer zufälligen Wand in einem zufälligen Raum (nie im Boss-Raum) – man muss sie suchen.

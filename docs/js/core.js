@@ -12,7 +12,7 @@ const CH = window.CH = window.CH || {};
 // ---------------------------------------------------------------------------
 CH.Config = Object.freeze({
   GAME_TITLE: "CHRONOS: Aethelgard's Descent",
-  VERSION: '2.0.2-web',
+  VERSION: '2.1.0-web',
   LOGICAL_WIDTH: 1280,
   LOGICAL_HEIGHT: 720,
   TARGET_FPS: 60,
@@ -324,7 +324,7 @@ reg('shop.buy', 'Kaufen', 'Buy');
 reg('shop.upgrade', 'Verbessern auf Stufe %d', 'Upgrade to level %d');
 reg('shop.max', 'Höchste Stufe erreicht', 'Max level reached');
 reg('shop.gear', 'Ausrüstung', 'Gear');
-reg('shop.colors', 'Farben', 'Colors');
+reg('shop.colors', 'Skins (nur für diesen Kämpfer)', 'Skins (this fighter only)');
 reg('shop.owned', 'Besitzt du', 'Owned');
 reg('shop.equipped', 'Aktiv', 'Active');
 reg('shop.no_gold', 'Nicht genug Gold!', 'Not enough gold!');

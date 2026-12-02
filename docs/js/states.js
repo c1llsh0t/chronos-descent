@@ -193,7 +193,7 @@
     if (skin.primary) { o.primaryColor = skin.primary; o.accentColor = skin.accent; } else {
       o.primaryColor = hc.baseClass.primaryColor; o.accentColor = hc.baseClass.accentColor;
     }
-    o.skinId = skin.id;
+    o.skinId = skin.id; o.skinFx = skin.fx || null; o.skinExtra = skin.extra || null;
     return o;
   }
   function gearIcon(ctx, kind, x, y, c) {
@@ -462,7 +462,7 @@
       this.mainBtn = rect(720, 266, 300, 44);
       this.playBtn = rect(1032, 266, 196, 44);
       this.gearBoxes = M().GEAR.map((_, i) => rect(412 + i * 118, 352, 110, 136));
-      this.skinBoxes = M().SKINS.map((_, i) => rect(412 + i * 138, 520, 128, 112));
+      this.skinBoxes = [0, 1, 2, 3, 4, 5].map(i => rect(412 + i * 138, 520, 128, 112));
       this.backBtn = rect(36, 652, 200, 46);
       this.resetBtn = rect(1000, 652, 240, 46);
       this.confirmYes = rect(420, 400, 210, 48);
@@ -521,7 +521,7 @@
         if (M().upgradeGear(this.save, id, gear.id)) this.note(I().t('shop.upgraded'), true);
         else this.note(I().t('shop.no_gold'), false);
       });
-      M().SKINS.forEach((skin, i) => {
+      M().skinsFor(id).forEach((skin, i) => {
         if (!U.isClicked(this.skinBoxes[i], input)) return;
         this.click();
         const r = M().buyOrSelectSkin(this.save, id, skin.id);
@@ -631,12 +631,18 @@
       // Farben
       txt(g, I().t('shop.colors'), 414, 510, 15, true, rgb(205, 215, 238));
       const activeSkin = M().selectedSkin(meta, id);
-      M().SKINS.forEach((skin, i) => {
+      M().skinsFor(id).forEach((skin, i) => {
         const r = this.skinBoxes[i], hov = U.isHovered(r, input);
         const owned = M().skinOwned(meta, id, skin.id), active = activeSkin === skin.id;
-        box(ctx, r.x, r.y, r.w, r.h, 10, hov && unlocked ? 'rgb(30,36,60)' : 'rgb(20,24,40)', active ? 'rgb(120,235,140)' : 'rgb(60,72,100)', active ? 2.2 : 1.2);
-        CH.drawHeroPreview(ctx, withSkin(built, skin), r.x + r.w / 2, r.y + 38, 1.6, this.t, 0.5);
-        txt(g, I().t('skin.' + skin.id), r.x + r.w / 2, r.y + 78, 12, true, Color.WHITE, 'center');
+        const rc = M().RARITY_COLOR[skin.rarity] || M().RARITY_COLOR.COMMON;
+        box(ctx, r.x, r.y, r.w, r.h, 10, hov && unlocked ? 'rgb(30,36,60)' : 'rgb(20,24,40)', active ? 'rgb(120,235,140)' : rc.withAlpha(skin.rarity === 'COMMON' ? 0.4 : 0.8).css, active ? 2.2 : 1.4);
+        if (skin.rarity !== 'COMMON') { ctx.fillStyle = rc.withAlpha(0.12).css; ctx.fillRect(r.x + 2, r.y + 2, r.w - 4, 18); txt(g, I().t('rarity.' + skin.rarity), r.x + 6, r.y + 14, 9, true, rc); }
+        ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y + 2, r.w, r.h - 4); ctx.clip();
+        CH.drawHeroPreview(ctx, withSkin(built, skin), r.x + r.w / 2, r.y + 42, 1.5, this.t, 0.5);
+        ctx.restore();
+        g.setFont(12, true);
+        const nm = M().skinName(skin);
+        txt(g, nm, r.x + r.w / 2, r.y + 80, g.stringWidth(nm) > r.w - 8 ? 10 : 12, true, Color.WHITE, 'center');
         if (active) txt(g, I().t('shop.equipped'), r.x + r.w / 2, r.y + 98, 11, true, rgb(120, 235, 140), 'center');
         else if (owned) txt(g, I().t('shop.owned'), r.x + r.w / 2, r.y + 98, 11, true, rgb(170, 185, 210), 'center');
         else {

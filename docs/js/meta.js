@@ -34,14 +34,91 @@
     { id: 'REACH', icon: 'reach', color: rgb(120, 220, 255) },
   ];
 
-  const SKINS = [
-    { id: 'default', price: 0 },
-    { id: 'gold', price: 150, primary: rgb(222, 172, 52), accent: rgb(255, 240, 160) },
-    { id: 'shadow', price: 150, primary: rgb(62, 58, 84), accent: rgb(205, 110, 255) },
-    { id: 'flame', price: 200, primary: rgb(232, 82, 42), accent: rgb(255, 205, 90) },
-    { id: 'frost', price: 200, primary: rgb(92, 176, 255), accent: rgb(225, 250, 255) },
-    { id: 'royal', price: 300, primary: rgb(150, 38, 72), accent: rgb(255, 215, 100) },
-  ];
+  // Standard-Skin (für alle gleich): Originalfarben des Kämpfers
+  const SKIN_DEFAULT = { id: 'default', price: 0, rarity: 'COMMON', de: 'Standard', en: 'Default' };
+  // Seltenheit eines Skins bestimmt den Preis
+  const SKIN_PRICE = { RARE: 150, EPIC: 250, LEGENDARY: 400 };
+  /** sk(id, Seltenheit, de, en, Hauptfarbe, Akzent, Effekt, Extra) – Effekt: Partikel/Leuchten, Extra: Hörner o. Ä. am Sprite */
+  function sk(id, rarity, de, en, p, a, fx, extra) {
+    return { id, rarity, price: SKIN_PRICE[rarity], de, en, primary: rgb(p[0], p[1], p[2]), accent: rgb(a[0], a[1], a[2]), fx, extra: extra || null };
+  }
+  /** Jeder Kämpfer hat seine eigenen fünf Skins. */
+  const HERO_SKINS = {
+    VANGUARD: [
+      sk('v_gold', 'RARE', 'Goldritter', 'Gold Knight', [222, 172, 52], [255, 240, 160], 'gold'),
+      sk('v_frost', 'RARE', 'Frostwächter', 'Frost Warden', [92, 176, 255], [225, 250, 255], 'frost'),
+      sk('v_templar', 'EPIC', 'Templer', 'Templar', [236, 232, 220], [230, 50, 60], 'holy'),
+      sk('v_dark', 'EPIC', 'Dunkelritter', 'Dark Knight', [48, 44, 60], [230, 60, 70], 'shadow', 'horns'),
+      sk('v_dragon', 'LEGENDARY', 'Drachenritter', 'Dragon Knight', [52, 140, 80], [255, 200, 80], 'flame', 'horns'),
+    ],
+    ARCANIST: [
+      sk('a_fire', 'RARE', 'Feuermagier', 'Fire Mage', [200, 60, 40], [255, 205, 90], 'flame'),
+      sk('a_venom', 'RARE', 'Giftmagier', 'Venom Mage', [60, 140, 60], [190, 255, 110], 'toxic'),
+      sk('a_star', 'EPIC', 'Sternenmagier', 'Star Mage', [36, 40, 110], [255, 220, 120], 'void'),
+      sk('a_light', 'EPIC', 'Lichtmagier', 'Light Mage', [240, 236, 220], [255, 215, 100], 'holy'),
+      sk('a_blood', 'LEGENDARY', 'Blutmagier', 'Blood Mage', [120, 20, 36], [255, 90, 100], 'blood', 'horns'),
+    ],
+    SHADOWBLADE: [
+      sk('s_night', 'RARE', 'Nachtklinge', 'Night Blade', [40, 36, 70], [170, 130, 255], 'shadow'),
+      sk('s_sand', 'RARE', 'Wüstenwind', 'Desert Wind', [200, 160, 90], [255, 235, 170], 'gold'),
+      sk('s_snake', 'EPIC', 'Giftschlange', 'Viper', [40, 110, 50], [200, 255, 80], 'toxic'),
+      sk('s_ghost', 'EPIC', 'Geisterklinge', 'Ghost Blade', [150, 200, 220], [235, 255, 255], 'frost'),
+      sk('s_blood', 'LEGENDARY', 'Blutjäger', 'Blood Hunter', [110, 16, 30], [255, 70, 80], 'blood'),
+    ],
+    BARBARIAN: [
+      sk('b_wood', 'RARE', 'Waldmensch', 'Wildling', [80, 120, 50], [200, 240, 120], 'nature'),
+      sk('b_bear', 'RARE', 'Eisbär', 'Ice Bear', [180, 210, 235], [240, 250, 255], 'frost'),
+      sk('b_fury', 'EPIC', 'Feuerwut', 'Fire Fury', [210, 70, 30], [255, 200, 80], 'flame', 'horns'),
+      sk('b_king', 'EPIC', 'Bergkönig', 'Mountain King', [110, 100, 120], [255, 215, 100], 'royal'),
+      sk('b_blood', 'LEGENDARY', 'Blutberserker', 'Blood Berserker', [130, 24, 30], [255, 80, 70], 'blood', 'horns'),
+    ],
+    RANGER: [
+      sk('r_autumn', 'RARE', 'Herbstjägerin', 'Autumn Huntress', [190, 100, 40], [255, 200, 90], 'nature'),
+      sk('r_snow', 'RARE', 'Schneejägerin', 'Snow Huntress', [200, 225, 245], [120, 200, 255], 'frost'),
+      sk('r_shadow', 'EPIC', 'Schattenpfeil', 'Shadow Arrow', [44, 40, 70], [190, 120, 255], 'shadow'),
+      sk('r_venom', 'EPIC', 'Giftpfeil', 'Venom Arrow', [60, 100, 50], [190, 255, 90], 'toxic'),
+      sk('r_elf', 'LEGENDARY', 'Sonnenelfe', 'Sun Elf', [230, 210, 140], [255, 250, 200], 'holy'),
+    ],
+    PALADIN: [
+      sk('p_ember', 'RARE', 'Glutpaladin', 'Ember Paladin', [200, 80, 40], [255, 210, 120], 'flame'),
+      sk('p_ice', 'RARE', 'Eispaladin', 'Ice Paladin', [120, 180, 240], [230, 250, 255], 'frost'),
+      sk('p_sun', 'EPIC', 'Sonnenritter', 'Sun Knight', [250, 220, 120], [255, 255, 220], 'holy'),
+      sk('p_black', 'EPIC', 'Schwarzer Paladin', 'Black Paladin', [40, 36, 46], [200, 60, 70], 'shadow', 'horns'),
+      sk('p_king', 'LEGENDARY', 'Königspaladin', 'King Paladin', [150, 38, 72], [255, 215, 100], 'royal'),
+    ],
+    MONK: [
+      sk('m_earth', 'RARE', 'Erdmönch', 'Earth Monk', [130, 100, 60], [200, 240, 120], 'nature'),
+      sk('m_fire', 'RARE', 'Feuerfaust', 'Fire Fist', [220, 70, 30], [255, 210, 80], 'flame'),
+      sk('m_storm', 'EPIC', 'Sturmmönch', 'Storm Monk', [60, 90, 160], [180, 240, 255], 'storm'),
+      sk('m_shadow', 'EPIC', 'Schattenmönch', 'Shadow Monk', [40, 36, 60], [170, 120, 255], 'shadow'),
+      sk('m_gold', 'LEGENDARY', 'Goldener Mönch', 'Golden Monk', [240, 190, 60], [255, 250, 200], 'holy'),
+    ],
+    ALCHEMIST: [
+      sk('al_fire', 'RARE', 'Feuerkoch', 'Fire Cook', [180, 70, 40], [255, 200, 80], 'flame'),
+      sk('al_ice', 'RARE', 'Eislabor', 'Ice Lab', [110, 170, 220], [210, 245, 255], 'frost'),
+      sk('al_plague', 'EPIC', 'Pestdoktor', 'Plague Doctor', [40, 40, 44], [160, 255, 90], 'toxic'),
+      sk('al_gold', 'EPIC', 'Goldmacher', 'Goldmaker', [200, 160, 50], [255, 240, 150], 'gold'),
+      sk('al_blood', 'LEGENDARY', 'Blutalchemist', 'Blood Alchemist', [110, 20, 40], [255, 80, 120], 'blood', 'horns'),
+    ],
+    CRYOMANCER: [
+      sk('c_crystal', 'RARE', 'Kristall', 'Crystal', [150, 220, 240], [240, 255, 255], 'frost'),
+      sk('c_night', 'RARE', 'Mitternacht', 'Midnight', [30, 34, 80], [140, 180, 255], 'shadow'),
+      sk('c_aurora', 'EPIC', 'Nordlicht', 'Aurora', [40, 110, 100], [170, 255, 200], 'storm'),
+      sk('c_sun', 'EPIC', 'Sonnenwende', 'Solstice', [240, 200, 120], [255, 250, 220], 'holy'),
+      sk('c_queen', 'LEGENDARY', 'Schneekönigin', 'Snow Queen', [210, 230, 255], [130, 200, 255], 'royal'),
+    ],
+    SUMMONER: [
+      sk('su_ghost', 'RARE', 'Geisterfürst', 'Ghost Lord', [90, 120, 150], [190, 240, 255], 'frost'),
+      sk('su_plague', 'RARE', 'Seuchenherr', 'Plague Lord', [60, 80, 40], [190, 255, 80], 'toxic'),
+      sk('su_blood', 'EPIC', 'Blutbeschwörer', 'Blood Caller', [100, 20, 34], [255, 80, 90], 'blood'),
+      sk('su_void', 'EPIC', 'Leerenrufer', 'Void Caller', [30, 20, 50], [200, 110, 255], 'void', 'horns'),
+      sk('su_lich', 'LEGENDARY', 'Lichkönig', 'Lich King', [60, 70, 110], [120, 230, 255], 'royal'),
+    ],
+  };
+  // Alte, für alle gleiche Skins (bis 2.0.2) – gekaufte werden beim ersten Laden erstattet
+  const OLD_SKIN_PRICE = { gold: 150, shadow: 150, flame: 200, frost: 200, royal: 300 };
+  function skinsFor(id) { return [SKIN_DEFAULT].concat(HERO_SKINS[id] || []); }
+  const SKINS = [SKIN_DEFAULT]; // nur noch für alten Code
 
   function emptyMeta() {
     return {
@@ -55,7 +132,7 @@
   }
 
   const Meta = {
-    MAX_HERO_LEVEL, MAX_GEAR_LEVEL, GEAR, SKINS, HERO_RARITY, RARITY_COLOR, LEVEL_COST, GEAR_COST,
+    MAX_HERO_LEVEL, MAX_GEAR_LEVEL, GEAR, SKINS, HERO_SKINS, skinsFor, HERO_RARITY, RARITY_COLOR, LEVEL_COST, GEAR_COST,
     emptyMeta,
 
     sanitize(m) {
@@ -65,6 +142,15 @@
       d.unlocked = d.unlocked.filter((id, i, a) => CH.HeroClass[id] && a.indexOf(id) === i);
       if (d.unlocked.length === 0) d.starterPicked = false; // ohne Kämpfer: Startauswahl zeigen
       d.coins = Math.max(0, Math.floor(Number(d.coins) || 0));
+      // Umstellung auf eigene Skins pro Kämpfer: alte Skins erstatten, unbekannte entfernen
+      for (const hid of Object.keys(d.skinsOwned)) {
+        const list = Array.isArray(d.skinsOwned[hid]) ? d.skinsOwned[hid] : [];
+        const valid = skinsFor(hid).map(x => x.id);
+        if (!d.skinsMigrated) for (const sid of list) if (OLD_SKIN_PRICE[sid] && !valid.includes(sid)) d.coins += OLD_SKIN_PRICE[sid];
+        d.skinsOwned[hid] = list.filter((sid, i, a2) => valid.includes(sid) && a2.indexOf(sid) === i);
+      }
+      for (const hid of Object.keys(d.skin)) if (!skinsFor(hid).some(x => x.id === d.skin[hid])) d.skin[hid] = 'default';
+      d.skinsMigrated = true;
       if (!CH.HeroClass[d.lastHero] || !d.unlocked.includes(d.lastHero)) d.lastHero = d.unlocked[0] || 'VANGUARD';
       return d;
     },
@@ -78,6 +164,7 @@
     levelCost(meta, id) { const l = this.heroLevel(meta, id); return l >= MAX_HERO_LEVEL ? null : LEVEL_COST[l]; },
     gearCost(meta, id, gearId) { const l = this.gearLevel(meta, id, gearId); return l >= MAX_GEAR_LEVEL ? null : GEAR_COST[l]; },
     skinOwned(meta, id, skinId) { return skinId === 'default' || (meta.skinsOwned[id] || []).includes(skinId); },
+    skinName(skin) { return CH.I18n.isDe() ? skin.de : skin.en; },
     selectedSkin(meta, id) { const s = meta.skin[id] || 'default'; return this.skinOwned(meta, id, s) ? s : 'default'; },
 
     /** Werte eines Kämpfers mit Stufe und Ausrüstung (ohne Run-Relikte). */
@@ -110,9 +197,10 @@
       hc.attackCooldown = st.atkCd;
       hc.reachMult = st.reach;
       hc.heroLevel = this.heroLevel(meta, base.id);
-      const skin = SKINS.find(s => s.id === this.selectedSkin(meta, base.id));
+      const skin = skinsFor(base.id).find(s => s.id === this.selectedSkin(meta, base.id));
       if (skin && skin.primary) { hc.primaryColor = skin.primary; hc.accentColor = skin.accent; }
       hc.skinId = skin ? skin.id : 'default';
+      hc.skinFx = skin && skin.fx || null; hc.skinExtra = skin && skin.extra || null;
       hc.baseClass = base;
       return hc;
     },
@@ -163,7 +251,7 @@
     },
     buyOrSelectSkin(save, id, skinId) {
       const m = save.meta;
-      const skin = SKINS.find(s => s.id === skinId);
+      const skin = skinsFor(id).find(s => s.id === skinId);
       if (!skin || !this.isUnlocked(m, id)) return 'locked';
       if (!this.skinOwned(m, id, skinId)) {
         if (!this.tryBuy(save, skin.price)) return 'nogold';

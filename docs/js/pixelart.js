@@ -244,6 +244,12 @@
         s.rect(5, 3, 9, 1, metal === STEEL ? lit(GOLD, 0.2) : metal);
         s.rect(10, 7, 4, 1, BLACK); s.rect(12, 5, 1, 5, BLACK);
       }
+      // Skin-Extra: Hörner
+      if (hc.skinExtra === 'horns') {
+        const Hn = col(236, 226, 204), Ht = col(70, 50, 40);
+        for (const [x, y] of [[5, 4], [4, 3], [4, 2]]) s.set(x, y, Hn); s.set(5, 1, Ht);
+        for (const [x, y] of [[13, 4], [14, 3], [14, 2]]) s.set(x, y, Hn); s.set(13, 1, Ht);
+      }
     });
   }
 
