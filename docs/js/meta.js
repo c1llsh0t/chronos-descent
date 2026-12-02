@@ -13,11 +13,12 @@
   /** Seltenheit der Kämpfer. Am Anfang wählt man einen gewöhnlichen gratis, alle anderen kauft man im Shop. */
   const HERO_RARITY = {
     VANGUARD: 'COMMON', ARCANIST: 'COMMON', SHADOWBLADE: 'COMMON',
-    BARBARIAN: 'RARE', RANGER: 'RARE', PALADIN: 'RARE', MONK: 'RARE', ALCHEMIST: 'RARE',
-    CRYOMANCER: 'EPIC', SUMMONER: 'EPIC',
+    BARBARIAN: 'RARE', RANGER: 'RARE', MONK: 'RARE',
+    PALADIN: 'EPIC', ALCHEMIST: 'EPIC',
+    CRYOMANCER: 'LEGENDARY', SUMMONER: 'LEGENDARY',
   };
-  const RARITY_COLOR = { COMMON: rgb(190, 200, 215), RARE: rgb(90, 170, 255), EPIC: rgb(196, 112, 255) };
-  const HERO_PRICE = { COMMON: 300, RARE: 600, EPIC: 1000 };
+  const RARITY_COLOR = { COMMON: rgb(190, 200, 215), RARE: rgb(90, 170, 255), EPIC: rgb(196, 112, 255), LEGENDARY: rgb(255, 196, 62) };
+  const HERO_PRICE = { COMMON: 300, RARE: 600, EPIC: 1000, LEGENDARY: 1600 };
   /** Kosten für Stufe n -> n+1 */
   const LEVEL_COST = [0, 200, 400, 700, 1100];
   /** Kosten für Ausrüstungsstufe n -> n+1 (Stufe 0 = nicht gekauft) */

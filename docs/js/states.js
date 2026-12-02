@@ -145,6 +145,38 @@
   const ENEMY_IDS = ['SLIME', 'ELDER_SLIME', 'BOMBER', 'BAT', 'SPIDER', 'MUSHROOM', 'SKELETON_ARCHER', 'BERSERKER', 'SHIELD_KNIGHT',
     'GOLEM', 'NECROMANCER', 'FROST_MAGE', 'WRAITH', 'BOSS_MALAKOR'];
   CH.ENEMY_IDS = ENEMY_IDS;
+  /** Rahmen je nach Seltenheit: Farbe, bei Episch ein Leuchten, bei Legendär zusätzlich ein wandernder Glanz. */
+  function rarityFrame(ctx, r, id, t, selected) {
+    const rr = M().rarity(id), c = M().RARITY_COLOR[rr];
+    const lvl = { COMMON: 0, RARE: 1, EPIC: 2, LEGENDARY: 3 }[rr] || 0;
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 10); ctx.clip();
+    if (lvl >= 1) {
+      const gr = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+      gr.addColorStop(0, c.withAlpha(0.05 + 0.06 * lvl).css); gr.addColorStop(1, c.withAlpha(0).css);
+      ctx.fillStyle = gr; ctx.fillRect(r.x, r.y, r.w, r.h);
+    }
+    if (lvl >= 3) {
+      // wandernder Glanzstreifen in Pixel-Stufen
+      const ph = ((t * 0.45) % 1.6) - 0.3, x = r.x + ph * (r.w + r.h);
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = c.withAlpha(0.10 - i * 0.03).css;
+        ctx.beginPath(); ctx.moveTo(x + i * 8, r.y); ctx.lineTo(x + i * 8 + 10, r.y); ctx.lineTo(x + i * 8 + 10 - r.h, r.y + r.h); ctx.lineTo(x + i * 8 - r.h, r.y + r.h); ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.restore();
+    if (!selected && lvl >= 1) {
+      ctx.strokeStyle = c.withAlpha(0.35 + 0.15 * lvl + (lvl >= 3 ? 0.15 * Math.sin(t * 3) : 0)).css; ctx.lineWidth = lvl >= 2 ? 2 : 1.4;
+      ctx.beginPath(); ctx.roundRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1, 10); ctx.stroke();
+    }
+    if (lvl >= 2) {
+      // kleine Edelsteine in den Ecken
+      ctx.fillStyle = c.css;
+      for (const [x, y] of [[r.x + 3, r.y + r.h - 7], [r.x + r.w - 7, r.y + r.h - 7]]) ctx.fillRect(x, y, 4, 4);
+      if (lvl >= 3) { ctx.fillStyle = '#fff6d0'; for (const [x, y] of [[r.x + 4, r.y + r.h - 6], [r.x + r.w - 6, r.y + r.h - 6]]) ctx.fillRect(x, y, 1, 1); }
+    }
+  }
   function rarityTag(g, x, y, id, align) {
     const r = M().rarity(id);
     const c = M().RARITY_COLOR[r];
@@ -339,6 +371,7 @@
       const built = M().buildHero(this.ctx.saveManager, hc.id);
       box(ctx, r.x, r.y, r.w, r.h, 10, selected ? 'rgb(28,36,62)' : (hovered ? 'rgb(24,28,48)' : 'rgb(16,20,34)'),
         selected ? built.accentColor.css : 'rgb(68,84,120)', selected ? 2.6 : 1.4);
+      rarityFrame(ctx, r, hc.id, this.animTime, selected);
       const cx = r.x + r.w / 2;
       ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 10); ctx.clip();
       CH.drawHeroPreview(ctx, built, cx, r.y + 72, 1.25, this.animTime, selected ? this.animTime * 1.5 : 0.3);
@@ -513,6 +546,7 @@
         const owned = M().isUnlocked(meta, hc.id);
         const b = M().buildHero(this.save, hc.id);
         box(ctx, r.x, r.y, r.w, r.h, 9, s ? 'rgb(30,38,66)' : hov ? 'rgb(24,28,48)' : 'rgb(16,20,34)', s ? b.accentColor.css : 'rgb(60,74,108)', s ? 2.4 : 1.2);
+        rarityFrame(ctx, r, hc.id, this.t + i * 0.3, s);
         ctx.save(); ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 9); ctx.clip();
         CH.drawHeroPreview(ctx, b, r.x + 30, r.y + 40, 0.82, this.t, s ? this.t * 1.5 : 0.3);
         ctx.restore();

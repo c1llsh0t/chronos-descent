@@ -242,6 +242,10 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 2.0.1-web – Vier Seltenheiten
+
+Kämpfer gibt es jetzt in **vier Seltenheiten** mit eigenem Rahmen: Gewöhnlich (300 Gold: Klingenwächter, Arkanmagier, Schattenjäger), Selten (600: Barbar, Jägerin, Mönch), Episch (1000: Paladin, Alchemist, mit Leuchten und Ecksteinen) und Legendär (1600: Eismagierin, Totenbeschwörer, mit goldenem Glanz).
+
 ## Änderungen in Version 2.0.0-web – Neue Kämpfer & neue Monster
 
 **4 neue Kämpfer** (jetzt 10), jeder mit eigener Spielweise:
