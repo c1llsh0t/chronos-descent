@@ -12,7 +12,7 @@ const CH = window.CH = window.CH || {};
 // ---------------------------------------------------------------------------
 CH.Config = Object.freeze({
   GAME_TITLE: "CHRONOS: Aethelgard's Descent",
-  VERSION: '1.6.0-web',
+  VERSION: '1.7.0-web',
   LOGICAL_WIDTH: 1280,
   LOGICAL_HEIGHT: 720,
   TARGET_FPS: 60,
@@ -349,6 +349,10 @@ reg('gear.ARMOR.desc', '+6% Leben pro Stufe', '+6% HP per level');
 reg('gear.BOOTS.desc', '+4% Tempo pro Stufe', '+4% speed per level');
 reg('gear.AMULET.desc', '+3% Krit-Chance pro Stufe', '+3% crit chance per level');
 reg('gear.RING.desc', '-5% Abklingzeit pro Stufe', '-5% cooldowns per level');
+reg('gear.HASTE', 'Tempo', 'Haste');
+reg('gear.HASTE.desc', 'Schneller schießen/schlagen: -7% Angriffszeit pro Stufe', 'Attack faster: -7% attack time per level');
+reg('gear.REACH', 'Schwung', 'Reach');
+reg('gear.REACH.desc', '+12% größerer Schwung bzw. größere Geschosse pro Stufe', '+12% bigger swing or bigger projectiles per level');
 reg('skin.default', 'Standard', 'Default');
 reg('skin.gold', 'Gold', 'Gold');
 reg('skin.shadow', 'Schatten', 'Shadow');

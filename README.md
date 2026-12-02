@@ -242,6 +242,13 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 1.7.0-web – neue Upgrades, Fehlerbehebungen, schönere Gegner & Skins
+
+- **Neue Ausrüstung im Shop:** *Tempo* (schneller schießen/schlagen, −7 % Angriffszeit pro Stufe) und *Schwung* (+12 % größerer Schwung bzw. größere Geschosse pro Stufe), je 3 Stufen
+- **Fehler behoben:** Gegner bleiben nicht mehr an Wandecken hängen (Sichtprüfung für den ganzen Körper, Ausweichen an Wänden, Wege mit Abstand zu Wänden)
+- **Skins** färben jetzt die ganze Rüstung und haben eigene Effekte: Gold funkelt, Schatten raucht, Feuer brennt, Eis-Kristalle kreisen, König trägt eine Krone
+- **Neue Optik:** Schleim und Großer Schleim komplett neu gezeichnet (Gelee mit Glanz, großen Augen, Mund), Ork mit grünem Gesicht, Hauern und Hörnerhelm
+
 ## Änderungen in Version 1.6.0-web – jeder Kämpfer spielt sich anders
 
 Jeder Kämpfer hat jetzt einen eigenen Spielstil und eine **Spezialfähigkeit** (im Menü, im Shop und im Lexikon angezeigt). Der Schaden pro Sekunde bleibt ungefähr gleich; Schutz- und Heilfähigkeiten sind mit weniger Leben ausgeglichen, damit nichts leichter wird.

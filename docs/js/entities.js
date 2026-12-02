@@ -399,9 +399,10 @@
     }
 
     vanguardSlash(dmg, crit, extra, world) {
-      const reach = 82 * (1 + 0.22 * extra);
-      const halfArc = 68 * Math.PI / 180;
-      world.getParticles().spawnSlash(this.x, this.y, this.facingAngle, 136, reach * 0.88, crit ? rgb(255, 224, 96) : this.heroClass.accentColor);
+      const rm = this.heroClass.reachMult || 1;
+      const reach = 82 * (1 + 0.22 * extra) * rm;
+      const halfArc = 68 * Math.PI / 180 * Math.min(1.35, rm);
+      world.getParticles().spawnSlash(this.x, this.y, this.facingAngle, 136 * Math.min(1.35, rm), reach * 0.88, crit ? rgb(255, 224, 96) : this.heroClass.accentColor);
       const facing = Vec.fromAngle(this.facingAngle, 1);
       for (const e of world.getEnemies().slice()) {
         if (!e.active) continue;
@@ -423,7 +424,7 @@
 
     /** Barbar: Rundum-Axthieb um den Helden. */
     barbarianWhirl(dmg, crit, extra, world) {
-      const reach = 80 * (1 + 0.2 * extra);
+      const reach = 80 * (1 + 0.2 * extra) * (this.heroClass.reachMult || 1);
       world.getParticles().spawnSlash(this.x, this.y, this.facingAngle, 355, reach * 0.85, crit ? rgb(255, 224, 96) : this.heroClass.accentColor);
       for (const e of world.getEnemies().slice()) {
         if (!e.active) continue;
@@ -446,7 +447,8 @@
       for (let i = 0; i < count; i++) {
         const a = start + i * spread;
         const v = Vec.fromAngle(a, 860);
-        const p = new Projectile(this.x + Math.cos(a) * 16, this.y + Math.sin(a) * 16, v.x, v.y, 5, dmg, true, 1.2, this.heroClass.accentColor);
+        const rm = this.heroClass.reachMult || 1;
+        const p = new Projectile(this.x + Math.cos(a) * 16, this.y + Math.sin(a) * 16, v.x, v.y, 5 * rm, dmg, true, 1.2 * rm, this.heroClass.accentColor);
         p.crit = crit;
         p.kind = 'arrow';
         p.applyStatus = 'SLOW'; p.statusDuration = 1.2; p.statusMagnitude = 0.3;
@@ -460,9 +462,10 @@
 
     /** Paladin: wuchtiger Hammerschlag nach vorne, kritische Treffer betäuben kurz. */
     paladinSmash(dmg, crit, extra, world) {
-      const reach = 76 * (1 + 0.2 * extra);
-      const halfArc = 55 * Math.PI / 180;
-      world.getParticles().spawnSlash(this.x, this.y, this.facingAngle, 110, reach * 0.85, crit ? rgb(255, 240, 150) : this.heroClass.accentColor);
+      const rm = this.heroClass.reachMult || 1;
+      const reach = 76 * (1 + 0.2 * extra) * rm;
+      const halfArc = 55 * Math.PI / 180 * Math.min(1.35, rm);
+      world.getParticles().spawnSlash(this.x, this.y, this.facingAngle, 110 * Math.min(1.35, rm), reach * 0.85, crit ? rgb(255, 240, 150) : this.heroClass.accentColor);
       const facing = Vec.fromAngle(this.facingAngle, 1);
       // Paladin-Spezial: jeder 3. Schlag betäubt
       this.smashCount = (this.smashCount || 0) + 1;
@@ -493,7 +496,8 @@
         const a = start + i * spread;
         // Arkanmagier-Spezial: langsame, große Einzelkugel, explodiert beim Treffer und verbrennt
         const v = Vec.fromAngle(a, 380);
-        const p = new Projectile(this.x + Math.cos(a) * 18, this.y + Math.sin(a) * 18, v.x, v.y, 10, dmg, true, 1.9, this.heroClass.accentColor);
+        const rm = this.heroClass.reachMult || 1;
+        const p = new Projectile(this.x + Math.cos(a) * 18, this.y + Math.sin(a) * 18, v.x, v.y, 10 * rm, dmg, true, 1.9 * rm, this.heroClass.accentColor);
         p.crit = crit;
         p.kind = 'arcane';
         p.homing = true;
@@ -514,7 +518,8 @@
       for (let i = 0; i < count; i++) {
         const a = start + i * spread;
         const v = Vec.fromAngle(a, 690);
-        const p = new Projectile(this.x + Math.cos(a) * 16, this.y + Math.sin(a) * 16, v.x, v.y, 5.5, dmg, true, 1.05, this.heroClass.accentColor);
+        const rm = this.heroClass.reachMult || 1;
+        const p = new Projectile(this.x + Math.cos(a) * 16, this.y + Math.sin(a) * 16, v.x, v.y, 5.5 * rm, dmg, true, 1.05 * rm, this.heroClass.accentColor);
         p.crit = crit;
         p.kind = 'dagger';
         p.bouncesLeft = this.getUpgradeCount('RICOCHET');
@@ -760,25 +765,62 @@
   // -------------------------------------------------------------------------
   // Gegner-KI (Strategy Pattern)
   // -------------------------------------------------------------------------
+  /** Sichtlinie für einen ganzen Körper: Mittellinie plus zwei seitlich versetzte Linien (Radius). */
+  function clearPathFor(map, x0, y0, x1, y1, r) {
+    if (!map.hasLineOfSight(x0, y0, x1, y1)) return false;
+    const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
+    if (len < 1) return true;
+    const nx = -dy / len * (r + 2), ny = dx / len * (r + 2);
+    return map.hasLineOfSight(x0 + nx, y0 + ny, x1 + nx, y1 + ny) && map.hasLineOfSight(x0 - nx, y0 - ny, x1 - nx, y1 - ny);
+  }
+
   function moveTargetAlongPath(enemy, goal, world) {
     const map = world.getMap();
-    if (map.hasLineOfSight(enemy.x, enemy.y, goal.x, goal.y)) return goal;
-    if (enemy.pathRecalcTimer <= 0) {
+    // Direkt nur dann, wenn der ganze Körper frei durchpasst – sonst bleibt er an Ecken hängen
+    if (clearPathFor(map, enemy.x, enemy.y, goal.x, goal.y, enemy.radius)) { enemy.currentPath = []; return goal; }
+    if (enemy.pathRecalcTimer <= 0 || !enemy.currentPath.length) {
       enemy.pathRecalcTimer = 0.40;
       enemy.currentPath = world.getPathfinder().findPath(map, enemy.pos(), goal).slice();
     }
+    const reach = Math.max(16, enemy.radius * 0.9);
     while (enemy.currentPath.length) {
       const wp = enemy.currentPath[0];
-      if (enemy.pos().distanceTo(wp) < 16 && enemy.currentPath.length > 1) enemy.currentPath.shift();
-      else return wp;
+      // Abkürzen: nächsten Wegpunkt nehmen, wenn er schon frei erreichbar ist
+      if (enemy.currentPath.length > 1) {
+        const nx = enemy.currentPath[1];
+        if (enemy.pos().distanceTo(wp) < reach || clearPathFor(map, enemy.x, enemy.y, nx.x, nx.y, enemy.radius)) { enemy.currentPath.shift(); continue; }
+      }
+      return wp;
     }
     return goal;
   }
 
   function moveEnemy(enemy, world, dirX, dirY, speed, knockFactor, dt) {
-    const np = world.getMap().moveWithCollision(enemy.x, enemy.y,
-      (dirX * speed + enemy.knockVx * knockFactor) * dt,
-      (dirY * speed + enemy.knockVy * knockFactor) * dt, enemy.radius);
+    const map = world.getMap();
+    const wantX = dirX * speed * dt, wantY = dirY * speed * dt;
+    const kx = enemy.knockVx * knockFactor * dt, ky = enemy.knockVy * knockFactor * dt;
+    let np = map.moveWithCollision(enemy.x, enemy.y, wantX + kx, wantY + ky, enemy.radius);
+    const want = Math.hypot(wantX, wantY);
+    if (want > 0.05) {
+      const got = Math.hypot(np.x - enemy.x - kx, np.y - enemy.y - ky);
+      // Hängt an einer Wand/Ecke: seitlich ausweichen (Richtung leicht drehen) und Weg neu berechnen
+      if (got < want * 0.4) {
+        const base = Math.atan2(dirY, dirX);
+        let best = np, bestGain = Math.hypot(np.x - enemy.x, np.y - enemy.y);
+        const side = enemy.slideSide || 1;
+        for (const rot of [0.7 * side, -0.7 * side, 1.3 * side, -1.3 * side]) {
+          const a = base + rot;
+          const t = map.moveWithCollision(enemy.x, enemy.y, Math.cos(a) * speed * dt + kx, Math.sin(a) * speed * dt + ky, enemy.radius);
+          // nur Ausweichrichtungen, die noch grob zum Ziel führen
+          const prog = (t.x - enemy.x) * dirX + (t.y - enemy.y) * dirY;
+          const gain = Math.hypot(t.x - enemy.x, t.y - enemy.y);
+          if (prog > -0.2 * gain && gain > bestGain + 0.05) { best = t; bestGain = gain; enemy.slideSide = Math.sign(rot) || 1; }
+        }
+        np = best;
+        enemy.stuckTime = (enemy.stuckTime || 0) + dt;
+        if (enemy.stuckTime > 0.25) { enemy.pathRecalcTimer = 0; enemy.stuckTime = 0; }
+      } else enemy.stuckTime = 0;
+    }
     enemy.x = np.x; enemy.y = np.y;
   }
 

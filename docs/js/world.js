@@ -565,7 +565,9 @@
           }
           const nk = keyOf(nx, ny);
           if (closed.has(nk)) continue;
-          const tg = cur.g + ((d[0] !== 0 && d[1] !== 0) ? 1.41421356 : 1.0);
+          // kleiner Aufschlag direkt an Wänden: Wege halten etwas Abstand, große Gegner bleiben nicht an Ecken hängen
+          const nearWall = !map.isWalkable(nx + 1, ny) || !map.isWalkable(nx - 1, ny) || !map.isWalkable(nx, ny + 1) || !map.isWalkable(nx, ny - 1);
+          const tg = cur.g + ((d[0] !== 0 && d[1] !== 0) ? 1.41421356 : 1.0) + (nearWall ? 0.35 : 0);
           const old = bestG.has(nk) ? bestG.get(nk) : Infinity;
           if (tg < old) {
             bestG.set(nk, tg);

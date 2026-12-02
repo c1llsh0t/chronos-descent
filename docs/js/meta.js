@@ -28,6 +28,8 @@
     { id: 'BOOTS', icon: 'boot', color: rgb(120, 230, 160) },
     { id: 'AMULET', icon: 'gem', color: rgb(255, 210, 90) },
     { id: 'RING', icon: 'ring', color: rgb(200, 140, 255) },
+    { id: 'HASTE', icon: 'haste', color: rgb(255, 160, 60) },
+    { id: 'REACH', icon: 'reach', color: rgb(120, 220, 255) },
   ];
 
   const SKINS = [
@@ -88,6 +90,8 @@
         crit: Math.min(0.6, base.baseCritChance + 0.015 * L + 0.03 * g('AMULET')),
         shield: base.baseMaxShield > 0 ? base.baseMaxShield + 5 * L : 0,
         cdScale: Math.pow(0.95, g('RING')),
+        atkCd: +(base.attackCooldown * Math.pow(0.93, g('HASTE'))).toFixed(3),
+        reach: 1 + 0.12 * g('REACH'),
       };
     },
 
@@ -101,6 +105,8 @@
       hc.baseCritChance = st.crit; hc.baseMaxShield = st.shield;
       hc.skillQCooldown = base.skillQCooldown * st.cdScale;
       hc.skillECooldown = base.skillECooldown * st.cdScale;
+      hc.attackCooldown = st.atkCd;
+      hc.reachMult = st.reach;
       hc.heroLevel = this.heroLevel(meta, base.id);
       const skin = SKINS.find(s => s.id === this.selectedSkin(meta, base.id));
       if (skin && skin.primary) { hc.primaryColor = skin.primary; hc.accentColor = skin.accent; }

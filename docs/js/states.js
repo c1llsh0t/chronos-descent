@@ -163,6 +163,13 @@
         ctx.beginPath(); ctx.moveTo(-5, -10); ctx.lineTo(-5, 6); ctx.lineTo(9, 6); ctx.lineTo(9, 2); ctx.lineTo(2, 0); ctx.lineTo(2, -10); ctx.stroke(); break;
       case 'gem':
         ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(8, -2); ctx.lineTo(0, 10); ctx.lineTo(-8, -2); ctx.closePath(); ctx.fill(); break;
+      case 'haste':
+        for (const o of [-5, 2]) { ctx.beginPath(); ctx.moveTo(o, -8); ctx.lineTo(o + 6, 0); ctx.lineTo(o, 8); ctx.stroke(); }
+        break;
+      case 'reach':
+        ctx.beginPath(); ctx.arc(-4, 6, 13, -1.4, -0.1); ctx.stroke();
+        ctx.beginPath(); ctx.arc(-4, 6, 7, -1.4, -0.1); ctx.stroke();
+        break;
       default:
         ctx.beginPath(); ctx.arc(0, 2, 8, 0, TAU); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(4, -11); ctx.lineTo(-4, -11); ctx.closePath(); ctx.fill();
@@ -403,7 +410,7 @@
       this.rows = CH.HERO_CLASSES.map((_, i) => rect(36, 88 + i * 88, 350, 80));
       this.mainBtn = rect(720, 266, 300, 44);
       this.playBtn = rect(1032, 266, 196, 44);
-      this.gearBoxes = M().GEAR.map((_, i) => rect(412 + i * 168, 352, 156, 128));
+      this.gearBoxes = M().GEAR.map((_, i) => rect(412 + i * 118, 352, 110, 136));
       this.skinBoxes = M().SKINS.map((_, i) => rect(412 + i * 138, 520, 128, 112));
       this.backBtn = rect(36, 652, 200, 46);
       this.resetBtn = rect(1000, 652, 240, 46);
@@ -555,12 +562,12 @@
         const r = this.gearBoxes[i], hov = U.isHovered(r, input);
         const gl = M().gearLevel(meta, id, gear.id), cost = M().gearCost(meta, id, gear.id);
         box(ctx, r.x, r.y, r.w, r.h, 10, hov && unlocked ? 'rgb(30,36,60)' : 'rgb(20,24,40)', gl > 0 ? gear.color.css : 'rgb(60,72,100)', gl > 0 ? 2 : 1.2);
-        gearIcon(ctx, gear.icon, r.x + 24, r.y + 26, gl > 0 ? gear.color.css : 'rgb(120,130,150)');
-        txt(g, I().t('gear.' + gear.id), r.x + 44, r.y + 30, 13, true, Color.WHITE);
-        pips(ctx, r.x + 14, r.y + 54, gl, M().MAX_GEAR_LEVEL, gear.color.css, 9);
+        gearIcon(ctx, gear.icon, r.x + 20, r.y + 24, gl > 0 ? gear.color.css : 'rgb(120,130,150)');
+        txt(g, I().t('gear.' + gear.id), r.x + 36, r.y + 29, 12, true, Color.WHITE);
+        pips(ctx, r.x + 12, r.y + 48, gl, M().MAX_GEAR_LEVEL, gear.color.css, 8);
         g.setFont(10, false); g.setColor(rgb(170, 182, 208));
-        let ly = r.y + 78;
-        for (const line of U.wrapText(g, I().t('gear.' + gear.id + '.desc'), r.w - 20)) { g.drawString(line, r.x + 10, ly); ly += 13; }
+        let ly = r.y + 68;
+        for (const line of U.wrapText(g, I().t('gear.' + gear.id + '.desc'), r.w - 16).slice(0, 4)) { g.drawString(line, r.x + 8, ly); ly += 12; }
         if (cost != null) {
           coinIcon(ctx, r.x + 20, r.y + r.h - 14, 7);
           txt(g, String(cost), r.x + 32, r.y + r.h - 9, 13, true, unlocked && meta.coins >= cost ? rgb(255, 222, 110) : rgb(150, 130, 100));
