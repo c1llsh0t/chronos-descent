@@ -242,6 +242,13 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 2.0.2-web
+
+- Die **Holztür zum Händler** steht jetzt auf jeder Ebene an einer zufälligen Wand in einem zufälligen Raum (nie im Boss-Raum) – man muss sie suchen.
+- **Neu würfeln** beim Händler kostet immer 25 Gold.
+- Mehr **Wandbanner** in vier Mustern (Kreis, Wappenschild, Krone, gekreuzte Schwerter).
+- Steht der Spieler vor der Händlertür, wird er jetzt vor (statt hinter) der Tür gezeichnet.
+
 ## Änderungen in Version 2.0.1-web – Vier Seltenheiten
 
 Kämpfer gibt es jetzt in **vier Seltenheiten** mit eigenem Rahmen: Gewöhnlich (300 Gold: Klingenwächter, Arkanmagier, Schattenjäger), Selten (600: Barbar, Jägerin, Mönch), Episch (1000: Paladin, Alchemist, mit Leuchten und Ecksteinen) und Legendär (1600: Eismagierin, Totenbeschwörer, mit goldenem Glanz).

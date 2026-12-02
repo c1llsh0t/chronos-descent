@@ -244,20 +244,25 @@
      * Angebot pro Ebene mit eigenem Zufallsstrom, damit Dungeon & Beute gleich bleiben.
      */
     placeShopDoor() {
-      const room = this.map.startRoom, map = this.map, TSZ = Config.TILE_SIZE;
-      const ty = room.tileY; // oberste Bodenreihe des Raums
-      const cx = room.centerTileX();
-      const T = CH.Tile;
-      let door = null;
-      for (const off of [-1, 1, -2, 2, 0, -3, 3]) {
-        const tx = cx + off;
-        if (map.getTile(tx, ty) === T.FLOOR && map.getTile(tx, ty - 1) === T.WALL
-          && map.getTile(tx - 1, ty - 1) === T.WALL && map.getTile(tx + 1, ty - 1) === T.WALL) { door = tx; break; }
-      }
-      if (door === null) door = cx;
-      this.props.push(new InteractiveProp((door + 0.5) * TSZ, (ty + 0.5) * TSZ, 'SHOP_DOOR'));
+      const map = this.map, TSZ = Config.TILE_SIZE, T = CH.Tile;
+      // Eigener Zufall pro Ebene: Position der Tür und Angebote, Dungeon & Beute bleiben gleich
       const rng = new CH.SeededRandom(CH.Long.xor(this.seed, CH.Long.mul(this.currentFloor + 211, 0x9E3779B97F4A7C15n)));
       this.shopRng = rng;
+      // Alle möglichen Stellen: oberste Bodenreihe eines Raums (nicht Boss-Raum), Wand darüber und links/rechts davon
+      const spots = [];
+      for (const room of map.rooms) {
+        if (room.type === 'BOSS') continue;
+        const ty = room.tileY;
+        for (let tx = room.tileX + 1; tx < room.tileX + room.width - 1; tx++) {
+          if (map.getTile(tx, ty) === T.FLOOR && map.getTile(tx, ty - 1) === T.WALL
+            && map.getTile(tx - 1, ty - 1) === T.WALL && map.getTile(tx + 1, ty - 1) === T.WALL
+            && !this.props.some(p => Math.hypot(p.x - (tx + 0.5) * TSZ, p.y - (ty + 0.5) * TSZ) < TSZ * 1.5)) spots.push([tx, ty]);
+        }
+      }
+      let tx, ty;
+      if (spots.length) [tx, ty] = spots[rng.nextInt(spots.length)];
+      else { const room = map.startRoom; tx = room.centerTileX(); ty = room.tileY; }
+      this.props.push(new InteractiveProp((tx + 0.5) * TSZ, (ty + 0.5) * TSZ, 'SHOP_DOOR'));
       this.shop = { offers: this.rollShopOffers(), potionBuys: 0, rerolls: 0 };
     }
 
