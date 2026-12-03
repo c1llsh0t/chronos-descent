@@ -124,7 +124,7 @@
     return {
       coins: 0,
       unlocked: [],
-      levels: {}, gear: {}, skinsOwned: {}, skin: {},
+      levels: {}, gear: {}, skinsOwned: {}, skin: {}, worlds: [1], lastWorld: 1,
       starterPicked: false,
       lastHero: 'VANGUARD',
       coinsEarnedTotal: 0,
@@ -151,6 +151,10 @@
       }
       for (const hid of Object.keys(d.skin)) if (!skinsFor(hid).some(x => x.id === d.skin[hid])) d.skin[hid] = 'default';
       d.skinsMigrated = true;
+      // Welten: 1 ist immer offen
+      if (!Array.isArray(d.worlds)) d.worlds = [1];
+      d.worlds = [...new Set([1].concat(d.worlds.filter(w => w === 2 || w === 3)))].sort();
+      if (!d.worlds.includes(d.lastWorld)) d.lastWorld = 1;
       if (!CH.HeroClass[d.lastHero] || !d.unlocked.includes(d.lastHero)) d.lastHero = d.unlocked[0] || 'VANGUARD';
       return d;
     },
@@ -217,11 +221,28 @@
         victory: outcome === 'WIN' ? 120 : 0,
       };
       const mult = session.difficulty.name === 'NIGHTMARE' ? 2 : session.difficulty.name === 'HARD' ? 1.5 : 1;
-      let total = (parts.gold + parts.levels + parts.floors + parts.victory) * mult;
+      // Spätere Welten geben mehr Gold (Lava ×1,5, Tote ×2)
+      const wm = session.world ? session.world.reward : 1;
+      let total = (parts.gold + parts.levels + parts.floors + parts.victory) * mult * wm;
       if (outcome === 'ABANDON') total *= 0.5;
       return { parts, mult, total: Math.round(total) };
     },
 
+    isWorldUnlocked(meta, id) { return (meta.worlds || [1]).includes(id); },
+    /** Welt mit Lobby-Gold kaufen (geht nur der Reihe nach). */
+    buyWorld(save, id) {
+      const m = save.meta, w = CH.worldById(id);
+      if (this.isWorldUnlocked(m, id)) return 'owned';
+      if (!this.isWorldUnlocked(m, id - 1)) return 'locked';
+      if (!this.tryBuy(save, w.price)) return 'nogold';
+      m.worlds.push(id); m.worlds.sort(); save.save(); return 'ok';
+    },
+    /** Sieg in Welt n schaltet Welt n+1 frei. Gibt die neue Welt zurück oder 0. */
+    onWin(meta, worldId) {
+      const next = (worldId || 1) + 1;
+      if (next <= 3 && !meta.worlds.includes(next)) { meta.worlds.push(next); meta.worlds.sort(); return next; }
+      return 0;
+    },
     tryBuy(save, cost) {
       if (cost == null || save.meta.coins < cost) return false;
       save.meta.coins -= cost;

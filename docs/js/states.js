@@ -142,8 +142,11 @@
   /** Taste für Kämpfer Nr. i (0-basiert): 1–9, dann 0. */
   const heroKey = (i) => 'Digit' + ((i + 1) % 10);
   const heroKeyLabel = (i) => String((i + 1) % 10);
+  // Nach Welten sortiert: Gewölbe (2 Seiten), Lava-Welt (1), Welt der Toten (1) – je 7 pro Seite
   const ENEMY_IDS = ['SLIME', 'ELDER_SLIME', 'BOMBER', 'BAT', 'SPIDER', 'MUSHROOM', 'SKELETON_ARCHER', 'BERSERKER', 'SHIELD_KNIGHT',
-    'GOLEM', 'NECROMANCER', 'FROST_MAGE', 'WRAITH', 'BOSS_MALAKOR'];
+    'GOLEM', 'NECROMANCER', 'FROST_MAGE', 'WRAITH', 'BOSS_MALAKOR',
+    'LAVA_SLIME', 'SALAMANDER', 'FIRE_SKULL', 'IMP', 'MAGMA_GOLEM', 'ASH_PRIEST', 'BOSS_IGNAR',
+    'ZOMBIE', 'GHOUL', 'WISP', 'BONE_MAGE', 'BANSHEE', 'GRAVE_KNIGHT', 'BOSS_MORWEN'];
   CH.ENEMY_IDS = ENEMY_IDS;
   /** Rahmen je nach Seltenheit: Farbe, bei Episch ein Leuchten, bei Legendär zusätzlich ein wandernder Glanz. */
   function rarityFrame(ctx, r, id, t, selected) {
@@ -239,9 +242,10 @@
       this.classCards = CH.HERO_CLASSES.map((_, i) => rect(28 + i * 123, 196, 116, 168));
       this.diffButtons = [rect(120, 425, 160, 40), rect(292, 425, 160, 40), rect(464, 425, 160, 40)];
       this.seedBox = rect(690, 425, 470, 40);
-      this.shopBtn = rect(250, 505, 190, 50);
-      this.startBtn = rect(460, 505, 360, 50);
-      this.lexBtn = rect(840, 505, 190, 50);
+      this.shopBtn = rect(150, 505, 180, 50);
+      this.worldBtn = rect(342, 505, 260, 50);
+      this.startBtn = rect(614, 505, 330, 50);
+      this.lexBtn = rect(956, 505, 180, 50);
       this.highscoreBtn = rect(130, 575, 240, 42);
       this.statsBtn = rect(382, 575, 170, 42);
       this.helpBtn = rect(564, 575, 230, 42);
@@ -282,6 +286,7 @@
       if (input.wasKeyPressed('KeyL')) this.toggleLanguage();
       if (input.wasKeyPressed('KeyM')) this.toggleMute();
       if (input.wasKeyPressed('KeyB')) { this.click(); this.sm.push(new ShopState(this.sm, this.ctx, this.selectedId)); return; }
+      if (input.wasKeyPressed('KeyW') || U.isClicked(this.worldBtn, input)) { this.click(); this.sm.push(new WorldSelectState(this.sm, this.ctx)); return; }
       if (input.wasKeyPressed('F11')) this.ctx.toggleFullscreen();
 
       CH.HERO_CLASSES.forEach((hc, i) => { if (U.isClicked(this.classCards[i], input)) this.selectHero(hc.id); });
@@ -307,7 +312,8 @@
       const save = this.ctx.saveManager;
       save.meta.lastHero = this.selectedId; save.save();
       const hero = M().buildHero(save, this.selectedId);
-      const s = new CH.GameSession(hero, this.selectedDifficulty, seed, this.ctx.eventBus, save);
+      const wid = M().isWorldUnlocked(save.meta, save.meta.lastWorld) ? save.meta.lastWorld : 1;
+      const s = new CH.GameSession(hero, this.selectedDifficulty, seed, this.ctx.eventBus, save, wid);
       this.sm.push(new PlayingState(this.sm, this.ctx, s));
     }
 
@@ -355,13 +361,18 @@
       U.drawButton(g, this.shopBtn, I().t('menu.shop') + ' [B]', U.isHovered(this.shopBtn, input), rgb(255, 205, 70));
       coinIcon(g.ctx, this.shopBtn.x + 26, this.shopBtn.y + 25, 8);
       U.drawButton(g, this.startBtn, I().t('menu.start'), U.isHovered(this.startBtn, input), sel.accentColor);
+      {
+        const w = CH.worldById(this.meta.lastWorld || 1);
+        U.drawButton(g, this.worldBtn, `${I().t('world.' + w.key)} [W]`, U.isHovered(this.worldBtn, input), w.color);
+        txt(g, I().t('world.label'), this.worldBtn.x + this.worldBtn.w / 2, this.worldBtn.y - 6, 11, true, rgb(160, 175, 205), 'center');
+      }
       U.drawButton(g, this.lexBtn, I().t('menu.lexicon') + ' [X]', U.isHovered(this.lexBtn, input), rgb(140, 205, 255));
       U.drawButton(g, this.highscoreBtn, I().t('menu.highscores'), U.isHovered(this.highscoreBtn, input), rgb(255, 206, 78));
       U.drawButton(g, this.statsBtn, I().t('menu.stats'), U.isHovered(this.statsBtn, input), rgb(255, 150, 90));
       U.drawButton(g, this.helpBtn, I().t('menu.help'), U.isHovered(this.helpBtn, input), rgb(120, 210, 255));
       U.drawButton(g, this.langBtn, I().t('menu.language'), U.isHovered(this.langBtn, input), rgb(145, 235, 180));
       U.drawButton(g, this.fullscreenBtn, I().t('menu.fullscreen'), U.isHovered(this.fullscreenBtn, input), rgb(255, 105, 115));
-      U.drawCentered(g, I().t('menu.hint') + '   |   B: Shop   |   X: ' + I().t('menu.lexicon'), W / 2, 665, 13, false, rgb(148, 162, 192));
+      U.drawCentered(g, I().t('menu.hint') + '   |   B: Shop   |   W: ' + I().t('world.label') + '   |   X: ' + I().t('menu.lexicon'), W / 2, 665, 13, false, rgb(148, 162, 192));
       U.drawCentered(g, `v${Config.VERSION}  •  K Mujkanovic  •  c1llsh0t`, W / 2, 700, 11, false, rgb(90, 100, 128));
     }
 
@@ -401,6 +412,91 @@
     }
   }
   CH.MenuState = MenuState;
+
+  // -------------------------------------------------------------------------
+  // Weltauswahl: Chronos-Gewölbe, Lava-Welt, Welt der Toten
+  // -------------------------------------------------------------------------
+  class WorldSelectState {
+    constructor(sm, ctx) {
+      this.sm = sm; this.ctx = ctx; this.t = 0; this.age = 0;
+      this.cards = CH.WORLDS.map((_, i) => rect(50 + i * 400, 120, 380, 470));
+      this.backBtn = rect(36, 640, 200, 48);
+      this.msg = null; this.msgT = 0;
+    }
+    get save() { return this.ctx.saveManager; }
+    pick(w) {
+      const meta = this.save.meta;
+      if (!M().isWorldUnlocked(meta, w.id)) {
+        const r = M().buyWorld(this.save, w.id);
+        this.ctx.eventBus.publish('UiClick');
+        if (r === 'nogold') { this.msg = I().t('shop.no_gold'); this.msgT = 1.6; return; }
+        if (r === 'locked') { this.msg = I().t('world.need_prev'); this.msgT = 1.8; return; }
+        if (r !== 'ok') return;
+        this.ctx.eventBus.publish('LevelUp', {});
+      }
+      meta.lastWorld = w.id; this.save.save();
+      this.ctx.eventBus.publish('UiClick');
+      this.sm.pop();
+    }
+    update(dt, input) {
+      this.t += dt; this.age += dt;
+      if (this.msgT > 0) this.msgT -= dt;
+      if (this.age < 0.15) return;
+      if (input.wasKeyPressed('Escape') || U.isClicked(this.backBtn, input)) { this.ctx.eventBus.publish('UiClick'); this.sm.pop(); return; }
+      CH.WORLDS.forEach((w, i) => { if (U.isClicked(this.cards[i], input) || input.wasKeyPressed('Digit' + (i + 1))) this.pick(w); });
+    }
+    render(g, input) {
+      const ctx = g.ctx, meta = this.save.meta;
+      bgGradient(g, rgb(11, 13, 24), rgb(20, 14, 34));
+      U.drawCentered(g, I().t('world.title'), W / 2, 64, 34, true, rgb(255, 220, 120));
+      U.drawCentered(g, I().t('world.sub'), W / 2, 94, 14, false, rgb(190, 202, 226));
+      coinsBadge(g, W - 40, 24, meta.coins);
+      CH.WORLDS.forEach((w, i) => {
+        const r = this.cards[i], hov = U.isHovered(r, input);
+        const open = M().isWorldUnlocked(meta, w.id), active = (meta.lastWorld || 1) === w.id;
+        const c = w.color;
+        box(ctx, r.x, r.y, r.w, r.h, 12, hov ? 'rgb(26,30,50)' : 'rgb(16,20,34)', active ? 'rgb(120,235,140)' : c.withAlpha(open ? 0.85 : 0.4).css, active ? 3 : 2);
+        // Szene: Boden im Welt-Farbton, Boss in der Mitte, Monster drumherum
+        const sx = r.x + 10, sy = r.y + 60, sw = r.w - 20, shh = 210;
+        ctx.save(); ctx.beginPath(); ctx.rect(sx, sy, sw, shh); ctx.clip();
+        const th = CH.themeColors ? CH.themeColors((w.id - 1) * 10 + 1) : null;
+        ctx.fillStyle = th ? `rgb(${th.floor.join(',')})` : '#202030'; ctx.fillRect(sx, sy, sw, shh);
+        for (let yy = 0; yy < shh; yy += 22) for (let xx = (yy / 22) % 2 ? -11 : 0; xx < sw; xx += 22) {
+          ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(sx + xx, sy + yy, 22, 1); ctx.fillRect(sx + xx, sy + yy, 1, 22);
+        }
+        ctx.fillStyle = th ? `rgb(${th.wallTop.join(',')})` : '#303040'; ctx.fillRect(sx, sy, sw, 26);
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(sx, sy + 26, sw, 4);
+        const g2 = ctx.createRadialGradient(sx + sw / 2, sy + shh * 0.6, 10, sx + sw / 2, sy + shh * 0.6, sw * 0.6);
+        g2.addColorStop(0, c.withAlpha(0.22).css); g2.addColorStop(1, 'rgba(0,0,0,0.35)');
+        ctx.fillStyle = g2; ctx.fillRect(sx, sy, sw, shh);
+        const mons = w.enemies.slice(0, 4);
+        mons.forEach((id, k) => CH.drawEnemyPreview(ctx, id, sx + 44 + k * ((sw - 88) / 3), sy + (k % 2 ? 182 : 160), 1.05, this.t + k));
+        CH.drawEnemyPreview(ctx, w.boss, sx + sw / 2, sy + 118, 1.15, this.t);
+        ctx.restore();
+        if (!open) { ctx.fillStyle = 'rgba(6,8,14,0.55)'; ctx.fillRect(sx, sy, sw, shh); lockIcon(ctx, sx + sw / 2, sy + shh / 2, 22); }
+        txt(g, `[${i + 1}] ${I().t('world.' + w.key)}`, r.x + r.w / 2, r.y + 40, 22, true, c, 'center');
+        g.setFont(13, false);
+        let ly = r.y + 296;
+        for (const line of U.wrapText(g, I().t('world.' + w.key + '.desc'), r.w - 40).slice(0, 3)) { txt(g, line, r.x + r.w / 2, ly, 13, false, rgb(205, 216, 238), 'center'); ly += 18; }
+        txt(g, `${I().t('world.boss')}: ${I().t('enemy.' + w.boss)}`, r.x + r.w / 2, r.y + 366, 14, true, rgb(255, 120, 120), 'center');
+        const diffTxt = w.id === 1 ? I().t('world.normal') : `${I().t('world.harder')}: HP ×${w.hpMult}, ${I().t('world.dmg')} ×${w.dmgMult}`;
+        txt(g, diffTxt, r.x + r.w / 2, r.y + 390, 12, true, rgb(255, 190, 120), 'center');
+        txt(g, `${I().t('world.gold')} ×${w.reward}`, r.x + r.w / 2, r.y + 410, 12, true, rgb(255, 222, 110), 'center');
+        if (active) txt(g, I().t('world.chosen'), r.x + r.w / 2, r.y + r.h - 18, 16, true, rgb(120, 235, 140), 'center');
+        else if (open) txt(g, I().t('world.choose'), r.x + r.w / 2, r.y + r.h - 18, 15, true, rgb(200, 212, 235), 'center');
+        else {
+          txt(g, I().t('world.unlock_win').replace('%s', I().t('world.' + CH.worldById(w.id - 1).key)), r.x + r.w / 2, r.y + r.h - 34, 12, true, rgb(200, 208, 225), 'center');
+          g.setFont(14, true);
+          const bt = `${I().t('world.or_buy')} ${w.price}`, bw = g.stringWidth(bt);
+          txt(g, bt, r.x + r.w / 2 + 10, r.y + r.h - 11, 14, true, meta.coins >= w.price ? rgb(255, 222, 110) : rgb(255, 120, 120), 'center');
+          coinIcon(ctx, r.x + r.w / 2 + 10 - bw / 2 - 14, r.y + r.h - 16, 8);
+        }
+      });
+      U.drawButton(g, this.backBtn, I().t('hs.back'), U.isHovered(this.backBtn, input), rgb(200, 212, 235));
+      if (this.msgT > 0 && this.msg) U.drawCentered(g, this.msg, W / 2, 620, 16, true, rgb(255, 120, 120));
+    }
+  }
+  CH.WorldSelectState = WorldSelectState;
 
   // -------------------------------------------------------------------------
   // Startauswahl: einen gewöhnlichen Kämpfer gratis wählen
@@ -726,11 +822,15 @@
       CH.DIFFICULTIES.forEach((dd, i) => this.tabButton(g, this.diffBtns[i], I().t('diff.' + dd.name), dd === d, U.isHovered(this.diffBtns[i], input)));
       const per = 7;
       const ids = ENEMY_IDS.slice(this.page[0] * per, this.page[0] * per + per);
-      const mainDmg = { BOMBER: 22, SKELETON_ARCHER: 14, NECROMANCER: 12, BOSS_MALAKOR: 24, GOLEM: 30, FROST_MAGE: 11, SPIDER: 8 };
+      const mainDmg = { BOMBER: 22, SKELETON_ARCHER: 14, NECROMANCER: 12, BOSS_MALAKOR: 24, GOLEM: 30, FROST_MAGE: 11, SPIDER: 8,
+        IMP: 12, MAGMA_GOLEM: 24, ASH_PRIEST: 20, BOSS_IGNAR: 24, WISP: 10, BONE_MAGE: 16, BANSHEE: 12, GRAVE_KNIGHT: 22, BOSS_MORWEN: 14 };
       const x0 = 36, y0 = 124, rowH = 68, w = W - 72;
       box(ctx, x0, y0, w, 30 + ids.length * rowH, 12, 'rgba(16,20,36,0.92)', 'rgba(90,110,155,0.6)', 1.3);
       const cols = [x0 + 90, x0 + 270, x0 + 500, x0 + 730];
       [I().t('lex.col_enemy'), I().t('lex.col_hp'), I().t('lex.col_dmg'), I().t('lex.col_ability')].forEach((h, i) => txt(g, h, cols[i], y0 + 20, 12, true, rgb(130, 190, 255)));
+      // Welt dieser Seite
+      const pw = CH.worldById(CH.EnemyType[ids[0]].world || 1);
+      txt(g, I().t('world.' + pw.key), W - 50, y0 + 20, 14, true, pw.color, 'right');
       ids.forEach((id, i) => {
         const T = CH.EnemyType[id], y = y0 + 30 + i * rowH;
         if (i % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(x0 + 2, y, w - 4, rowH); }
@@ -740,9 +840,10 @@
         txt(g, I().t('enemy.' + id), cols[0], y + 28, 16, true, T.color);
         txt(g, T.isBoss ? 'Boss' : 'Lv.1 – 3', cols[0], y + 46, 11, true, rgb(160, 170, 195));
         const lv = T.isBoss ? [3] : [1, 2, 3];
-        const hp = lv.map(L => Math.round(T.baseHp * d.enemyHealthMultiplier * (T.isBoss ? 1 : 1 + (L - 1) * CH.Balance.FLOOR_HP_SCALING)));
+        const ww = CH.worldById(T.world || 1);
+        const hp = lv.map(L => Math.round(T.baseHp * d.enemyHealthMultiplier * ww.hpMult * (T.isBoss ? 1 : 1 + (L - 1) * CH.Balance.FLOOR_HP_SCALING)));
         const dmgBase = mainDmg[id] || T.contactDamage;
-        const dm = lv.map(L => Math.round(dmgBase * d.enemyDamageMultiplier * (1 + (L - 1) * CH.Balance.FLOOR_DAMAGE_SCALING)));
+        const dm = lv.map(L => Math.round(dmgBase * d.enemyDamageMultiplier * ww.dmgMult * (1 + (L - 1) * CH.Balance.FLOOR_DAMAGE_SCALING)));
         const lvCol = [rgb(155, 227, 122), rgb(111, 184, 255), rgb(213, 139, 255), rgb(255, 179, 71), rgb(255, 90, 90)];
         let x = cols[1];
         hp.forEach((v, k) => { x += txt(g, String(v), x, y + 36, 14, true, T.isBoss ? rgb(255, 120, 140) : lvCol[k]) + 4; if (k < hp.length - 1) x += txt(g, '/', x, y + 36, 13, false, rgb(110, 120, 145)) + 4; });
@@ -880,7 +981,7 @@
   function freshRun(sm, ctx, old) {
     old.commitStats(old.runFinished ? (old.victory ? 'WIN' : 'DEATH') : 'ABANDON');
     const heroId = old.player.heroClass.id;
-    const s = new CH.GameSession(CH.Meta.buildHero(ctx.saveManager, heroId), old.difficulty, CH.SeededRandom.parseSeed(''), ctx.eventBus, ctx.saveManager);
+    const s = new CH.GameSession(CH.Meta.buildHero(ctx.saveManager, heroId), old.difficulty, CH.SeededRandom.parseSeed(''), ctx.eventBus, ctx.saveManager, old.worldId);
     sm.replaceAll(new MenuState(sm, ctx));
     sm.push(new PlayingState(sm, ctx, s));
   }
@@ -1247,12 +1348,16 @@
       const s = this.session, v = s.victory;
       bgGradient(g, v ? rgb(14, 28, 42) : rgb(32, 12, 20), rgb(10, 11, 18));
       U.drawCentered(g, v ? I().t('end.victory') : I().t('end.gameover'), W / 2, 120, 34, true, v ? rgb(255, 218, 88) : rgb(255, 92, 102));
+      if (s.unlockedWorld) {
+        const nw = CH.worldById(s.unlockedWorld);
+        U.drawCentered(g, I().t('world.unlocked').replace('%s', I().t('world.' + nw.key)), W / 2, 150, 17, true, nw.color);
+      }
       const bx = 340, by = 160, bw = 600, bh = 360;
       g.setColor(rgb(18, 22, 36, 235)); g.fillRoundRect(bx, by, bw, bh, 16);
       g.setColor(v ? rgb(255, 208, 82) : rgb(220, 75, 90)); g.setStroke(1); g.drawRoundRect(bx, by, bw, bh, 16);
       const rows = [
         [I().t('hud.score'), String(s.player.score), rgb(255, 220, 95)],
-        [I().t('end.floor_reached'), `${s.currentFloor} / ${Config.MAX_FLOORS}`, Color.WHITE],
+        [I().t('end.floor_reached'), `${I().t('world.' + s.world.key)} – ${s.currentFloor} / ${Config.MAX_FLOORS}`, Color.WHITE],
         [I().t('end.kills'), String(s.totalKills), Color.WHITE],
         [I().t('end.damage'), String(Math.round(s.totalDamageDealt)), Color.WHITE],
         [I().t('end.max_combo'), s.player.maxCombo + 'x', rgb(255, 155, 80)],
@@ -1354,20 +1459,22 @@
       return y + h;
     }
     /** Tabelle mit Kopfzeile und rechtsbündigen Zahlenspalten */
-    table(g, x, y, w, title, headers, colRight, rows, rowH) {
+    table(g, x, y, w, title, headers, colRight, rows, rowH, leftCols) {
       const RH = rowH || 22;
+      const isLeft = (j) => j === 0 || (leftCols && leftCols.includes(j));
       const h = 40 + 22 + rows.length * RH;
       this.panelFrame(g, x, y, w, h, title);
       const col = (j) => (j === 0 ? x + 16 : x + colRight[j - 1]);
       g.setFont(12, true); g.setColor(rgb(145, 200, 255));
-      headers.forEach((t, j) => g.drawString(t, j === 0 ? col(0) : col(j) - g.stringWidth(t), y + 50));
+      headers.forEach((t, j) => g.drawString(t, j === 0 ? col(0) : isLeft(j) ? col(j) : col(j) - g.stringWidth(t), y + 50));
       g.setColor(rgb(80, 102, 148)); g.drawLine(x + 12, y + 56, x + w - 12, y + 56);
       rows.forEach((r, i) => {
         const ry = y + 74 + i * RH;
         if (i % 2 === 0) { g.setColor(rgb(255, 255, 255, 8)); g.fillRect(x + 8, ry - 14, w - 16, RH); }
         r.cells.forEach((t, j) => {
-          g.setFont(RH < 22 ? 12 : 13, j === 0); g.setColor(j === 0 ? (r.color || Color.WHITE) : rgb(220, 228, 245));
-          g.drawString(t, j === 0 ? col(0) : col(j) - g.stringWidth(t), ry);
+          const L = isLeft(j);
+          g.setFont(RH < 22 ? (L && j > 0 ? 12 : 12) : 13, L); g.setColor(j === 0 ? (r.color || Color.WHITE) : L ? (r.color2 || Color.WHITE) : rgb(220, 228, 245));
+          g.drawString(t, j === 0 ? col(0) : L ? col(j) : col(j) - g.stringWidth(t), ry);
         });
       });
       return y + h;
@@ -1425,8 +1532,15 @@
 
       // Spalte 3: Gegner, Klassen, Schwierigkeit
       const enemyIds = ENEMY_IDS;
-      y = this.table(g, x3, top, colW, I().t('stats.enemies'), [I().t('stats.col_enemy'), I().t('stats.col_kills')], [colW - 16],
-        enemyIds.map(id => ({ cells: [I().t('enemy.' + id), this.num(st.killsByType[id] || 0)], color: CH.EnemyType[id].color })), 18);
+      // Zwei Gegner pro Zeile, damit alle 28 aus allen Welten passen
+      const erows = [];
+      const short = (id) => { const n = I().t('enemy.' + id); return n.split(',')[0]; };
+      for (let i = 0; i < enemyIds.length; i += 2) {
+        const a = enemyIds[i], b = enemyIds[i + 1];
+        erows.push({ cells: [short(a), this.num(st.killsByType[a] || 0), b ? short(b) : '', b ? this.num(st.killsByType[b] || 0) : ''], color: CH.EnemyType[a].color, color2: b ? CH.EnemyType[b].color : null });
+      }
+      y = this.table(g, x3, top, colW, I().t('stats.enemies'), [I().t('stats.col_enemy'), I().t('stats.col_kills'), I().t('stats.col_enemy'), I().t('stats.col_kills')], [178, 200, colW - 16],
+        erows, 18, [2]);
       y = this.table(g, x3, y + 14, colW, I().t('stats.classes'),
         [I().t('stats.col_class'), I().t('stats.col_runs'), I().t('stats.col_wins'), I().t('stats.col_best'), I().t('stats.col_floor')], [190, 245, 320, colW - 16],
         CH.HERO_CLASSES.map(hc => {

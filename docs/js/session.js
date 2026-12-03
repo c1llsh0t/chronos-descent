@@ -116,8 +116,10 @@
 
   // -------------------------------------------------------------------------
   class GameSession {
-    constructor(heroClass, difficulty, seed, eventBus, saveManager) {
+    constructor(heroClass, difficulty, seed, eventBus, saveManager, worldId) {
       this.seed = BigInt.asIntN(64, BigInt(seed));
+      this.worldId = worldId || 1;
+      this.world = CH.worldById(this.worldId);
       this.difficulty = difficulty;
       this.eventBus = eventBus;
       this.saveManager = saveManager;
@@ -128,6 +130,7 @@
       this.random = new CH.SeededRandom(this.seed);
       this.map = null;
       this.player = new CH.Player(0, 0, heroClass);
+      this.player.worldId = this.worldId;
       this.currentFloor = 1;
 
       this.enemies = []; this.pendingEnemies = [];
@@ -166,6 +169,7 @@
       const spawn = this.map.startRoom.centerWorld();
       const p = this.player;
       p.x = spawn.x; p.y = spawn.y; p.knockVx = 0; p.knockVy = 0;
+      p.undyingUsed = false;
       for (const m of p.minions) { m.x = spawn.x; m.y = spawn.y; m.target = null; }
       this.camera.snapTo(p.x, p.y);
       this.map.updateFogOfWar(p.x, p.y, Config.VISION_RADIUS_TILES);
@@ -182,8 +186,11 @@
       const spdScale = (L) => d.enemySpeedMultiplier * (1 + (L - 1) * 0.06);
       const mk = (x, y, t, roomId, hpMul) => {
         const L = this.rollLevel(f);
-        const e = new Enemy(x, y, t, roomId, hpScale(L) * hpMul, spdScale(L));
+        const e = new Enemy(x, y, t, roomId, hpScale(L) * hpMul * this.world.hpMult, spdScale(L));
         e.level = L;
+        // Zombies stehen manchmal wieder auf, Grabritter immer einmal
+        if (t.id === 'ZOMBIE') e.reviveLeft = this.variantRandom.nextDouble() < 0.3 ? 1 : 0;
+        if (t.id === 'GRAVE_KNIGHT') e.reviveLeft = 1;
         return this.rollVariant(e, f);
       };
       for (const room of this.map.rooms) {
@@ -202,7 +209,8 @@
             for (let i = 0; i < count; i++) {
               const p = this.findFreeSpot(room, 18);
               if (!p) continue;
-              const t = this.applyNewTypes(this.applyVariantType(this.pickEnemyForFloor(f), f), f);
+              const t = this.worldId === 1 ? this.applyNewTypes(this.applyVariantType(this.pickEnemyForFloor(f), f), f)
+                : CH.worldPickEnemy(this.worldId, f, this.random.nextDouble());
               this.enemies.push(mk(p.x, p.y, t, room.id, 1));
               // Fledermäuse kommen im Schwarm zu dritt
               if (t === EnemyType.BAT) {
@@ -224,12 +232,13 @@
               for (let i = 0; i < count; i++) {
                 const p = this.findFreeSpot(room, 18);
                 if (p) {
-                  const t = i === 0 ? EnemyType.NECROMANCER : (i % 2 === 0 ? EnemyType.BERSERKER : EnemyType.SKELETON_ARCHER);
+                  const gd = CH.worldGuards[this.worldId];
+                  const t = EnemyType[i === 0 ? gd[0] : (i % 2 === 0 ? gd[1] : gd[2])];
                   this.enemies.push(mk(p.x, p.y, t, room.id, 1.15));
                 }
               }
             } else {
-              const boss = new Enemy(c.x, c.y + 30, EnemyType.BOSS_MALAKOR, room.id, d.enemyHealthMultiplier, d.enemySpeedMultiplier);
+              const boss = new Enemy(c.x, c.y + 30, EnemyType[this.world.boss], room.id, d.enemyHealthMultiplier * this.world.hpMult, d.enemySpeedMultiplier);
               boss.level = f;
               this.enemies.push(boss);
             }
@@ -400,6 +409,10 @@
             const hpBefore = player.hp + player.shield;
             this.damagePlayer(e.contactDamage, push.x, push.y, e.level);
             e.contactCooldown = 0.65;
+            if (player.hp + player.shield < hpBefore) {
+              if (e.type.id === 'ZOMBIE') player.applyStatus('SLOW', 1.5, 0.45);
+              if (e.type.id === 'GHOUL') { e.hp = Math.min(e.maxHp, e.hp + 8); this.addFloatingText(new FloatingText(e.x, e.y - 18, '+8', rgb(255, 90, 120), 11, 0.6)); }
+            }
             // Fledermaus-Biss heilt die Fledermaus
             if (e.type === EnemyType.BAT && player.hp + player.shield < hpBefore) {
               e.hp = Math.min(e.maxHp, e.hp + 6);
@@ -463,7 +476,10 @@
           if (hz.kind !== 'spores') this.addDecal(hz.x, hz.y, hz.radius * (hz.kind === 'arrows' ? 0.35 : 0.75), hz.color, 'scorch');
           if (hz.linger) this.spawnLingerZone(hz.linger);
           if (hz.hurtsPlayer) {
-            if (hz.damage > 0 && !player.isInvulnerable() && Math.hypot(player.x - hz.x, player.y - hz.y) <= hz.radius + player.radius * 0.7) this.damagePlayer(hz.damage, 0, 0, hz.level);
+            if (hz.damage > 0 && !player.isInvulnerable() && Math.hypot(player.x - hz.x, player.y - hz.y) <= hz.radius + player.radius * 0.7) {
+              this.damagePlayer(hz.damage, 0, 0, hz.level);
+              if (hz.playerStatus) player.applyStatus(hz.playerStatus, hz.playerStatusDuration, hz.playerStatusMagnitude);
+            }
           } else {
             for (const e of this.enemies.slice()) {
               if (!e.active || Math.hypot(e.x - hz.x, e.y - hz.y) > hz.radius + e.radius) continue;
@@ -675,6 +691,12 @@
 
     damageEnemy(e, amount, crit, kx, ky, textColor) {
       if (!e.active || amount <= 0) return;
+      if (e.reviving > 0) return;
+      // Irrlicht im Geistermodus: Treffer gehen durch
+      if (e.phased) {
+        if ((e.missTextCd || 0) <= this.runDurationSeconds) { e.missTextCd = this.runDurationSeconds + 0.6; this.addFloatingText(new FloatingText(e.x, e.y - e.radius - 12, CH.I18n.isDe() ? 'DANEBEN' : 'MISS', rgb(170, 255, 230), 11, 0.5)); }
+        return;
+      }
       const id = e.type.id;
       // Eismagierin-Spezial: eingefrorene Gegner nehmen 50 % mehr Schaden
       if (e.hasStatus('FREEZE') && this.player.heroClass.id === 'CRYOMANCER') amount *= 1.5;
@@ -723,6 +745,19 @@
 
     killEnemy(e) {
       const p = this.player;
+      // Steht wieder auf (Zombie/Grabritter)
+      if (e.reviveLeft > 0) {
+        e.reviveLeft--;
+        e.hp = e.maxHp * 0.5; e.reviving = 1.6; e.statusEffects.clear();
+        this.addFloatingText(new FloatingText(e.x, e.y - e.radius - 16, CH.I18n.isDe() ? 'STEHT WIEDER AUF!' : 'RISES AGAIN!', rgb(160, 255, 170), 13, 1.0));
+        this.particles.spawnBurst(e.x, e.y, 14, 30, 120, 4, 0.5, rgb(140, 255, 170), true);
+        return;
+      }
+      if (e.type.id === 'MAGMA_GOLEM') {
+        const hz = new CH.HazardZone(e.x, e.y, 88, 0.8, 26, true, rgb(255, 110, 40));
+        hz.kind = 'bomb'; hz.level = e.level;
+        this.spawnHazardZone(hz);
+      }
       e.active = false;
       this.totalKills++;
       this.stats.killsByType[e.type.id] = (this.stats.killsByType[e.type.id] || 0) + 1;
@@ -782,7 +817,7 @@
       // Jeder Schaden am Spieler stammt von Gegnern oder Fallen: hier zentral skalieren.
       // Gegner-Level zählt, mindestens aber die aktuelle Ebene (Fallen & Co. nutzen die Ebene).
       const L = Math.max(this.currentFloor, level || 0);
-      amount *= this.difficulty.enemyDamageMultiplier * (1 + (L - 1) * CH.Balance.FLOOR_DAMAGE_SCALING);
+      amount *= this.difficulty.enemyDamageMultiplier * (1 + (L - 1) * CH.Balance.FLOOR_DAMAGE_SCALING) * this.world.dmgMult;
       // Klingenwächter-Spezial: Bollwerk – 20 % weniger Schaden
       if (p.heroClass.id === 'VANGUARD') amount *= 0.8;
       // Alchemist im Riesentrank: 30 % weniger Schaden
@@ -810,7 +845,19 @@
       this.floatingTexts.push(new FloatingText(p.x, p.y - 22, '-' + Math.ceil(amount), rgb(255, 85, 85), 15, 0.75));
       this.particles.spawnBurst(p.x, p.y, 10, 50, 180, 4, 0.3, rgb(255, 80, 80), true);
       this.eventBus.publish('PlayerHurt', {});
-      if (p.hp <= 0) this.endRun(false);
+      if (p.hp <= 0 && !this.tryUndying()) this.endRun(false);
+    }
+
+    /** Welt-Fähigkeit „Untot“: einmal pro Ebene einen tödlichen Treffer überleben. */
+    tryUndying() {
+      const p = this.player;
+      if (p.undyingUsed || p.getUpgradeCount('UNDYING') <= 0) return false;
+      p.undyingUsed = true;
+      p.hp = p.maxHp * 0.3; p.invulnTimer = 2;
+      this.addFloatingText(new FloatingText(p.x, p.y - 30, CH.I18n.isDe() ? 'UNTOT!' : 'UNDYING!', rgb(140, 255, 200), 18, 1.2));
+      this.particles.spawnShockwave(p.x, p.y, 140, 0.5, rgb(140, 255, 200));
+      this.camera.addShake(0.4);
+      return true;
     }
 
     /** Schaden über Zeit am Spieler (Gift/Brand): skaliert wie normaler Schaden, aber ohne Rückstoß und Schutzzeit. */
@@ -818,15 +865,15 @@
       const p = this.player;
       if (this.runFinished || p.isDashing()) return;
       const L = Math.max(this.currentFloor, level || 0);
-      amount *= this.difficulty.enemyDamageMultiplier * (1 + (L - 1) * CH.Balance.FLOOR_DAMAGE_SCALING);
+      amount *= this.difficulty.enemyDamageMultiplier * (1 + (L - 1) * CH.Balance.FLOOR_DAMAGE_SCALING) * this.world.dmgMult;
       if (p.hasStatus('GIANT')) amount *= 0.7;
       let rem = amount;
       if (p.shield > 0) { const abs = Math.min(p.shield, rem); p.shield -= abs; rem -= abs; }
       p.shieldRegenDelay = Math.max(p.shieldRegenDelay, 2.0);
       this.stats.damageTaken += amount;
       if (rem > 0) p.hp = Math.max(0, p.hp - rem);
-      this.floatingTexts.push(new FloatingText(p.x + 10, p.y - 18, '-' + Math.max(1, Math.round(amount)), type === 'BURN' ? rgb(255, 150, 60) : rgb(140, 235, 90), 12, 0.6));
-      if (p.hp <= 0) this.endRun(false);
+      this.floatingTexts.push(new FloatingText(p.x + 10, p.y - 18, '-' + Math.max(1, Math.round(amount)), type === 'BURN' ? rgb(255, 150, 60) : type === 'DRAIN' ? rgb(140, 255, 200) : rgb(140, 235, 90), 12, 0.6));
+      if (p.hp <= 0 && !this.tryUndying()) this.endRun(false);
     }
 
     /** Giftpilz: Sporenwolke mit kurzer Vorwarnung, bleibt einige Sekunden und vergiftet. */
@@ -872,6 +919,8 @@
     getDifficulty() { return this.difficulty; }
     spawnProjectile(p) { this.pendingProjectiles.push(p); }
     spawnEnemy(e) { this.pendingEnemies.push(e); }
+    /** Farb-/Kachel-Thema: Welt 1 = 1–3, Lava = 11–13, Tote = 21–23. */
+    get themeId() { return (this.worldId - 1) * 10 + this.currentFloor; }
     spawnHazardZone(z) { this.pendingHazardZones.push(z); }
     spawnLingerZone(z) { this.lingerZones.push(z); }
     addFloatingText(t) { this.floatingTexts.push(t); }

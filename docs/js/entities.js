@@ -20,18 +20,18 @@
       description() { return CH.I18n.t('class.' + id + '.desc'); },
     };
   }
-  hero('VANGUARD', 110, 205, 26, 0.34, 0.14, 30, 4.5, 11.0, rgb(72, 168, 255), rgb(190, 232, 255));
-  hero('ARCANIST', 95, 198, 31, 0.72, 0.16, 10, 4.0, 12.0, rgb(174, 96, 255), rgb(102, 240, 255));
-  hero('SHADOWBLADE', 105, 252, 12, 0.19, 0.28, 0, 3.5, 10.0, rgb(58, 228, 168), rgb(210, 255, 120));
+  hero('VANGUARD', 100, 205, 19, 0.34, 0.14, 30, 4.5, 11.0, rgb(72, 168, 255), rgb(190, 232, 255));
+  hero('ARCANIST', 88, 198, 26, 0.72, 0.16, 10, 4.0, 12.0, rgb(174, 96, 255), rgb(102, 240, 255));
+  hero('SHADOWBLADE', 95, 252, 6.5, 0.19, 0.28, 0, 3.5, 10.0, rgb(58, 228, 168), rgb(210, 255, 120));
   // Seltene Kämpfer (Web-Version 1.5.0): im Shop kaufbar, einer ist am Anfang gratis
-  hero('BARBARIAN', 150, 205, 30, 0.50, 0.12, 0, 6.0, 13.0, rgb(196, 92, 52), rgb(255, 192, 112));
-  hero('RANGER', 92, 238, 18, 0.33, 0.22, 0, 6.5, 9.0, rgb(86, 166, 72), rgb(222, 255, 150));
-  hero('PALADIN', 115, 196, 23, 0.42, 0.10, 25, 6.0, 15.0, rgb(226, 194, 104), rgb(255, 250, 210));
+  hero('BARBARIAN', 135, 205, 30, 0.50, 0.12, 0, 6.0, 13.0, rgb(196, 92, 52), rgb(255, 192, 112));
+  hero('RANGER', 95, 238, 20, 0.33, 0.22, 0, 6.5, 9.0, rgb(86, 166, 72), rgb(222, 255, 150));
+  hero('PALADIN', 120, 196, 28, 0.4, 0.10, 25, 6.0, 15.0, rgb(226, 194, 104), rgb(255, 250, 210));
   // Neu in 2.0.0-web: vier Kämpfer mit ganz eigenen Mechaniken
-  hero('MONK', 108, 228, 10, 0.16, 0.18, 0, 5.0, 12.0, rgb(232, 140, 48), rgb(255, 232, 150));
-  hero('ALCHEMIST', 100, 210, 24, 0.62, 0.12, 10, 7.0, 14.0, rgb(96, 186, 84), rgb(255, 128, 220));
-  hero('CRYOMANCER', 90, 202, 20, 0.36, 0.14, 20, 8.0, 16.0, rgb(78, 160, 245), rgb(214, 246, 255));
-  hero('SUMMONER', 96, 204, 19, 0.42, 0.10, 15, 9.0, 16.0, rgb(84, 70, 108), rgb(140, 255, 170));
+  hero('MONK', 102, 228, 6.5, 0.16, 0.18, 0, 5.0, 12.0, rgb(232, 140, 48), rgb(255, 232, 150));
+  hero('ALCHEMIST', 105, 210, 26, 0.62, 0.12, 10, 7.0, 14.0, rgb(96, 186, 84), rgb(255, 128, 220));
+  hero('CRYOMANCER', 110, 202, 27, 0.36, 0.14, 20, 8.0, 16.0, rgb(78, 160, 245), rgb(214, 246, 255));
+  hero('SUMMONER', 115, 204, 26, 0.42, 0.10, 15, 9.0, 16.0, rgb(84, 70, 108), rgb(140, 255, 170));
   CH.HeroClass = HeroClass;
   CH.HERO_CLASSES = ['VANGUARD', 'ARCANIST', 'SHADOWBLADE', 'BARBARIAN', 'RANGER', 'PALADIN', 'MONK', 'ALCHEMIST', 'CRYOMANCER', 'SUMMONER'].map(id => HeroClass[id]);
 
@@ -100,7 +100,9 @@
     isMaxed(u, player) { return !!player && player.getUpgradeCount(u.id) >= this.maxStacks(u); },
     /** Zieht `count` verschiedene Fähigkeiten; volle (z. B. 5/5) werden ausgelassen. */
     rollChoices(rng, count, player) {
-      const pool = ALL_UPGRADES.filter(u => !this.isMaxed(u, player));
+      // volle Fähigkeiten und Fähigkeiten anderer Welten fallen weg
+      const wid = (player && player.worldId) || 1;
+      const pool = this.all.filter(u => !this.isMaxed(u, player) && (!u.world || u.world === wid));
       const picked = [];
       while (picked.length < count && pool.length) {
         let total = 0;
@@ -1017,6 +1019,13 @@
       if (this.life <= 0) { this.active = false; return; }
       this.trail.push(this.x, this.y);
       if (this.trail.length > 16) this.trail.splice(0, 2);
+      // Seelenkugeln (Irrlicht) folgen dem Spieler ein wenig
+      if (this.enemyHoming && !this.fromPlayer) {
+        const pl = world.getPlayer(), speed = Math.hypot(this.vx, this.vy);
+        const des = new Vec(pl.x - this.x, pl.y - this.y).normalize().scale(speed), turn = Math.min(1, dt * this.enemyHoming);
+        this.vx += (des.x - this.vx) * turn; this.vy += (des.y - this.vy) * turn;
+        const ns = Math.hypot(this.vx, this.vy); if (ns > 1e-4) { this.vx = this.vx / ns * speed; this.vy = this.vy / ns * speed; }
+      }
       if (this.homing && this.fromPlayer) {
         let nearest = null, best = 280 * 280;
         for (const e of world.getEnemies()) {
@@ -1760,7 +1769,11 @@
         case 'BAT': this.behavior = new BatBehavior(speedScale); break;
         case 'FROST_MAGE': this.behavior = new FrostMageBehavior(speedScale); break;
         case 'SHIELD_KNIGHT': this.behavior = new ShieldKnightBehavior(speedScale); break;
-        default: this.behavior = new BossBehavior(speedScale);
+        default: {
+          // Monster und Bosse der anderen Welten kommen aus worlds.js
+          const B = CH.WORLD_BEHAVIORS && CH.WORLD_BEHAVIORS[type.id];
+          this.behavior = B ? new B(speedScale) : new BossBehavior(speedScale);
+        }
       }
     }
 
@@ -1783,6 +1796,12 @@
       if (this.contactCooldown > 0) this.contactCooldown = Math.max(0, this.contactCooldown - dt);
       if (this.pathRecalcTimer > 0) this.pathRecalcTimer = Math.max(0, this.pathRecalcTimer - dt);
       if (this.chillTimer > 0) { this.chillTimer -= dt; if (this.chillTimer <= 0) this.chill = 0; }
+      // Steht gerade wieder auf (Zombie, Grabritter): liegt still und ist unverwundbar
+      if (this.reviving > 0) {
+        this.reviving -= dt;
+        if (this.reviving <= 0) world.getParticles().spawnShockwave(this.x, this.y, this.radius * 2.4, 0.3, this.type.color);
+        return;
+      }
 
       const player = world.getPlayer();
       if (!this.alerted) {
@@ -1808,4 +1827,5 @@
     }
   }
   CH.Enemy = Enemy;
+  CH.AI = { moveEnemy, moveTargetAlongPath };
 })();

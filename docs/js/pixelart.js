@@ -561,6 +561,196 @@
           s.rect(sx0 + 1, 13, 3, 3, Cl); s.set(sx0 + 2, 14, GOLD);
         }), ax: 11, ay: 24 };
       }
+
+      // ================================================================ Lava-Welt
+      case 'LAVA_SLIME': {
+        const hop = e.hop || 0, sq = Math.round(hop * 2);
+        return { s: build(`lslime:${sq}`, 22, 18, (s) => {
+          const L = col(255, 120, 40), D = col(150, 40, 20), Y = col(255, 210, 90);
+          s.ell(11, 11 + sq, 10, 7 - sq, D);
+          s.ell(11, 10 + sq, 9, 6 - sq, L);
+          for (const [x, y] of [[6, 9], [14, 12], [10, 14], [16, 8]]) s.set(x, y + sq, GLOW(Y));
+          s.rect(4, 15, 3, 2, D); s.rect(15, 15, 2, 2, D);
+          s.rect(7, 8 + sq, 2, 3, BLACK); s.rect(13, 8 + sq, 2, 3, BLACK); s.set(8, 8 + sq, GLOW(Y)); s.set(14, 8 + sq, GLOW(Y));
+          s.line(6, 7 + sq, 9, 8 + sq, BLACK); s.line(16, 7 + sq, 13, 8 + sq, BLACK);
+        }), ax: 11, ay: 17 };
+      }
+      case 'SALAMANDER': {
+        const f = Math.floor(t * 12 + e.animOffset) % 2, open = (e.windup || 0) > 0 ? 1 : 0;
+        return { s: build(`sala:${f}:${open}`, 28, 14, (s) => {
+          const B = col(230, 80, 40), D = col(150, 40, 20), Y = col(255, 200, 80);
+          s.poly([[0, 8], [7, 6], [8, 9]], D); // Schwanz
+          s.ell(12, 8, 7, 3.4, B);
+          for (let x = 7; x < 18; x += 3) s.set(x, 5, Y);
+          s.rect(8, 10 + f, 2, 3, D); s.rect(15, 10 + (1 - f), 2, 3, D);
+          s.ell(21, 7, 5, 3, B);
+          s.set(23, 5, GLOW(Y)); s.set(22, 5, BLACK);
+          if (open) { s.rect(24, 8, 4, 1, BLACK); s.set(27, 7, GLOW(Y)); s.set(27, 9, GLOW(col(255, 120, 40))); }
+          else s.rect(23, 8, 3, 1, D);
+        }), ax: 13, ay: 13 };
+      }
+      case 'FIRE_SKULL': {
+        const f = Math.floor(t * 10 + e.animOffset) % 3;
+        return { s: build(`fskull:${f}`, 18, 22, (s) => {
+          const B = col(236, 228, 206), Fl = col(255, 150, 50), Y = col(255, 230, 120);
+          for (let i = 0; i < 6; i++) { const h = 4 + ((i + f) % 3) * 2; s.rect(3 + i * 2, 8 - h, 2, h, GLOW(i % 2 ? Fl : Y)); }
+          s.disc(9, 12, 6.5, B);
+          s.rect(6, 17, 7, 3, B);
+          s.rect(5, 10, 3, 3, BLACK); s.rect(11, 10, 3, 3, BLACK);
+          s.set(6, 11, GLOW(Fl)); s.set(12, 11, GLOW(Fl));
+          s.set(9, 14, BLACK); s.rect(7, 18, 1, 2, BLACK); s.rect(9, 18, 1, 2, BLACK); s.rect(11, 18, 1, 2, BLACK);
+        }), ax: 9, ay: 21, fly: true };
+      }
+      case 'IMP': {
+        const f = Math.floor(t * 10 + e.animOffset) % 2;
+        return { s: build(`imp:${f}`, 20, 22, (s) => {
+          const R = col(200, 50, 60), D = col(120, 24, 36), Y = col(255, 210, 90);
+          s.poly([[2, 6 + f * 2], [7, 9], [6, 13]], D); s.poly([[18, 6 + f * 2], [13, 9], [14, 13]], D); // Flügel
+          s.rect(7, 13, 6, 6, R); s.rect(7, 19, 2, 3, D); s.rect(11, 19, 2, 3, D);
+          s.disc(10, 9, 4, R);
+          s.set(7, 4, D); s.set(6, 3, D); s.set(13, 4, D); s.set(14, 3, D); // Hörner
+          s.set(9, 9, GLOW(Y)); s.set(11, 9, GLOW(Y)); s.rect(9, 11, 3, 1, BLACK);
+          s.line(13, 18, 17, 20, D); s.set(18, 19, D);
+          s.disc(4, 15, 2, GLOW(col(255, 140, 50))); s.set(4, 14, GLOW(Y));
+        }), ax: 10, ay: 21, fly: true };
+      }
+      case 'MAGMA_GOLEM': {
+        const f = Math.floor(t * 4 + e.animOffset) % 2, stomp = (e.windup || 0) > 0 ? 1 : 0;
+        return { s: build(`mgolem:${f}:${stomp}`, 28, 28, (s) => {
+          const S = col(70, 44, 40), Sd = col(48, 30, 28), L = col(255, 120, 40), Y = col(255, 210, 90);
+          s.rect(7, 22 - f, 5, 6, Sd); s.rect(16, 22 - (1 - f), 5, 6, Sd);
+          s.ell(14, 15, 10, 8, S);
+          s.ell(14, 8, 6, 5, S);
+          const ay = stomp ? 6 : 0;
+          s.ell(3, 13 - ay / 2, 3, 6, Sd); s.ell(25, 13 - ay / 2, 3, 6, Sd);
+          s.rect(1, 18 - ay, 5, 4, S); s.rect(22, 18 - ay, 5, 4, S);
+          for (const [a, b, c2, d] of [[8, 12, 12, 19], [18, 10, 15, 17], [13, 4, 15, 9], [20, 16, 22, 20]]) s.line(a, b, c2, d, GLOW(L));
+          s.set(14, 15, GLOW(Y)); s.set(10, 16, GLOW(Y));
+          s.rect(10, 7, 3, 2, GLOW(Y)); s.rect(15, 7, 3, 2, GLOW(Y));
+        }), ax: 14, ay: 27 };
+      }
+      case 'ASH_PRIEST': {
+        const cast = (e.casting || 0) > 0 ? 1 : 0;
+        return { s: build(`ash:${cast}`, 20, 27, (s) => {
+          const Rb = col(70, 64, 66), Rl = col(150, 140, 140), O = col(255, 140, 50);
+          s.poly([[5, 11], [13, 11], [16, 26], [2, 26]], Rb);
+          s.rect(8, 11, 2, 15, O); s.rect(3, 25, 13, 1, Rl);
+          s.disc(9, 7, 5, Rb); s.ell(10, 8, 3, 3, BLACK);
+          s.set(9, 8, GLOW(O)); s.set(11, 8, GLOW(O));
+          s.rect(17, 5, 1, 21, col(90, 70, 60));
+          s.disc(17, 4, 2.5, GLOW(cast ? col(255, 220, 120) : O));
+          for (const [x, y] of [[2, 4], [4, 1], [15, 0]]) s.set(x, y, col(120, 110, 110));
+        }), ax: 9, ay: 26 };
+      }
+      case 'BOSS_IGNAR': {
+        const f = Math.floor(t * 5) % 2, open = (e.windup || 0) > 0 || (e.breathing) ? 1 : 0;
+        return { s: build(`ignar:${f}:${open}:${e.bossPhase}`, 40, 36, (s) => {
+          const B = e.bossPhase === 2 ? col(200, 50, 30) : col(170, 60, 36), D = col(100, 30, 20), Y = col(255, 210, 90), L = col(255, 130, 40);
+          // Flügel
+          s.poly([[14, 12], [2, 2 + f * 2], [0, 14], [4, 12], [6, 18], [14, 20]], D);
+          s.poly([[26, 12], [38, 2 + f * 2], [40, 14], [36, 12], [34, 18], [26, 20]], D);
+          s.ell(20, 22, 10, 9, B);
+          s.ell(20, 24, 6, 6, col(240, 170, 90));
+          s.rect(12, 29, 5, 6, D); s.rect(23, 29, 5, 6, D);
+          s.disc(20, 10, 7, B);
+          // Hörner
+          s.line(14, 6, 11, 0, col(230, 220, 200)); s.line(26, 6, 29, 0, col(230, 220, 200));
+          s.rect(16, 9, 3, 2, GLOW(Y)); s.rect(22, 9, 3, 2, GLOW(Y));
+          if (open) { s.rect(16, 14, 9, 3, BLACK); s.rect(17, 15, 7, 1, GLOW(L)); }
+          else s.rect(17, 14, 7, 1, D);
+          for (const [x, y] of [[14, 20], [26, 23], [20, 30]]) s.set(x, y, GLOW(L));
+        }), ax: 20, ay: 35, scale: 1.55 };
+      }
+      // ================================================================ Welt der Toten
+      case 'ZOMBIE': {
+        const f = Math.floor(t * 4 + e.animOffset) % 2;
+        return { s: build(`zombie:${f}`, 20, 25, (s) => {
+          const Sk = col(120, 150, 100), Cl = col(80, 70, 90), D = col(60, 50, 50);
+          s.rect(6, 19 - f, 3, 6, D); s.rect(11, 19 - (1 - f), 3, 6, D);
+          s.rect(5, 11, 10, 9, Cl); s.rect(6, 16, 3, 2, col(110, 40, 40)); s.set(12, 13, Sk);
+          s.rect(10, 12, 9, 3, Sk); s.rect(12, 9, 2, 3, Sk); // Arme nach vorne
+          s.disc(10, 7, 4.5, Sk);
+          s.set(9, 6, BLACK); s.set(12, 6, GLOW(col(255, 230, 120))); s.rect(10, 9, 3, 1, col(60, 30, 30));
+          s.set(7, 3, D); s.set(8, 2, D);
+        }), ax: 10, ay: 24 };
+      }
+      case 'GHOUL': {
+        const f = Math.floor(t * 10 + e.animOffset) % 2, crouch = (e.windup || 0) > 0 ? 2 : 0;
+        return { s: build(`ghoul:${f}:${crouch}`, 22, 20, (s) => {
+          const Sk = col(160, 150, 130), D = col(100, 90, 80);
+          s.rect(4, 15 - f, 3, 5, D); s.rect(13, 15 - (1 - f), 3, 5, D);
+          s.ell(10, 11 + crouch / 2, 7, 4, Sk);
+          for (let x = 5; x < 15; x += 2) s.set(x, 9 + crouch / 2, D);
+          s.disc(17, 9 + crouch, 3.5, Sk);
+          s.set(18, 8 + crouch, GLOW(col(255, 60, 60))); s.rect(17, 11 + crouch, 4, 1, BLACK); s.set(19, 12 + crouch, WHITE);
+          s.line(14, 13, 20, 16, D); s.set(21, 16, WHITE);
+        }), ax: 10, ay: 19 };
+      }
+      case 'WISP': {
+        const f = Math.floor(t * 8 + e.animOffset) % 3;
+        return { s: build(`wisp:${f}`, 16, 20, (s) => {
+          const G = col(140, 255, 220), L = col(220, 255, 245);
+          s.disc(8, 8, 5.5, GLOW(G));
+          s.disc(8, 8, 3, GLOW(L));
+          for (let i = 0; i < 3; i++) s.rect(5 + i * 2, 13, 2, 3 + ((i + f) % 3) * 2, GLOW(G));
+          s.set(7, 7, BLACK); s.set(9, 7, BLACK);
+        }, { outline: false }), ax: 8, ay: 19, fly: true, wisp: true };
+      }
+      case 'BONE_MAGE': {
+        const aim = e.telegraphing ? 1 : 0;
+        return { s: build(`bmage:${aim}`, 20, 27, (s) => {
+          const R = col(60, 50, 70), B = col(226, 220, 200), G = col(140, 255, 170);
+          s.poly([[5, 12], [13, 12], [16, 26], [2, 26]], R);
+          for (let y = 14; y < 24; y += 3) s.rect(7, y, 4, 1, B);
+          s.disc(9, 8, 5, R); s.ell(10, 9, 3, 3, B);
+          s.set(9, 9, GLOW(G)); s.set(11, 9, GLOW(G)); s.rect(9, 11, 3, 1, BLACK);
+          s.rect(17, 4, 1, 22, B); s.disc(17, 3, 2.5, B); s.set(17, 3, GLOW(aim ? WHITE : G));
+        }), ax: 9, ay: 26 };
+      }
+      case 'BANSHEE': {
+        const f = Math.floor(t * 6 + e.animOffset) % 2, scream = (e.casting || 0) > 0 ? 1 : 0;
+        return { s: build(`banshee:${f}:${scream}`, 20, 26, (s) => {
+          const W2 = col(200, 225, 255), D = col(120, 150, 200), Hr = col(240, 240, 250);
+          s.poly([[4, 10], [16, 10], [18, 24], [2, 24]], W2);
+          for (let x = 2; x < 18; x++) if ((x + f) % 3 === 0) s.set(x, 25, W2);
+          s.disc(10, 8, 5, W2);
+          s.rect(4, 5, 2, 12, Hr); s.rect(14, 5, 2, 12, Hr); s.rect(5, 3, 10, 2, Hr);
+          s.rect(8, 7, 2, 2, BLACK); s.rect(11, 7, 2, 2, BLACK);
+          if (scream) s.ell(10, 12, 2, 2, BLACK); else s.rect(9, 11, 3, 1, D);
+        }), ax: 10, ay: 25, alpha: true };
+      }
+      case 'GRAVE_KNIGHT': {
+        const f = Math.floor(t * 6 + e.animOffset) % 2, sw = (e.windup || 0) > 0 ? 1 : 0;
+        return { s: build(`gknight:${f}:${sw}`, 26, 26, (s) => {
+          const A = col(90, 100, 120), Ad = col(60, 66, 84), G = col(140, 255, 170), Cl = col(60, 40, 70);
+          s.rect(7, 20 - f, 3, 5, Ad); s.rect(12, 20 - (1 - f), 3, 5, Ad);
+          s.poly([[4, 11], [18, 11], [19, 22], [3, 22]], Cl);
+          s.rect(6, 11, 10, 8, A); s.rect(6, 11, 10, 1, col(140, 150, 170));
+          s.disc(11, 7, 4.5, A);
+          s.rect(10, 6, 5, 1, BLACK); s.set(11, 6, GLOW(G)); s.set(13, 6, GLOW(G));
+          s.rect(9, 1, 1, 3, Ad); s.rect(13, 1, 1, 3, Ad);
+          // großes Schwert
+          if (sw) { s.rect(14, 0, 2, 14, col(170, 180, 200)); s.rect(12, 13, 6, 1, Ad); }
+          else { s.line(16, 18, 25, 4, col(170, 180, 200)); s.rect(15, 17, 4, 1, Ad); }
+        }), ax: 11, ay: 25 };
+      }
+      case 'BOSS_MORWEN': {
+        const f = Math.floor(t * 4) % 2, dr = e.draining ? 1 : 0;
+        return { s: build(`morwen:${f}:${dr}:${e.bossPhase}`, 36, 40, (s) => {
+          const R = col(40, 36, 60), Rl = col(90, 70, 120), G = col(140, 255, 200), B = col(226, 220, 205);
+          s.poly([[10, 14], [26, 14], [33, 38], [3, 38]], R);
+          for (let x = 3; x < 33; x += 2) if ((x / 2 + f) % 2) s.set(x, 39, R);
+          s.rect(16, 14, 4, 24, Rl); s.rect(4, 37, 28, 1, G);
+          s.rect(6, 15, 4, 12, R); s.rect(26, 15, 4, 12, R);
+          s.disc(18, 9, 6, B);
+          s.rect(15, 8, 2, 2, GLOW(G)); s.rect(20, 8, 2, 2, GLOW(G)); s.rect(16, 12, 4, 1, BLACK);
+          // Krone
+          for (const x of [12, 15, 18, 21, 24]) s.rect(x, 1 + (x % 2), 2, 3, GOLD);
+          s.rect(12, 3, 14, 1, GOLD); s.set(18, 2, GLOW(G));
+          // Hände mit Seelenfeuer
+          s.disc(5, 27, 2.5, GLOW(dr ? WHITE : G)); s.disc(31, 27, 2.5, GLOW(dr ? WHITE : G));
+        }), ax: 18, ay: 39, scale: 1.5, alphaBoss: e.bossPhase === 2 };
+      }
       default: { // Malakor
         const p2 = e.bossPhase === 2 ? 1 : 0;
         return { s: build(`boss:${p2}:${C.k}`, 36, 36, (s) => {
@@ -582,7 +772,27 @@
     const flip = Math.cos(e.facingAngle) < 0;
     if (d.center) { blit(ctx, d.s, sx, sy, d.ax, d.ay, false, flash); return d; }
     const baseY = sy + e.radius * 0.7 - (d.lift || 0);
-    const sc = e.elite ? 1.15 : 1;
+    const sc = (e.elite ? 1.15 : 1) * (d.scale || 1);
+    // Steht gerade wieder auf: liegt am Boden
+    if (e.reviving > 0) {
+      ctx.save(); ctx.translate(sx, baseY - 4); ctx.rotate(-Math.PI / 2 * Math.min(1, e.reviving / 0.4));
+      ctx.globalAlpha *= 0.85;
+      blit(ctx, d.s, 0, 0, d.ax, d.ay, flip, flash, sc);
+      ctx.restore(); ctx.globalAlpha = 1;
+      return d;
+    }
+    if (d.wisp) {
+      ctx.globalAlpha *= e.phased ? 0.18 : 0.95;
+      blit(ctx, d.s, sx, baseY - 10 + Math.sin(t * 5 + e.animOffset) * 3, d.ax, d.ay, flip, flash, sc);
+      ctx.globalAlpha = 1;
+      return d;
+    }
+    if (d.alphaBoss) {
+      ctx.globalAlpha *= 0.8 + 0.15 * Math.sin(t * 6);
+      blit(ctx, d.s, sx, baseY, d.ax, d.ay, flip, flash, sc);
+      ctx.globalAlpha = 1;
+      return d;
+    }
     if (d.fly) {
       blit(ctx, d.s, sx, baseY - 10 + Math.sin(t * 9 + e.animOffset) * 3, d.ax, d.ay, flip, flash, sc);
       return d;
@@ -747,10 +957,21 @@
             set(sx + x, sy + y, c);
           }
         }
-        if (v === 4 || v === 5) { let x = 4 + Math.floor(R() * 12), y = 4 + Math.floor(R() * 12); for (let i = 0; i < 9; i++) { set(x, y, add(th.floor, -30)); x += R() < 0.5 ? 1 : 0; y += R() < 0.6 ? 1 : -1; } }
+        if (v === 4 || v === 5) { let x = 4 + Math.floor(R() * 12), y = 4 + Math.floor(R() * 12); for (let i = 0; i < 9; i++) { set(x, y, th.decal === 'lava' ? (i % 2 ? [220, 80, 20] : [160, 50, 20]) : add(th.floor, -30)); x += R() < 0.5 ? 1 : 0; y += R() < 0.6 ? 1 : -1; } }
         if (v === 6 || v === 7) {
           const cx = 5 + Math.floor(R() * 12), cy = 5 + Math.floor(R() * 12);
           if (th.decal === 'moss') { for (let i = 0; i < 14; i++) set(cx + Math.floor((R() - 0.5) * 7), cy + Math.floor((R() - 0.5) * 5), R() < 0.5 ? [96, 150, 70] : [120, 176, 84]); }
+          else if (th.decal === 'lava') {
+            // glühende Risse
+            let x = cx - 4, y = cy;
+            for (let i = 0; i < 9; i++) { set(x, y, i % 3 ? [255, 120, 40] : [255, 200, 90]); set(x, y + 1, [120, 30, 10], 0.7); x += 1; y += R() < 0.5 ? 1 : -1; }
+            set(cx, cy - 2, [255, 160, 60], 0.8);
+          }
+          else if (th.decal === 'ecto') {
+            // grüne Seelenpfütze und Knochensplitter
+            for (let i = 0; i < 12; i++) set(cx + Math.floor((R() - 0.5) * 7), cy + Math.floor((R() - 0.5) * 4), R() < 0.5 ? [90, 200, 140] : [130, 255, 180], 0.75);
+            set(cx + 4, cy - 3, [210, 204, 186]); set(cx + 5, cy - 3, [210, 204, 186]);
+          }
           else if (th.decal === 'crystal') { for (let i = 0; i < 3; i++) { const bx = cx + i * 3 - 3, h = 3 + Math.floor(R() * 3); for (let k = 0; k < h; k++) set(bx, cy - k, k === h - 1 ? [220, 250, 255] : [100, 220, 255]); set(bx + 1, cy, [60, 150, 200]); } }
           else { const c = [200, 90, 230]; for (let k = -3; k <= 3; k++) { set(cx + k, cy, c, 0.7); set(cx, cy + k, c, 0.7); } set(cx - 2, cy - 2, c, 0.6); set(cx + 2, cy + 2, c, 0.6); }
         }
@@ -808,7 +1029,8 @@
 
   // ------------------------------------------------------------------ Pixel-Deko (Wände & Boden)
   function decorSprite(kind, floorN) {
-    const accent = floorN === 2 ? col(110, 230, 255) : col(230, 110, 255);
+    const thc = CH.themeColors ? CH.themeColors(floorN) : null;
+    const accent = thc && floorN > 3 ? col(thc.accent[0], thc.accent[1], thc.accent[2]) : floorN === 2 ? col(110, 230, 255) : col(230, 110, 255);
     switch (kind) {
       case 'webL': case 'webR': return build('web:' + kind, 12, 12, (s) => {
         const c = col(220, 224, 232);
@@ -827,7 +1049,9 @@
       case 'banner0': case 'banner1': case 'banner2': case 'banner3': case 'banner': {
         const v = kind === 'banner' ? 0 : +kind[6];
         // Farben je Ebene, jedes Muster etwas anders getönt
-        const base = floorN === 1 ? [col(160, 36, 46), col(140, 30, 40), col(170, 60, 30), col(120, 28, 60)]
+        const base = floorN > 20 ? [col(40, 70, 60), col(60, 60, 70), col(30, 50, 60), col(90, 30, 60)]
+          : floorN > 10 ? [col(40, 26, 24), col(170, 50, 20), col(120, 30, 20), col(60, 40, 36)]
+          : floorN === 1 ? [col(160, 36, 46), col(140, 30, 40), col(170, 60, 30), col(120, 28, 60)]
           : floorN === 2 ? [col(36, 74, 160), col(30, 100, 130), col(56, 60, 150), col(160, 36, 46)]
           : [col(118, 32, 128), col(150, 30, 60), col(70, 30, 110), col(36, 74, 160)];
         const c = base[v];
@@ -1005,6 +1229,10 @@
       case 'axe': return weaponSprite('BARBARIAN', C).s;
       case 'hammer': return weaponSprite('PALADIN', col(255, 235, 150)).s;
       case 'skull': return build('pj:skull', 7, 7, (s) => { s.disc(3, 3, 3, GLOW(col(200, 130, 255))); s.set(2, 3, BLACK); s.set(4, 3, BLACK); s.rect(2, 5, 3, 1, col(90, 30, 140)); s.set(2, 1, GLOW(WHITE)); });
+      case 'fireball': return build('pj:fb', 11, 9, (s) => { s.disc(6, 4.5, 3.6, GLOW(col(255, 130, 40))); s.disc(6.5, 4.5, 2, GLOW(col(255, 220, 110))); s.line(0, 4, 3, 4, GLOW(col(255, 100, 30))); s.set(1, 2, GLOW(col(255, 140, 50))); s.set(1, 6, GLOW(col(255, 140, 50))); }, { outline: false });
+      case 'flame': return build('pj:flame', 7, 7, (s) => { s.disc(3, 3, 3, GLOW(col(255, 120, 40))); s.disc(3.5, 3, 1.5, GLOW(col(255, 230, 120))); }, { outline: false });
+      case 'bone': return build('pj:bone', 16, 5, (s) => { const B = col(232, 226, 206); s.rect(2, 2, 11, 1, B); s.rect(0, 1, 2, 3, B); s.poly([[12, 0], [16, 2], [12, 4]], B); s.set(1, 0, B); s.set(1, 4, B); }, { outlineColor: col(50, 40, 40) });
+      case 'soulE': return build('pj:soulE:' + C.k, 9, 9, (s) => { s.disc(4.5, 4.5, 3.6, GLOW(C)); s.disc(4.5, 4.5, 1.8, GLOW(WHITE)); s.set(3, 3, BLACK); s.set(6, 3, BLACK); }, { outline: false });
       case 'chi': return build('pj:chi:' + C.k, 9, 13, (s) => {
         for (let y = 0; y < 13; y++) { const x = Math.round(5 - Math.abs(y - 6) * 0.7); s.set(x, y, GLOW(C)); s.set(x + 1, y, GLOW(lit(C, 0.5))); s.set(x + 2, y, GLOW(WHITE)); s.set(x - 1, y, GLOW(drk(C, 0.2))); }
       }, { outline: false });

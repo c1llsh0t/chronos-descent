@@ -242,6 +242,17 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 2.3.0-web – Drei Welten & neue Balance
+
+**Neue Welten** (Lobby: Knopf „Welt“ oder Taste W). Jede Welt hat eigene Monster, einen eigenen Boss, eigene Farben und eigene Fähigkeiten:
+- **Chronos-Gewölbe** – das bisherige Spiel mit Malakor.
+- **Lava-Welt** (HP ×1,25, Schaden ×1,15, Lobby-Gold ×1,5): Magmaschleim (brennende Pfützen), Salamander (Feuerkegel), Flammenschädel (Sturzflug mit Feuerspur), Feuerteufel (Feuerbälle, Teleport), Lavagolem (Lava-Stampfer, explodiert beim Tod), Aschepriester (Meteore). Boss **Ignar, der Glutfürst**: Feueratem, Meteorregen, Feuerring, ab 50 % Lava-Ausbrüche.
+- **Welt der Toten** (HP ×1,5, Schaden ×1,3, Lobby-Gold ×2): Zombie (verlangsamt, steht manchmal wieder auf), Ghul (Sprung, heilt sich), Irrlicht (wird unsichtbar und unverwundbar), Knochenmagier (Knochenspeer, erweckt Zombies), Banshee (Schrei verlangsamt), Grabritter (Schwerthieb, steht immer einmal wieder auf). Boss **Morwen, Königin der Toten**: Seelenspirale, Lebensentzug, Zombies, ab 50 % Teleport und Seelenringe.
+- Freischalten: Sieg in der vorherigen Welt – oder mit Lobby-Gold kaufen (900 / 1600).
+- **Welt-Fähigkeiten** (nur in ihrer Welt): Glutherz, Lavaspur, Vulkankern (Lava); Seelenernte, Geisterbegleiter, Untot (Tote).
+
+**Balance:** Alle Kämpfer sind etwas schwächer, und die Seltenheit zählt jetzt wirklich: gewöhnliche Kämpfer am schwächsten, legendäre am stärksten (z. B. Klingenwächter 100 HP / 19 Schaden, Eismagierin 110 HP / 27 Schaden).
+
 ## Änderungen in Version 2.2.0-web – Grenzen für Fähigkeiten
 
 Jede Fähigkeit kann man pro Run nur noch begrenzt oft haben – Händler-Käufe und Stufenaufstiege zählen zusammen: **Gewöhnlich 5×, Selten 4×, Episch 3×, Legendär 1×**. Karten, Händler und die Relikt-Liste zeigen das als „2/4“. Volle Fähigkeiten kommen nicht mehr; beim Händler steht „MAX“. Ist wirklich alles voll, gibt es beim Stufenaufstieg +30 % HP und +30 Gold.

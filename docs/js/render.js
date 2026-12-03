@@ -214,7 +214,16 @@
     1: { id: 1, floor: [38, 37, 48], wallTop: [58, 57, 74], wallFront: [46, 44, 60], decal: 'moss', accent: [110, 170, 90], dust: [255, 190, 120] },
     2: { id: 2, floor: [34, 40, 55], wallTop: [52, 63, 88], wallFront: [38, 47, 67], decal: 'crystal', accent: [100, 225, 255], dust: [140, 225, 255] },
     3: { id: 3, floor: [44, 28, 46], wallTop: [74, 42, 72], wallFront: [52, 28, 52], decal: 'rune', accent: [225, 95, 255], dust: [235, 130, 255] },
+    // Lava-Welt: dunkler Basalt mit glühenden Rissen
+    11: { id: 11, floor: [44, 32, 30], wallTop: [72, 46, 40], wallFront: [56, 34, 30], decal: 'lava', accent: [255, 130, 50], dust: [255, 150, 70], fog: [255, 110, 50] },
+    12: { id: 12, floor: [40, 28, 28], wallTop: [78, 40, 34], wallFront: [58, 30, 26], decal: 'lava', accent: [255, 110, 40], dust: [255, 130, 60], fog: [255, 90, 40] },
+    13: { id: 13, floor: [36, 24, 26], wallTop: [70, 34, 34], wallFront: [52, 24, 26], decal: 'lava', accent: [255, 90, 40], dust: [255, 110, 60], fog: [255, 70, 50] },
+    // Welt der Toten: kalter grauer Stein mit grünem Seelenleuchten
+    21: { id: 21, floor: [36, 40, 40], wallTop: [60, 66, 66], wallFront: [44, 48, 50], decal: 'ecto', accent: [130, 255, 180], dust: [160, 255, 200], fog: [120, 220, 170] },
+    22: { id: 22, floor: [32, 36, 40], wallTop: [56, 62, 70], wallFront: [40, 44, 52], decal: 'ecto', accent: [140, 240, 220], dust: [170, 255, 230], fog: [120, 200, 200] },
+    23: { id: 23, floor: [30, 30, 38], wallTop: [56, 54, 70], wallFront: [40, 38, 52], decal: 'ecto', accent: [150, 255, 200], dust: [190, 255, 220], fog: [130, 210, 190] },
   };
+  CH.themeColors = (id) => THEMES[id] || THEMES[1];
 
   function mulberry(seed) {
     let a = seed >>> 0;
@@ -536,7 +545,7 @@
       g.fillRect(0, 0, W, H);
       const map = session.map, cam = session.camera;
       const camX = cam.getX(), camY = cam.getY();
-      const floorN = session.currentFloor;
+      const floorN = session.themeId || session.currentFloor;
       const theme = THEMES[floorN] || THEMES[1];
       const T = texFor(floorN);
       const minTx = Math.max(0, Math.floor(camX / TS) - 1);
@@ -665,7 +674,7 @@
           glow(ctx, C_TORCH, sx + 20, sy + 8, 70, 0.12);
           ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
         } else {
-          const c = theme.decal === 'crystal' ? rgb(110, 230, 255) : rgb(230, 110, 255);
+          const c = rgb(theme.accent[0], theme.accent[1], theme.accent[2]);
           ctx.globalCompositeOperation = 'lighter';
           glow(ctx, c, sx + TS / 2, sy + TS - 8, 34, 0.25 + 0.1 * Math.sin(time * 2 + wx));
           ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
@@ -703,13 +712,22 @@
       const ctx = g.ctx;
       const map = session.map, cam = session.camera;
       const camX = cam.getX(), camY = cam.getY();
-      const theme = THEMES[session.currentFloor] || THEMES[1];
+      const theme = THEMES[session.themeId || session.currentFloor] || THEMES[1];
       const pl = session.player;
       const visible = (wx, wy) => map.getVisibility(map.worldToTile(wx), map.worldToTile(wy)) === Vis.VISIBLE;
       // 10) Lebensbalken, Statussymbole, Elite-Kronen
       for (const e of session.enemies) {
         if (!e.active || !visible(e.x, e.y)) continue;
         this.enemyOverlay(ctx, e, e.x - camX, e.y - camY, time, session.currentFloor);
+        if (e.draining) {
+          // Lebensentzug: grüner Strahl vom Boss zum Spieler
+          const P = session.player, x1 = e.x - camX, y1 = e.y - camY - 20, x2 = P.x - camX, y2 = P.y - camY - 6;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(140,255,200,0.35)'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          ctx.strokeStyle = 'rgba(230,255,240,0.9)'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.lineDashOffset = -time * 60;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+          ctx.restore();
+        }
       }
 
       // 11) Glut & Staub
@@ -975,7 +993,7 @@
     }
 
     fog(ctx, camX, camY, t, theme) {
-      const c = theme.id === 1 ? rgb(150, 160, 190) : theme.id === 2 ? rgb(110, 190, 230) : rgb(170, 100, 200);
+      const c = theme.fog ? rgb(theme.fog[0], theme.fog[1], theme.fog[2]) : theme.id === 1 ? rgb(150, 160, 190) : theme.id === 2 ? rgb(110, 190, 230) : rgb(170, 100, 200);
       ctx.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 5; i++) {
         const px = ((i * 337 + t * (6 + i % 3 * 3) - camX * 0.6) % (W + 400) + (W + 400)) % (W + 400) - 200;
@@ -1340,8 +1358,9 @@
       }
       const col = flash ? C_WHITE : e.type.color;
       if (flash) { ctx.translate(sx, sy); ctx.scale(1.14, 0.88); ctx.translate(-sx, -sy); }
-      if (CH.PX && !e.type.isBoss) {
-        const airy = e.type.id === 'WRAITH' || e.type.id === 'BAT';
+      if (CH.PX && (!e.type.isBoss || e.type.id !== 'BOSS_MALAKOR')) {
+        const airy = ['WRAITH', 'BAT', 'FIRE_SKULL', 'IMP', 'WISP', 'BANSHEE'].includes(e.type.id);
+        if (e.type.isBoss) shadow(ctx, sx, sy + r * 0.8, r * 1.6, 0.9);
         shadow(ctx, sx, sy + r * 0.7, r * (airy ? 0.9 : 1.15), airy ? 0.45 : 0.95);
         if (e.type.id === 'NECROMANCER') {
           const cast = e.casting || 0;
@@ -1813,6 +1832,26 @@
         case 'GOLEM': if (e.windup > 0) glow(ctx, rgb(255, 170, 80), sx, sy, e.radius * (1.5 + 2 * e.windup), 0.15 + 0.3 * e.windup); break;
         case 'MUSHROOM': if (e.casting > 0) glow(ctx, rgb(150, 230, 80), sx, sy - 6, e.radius * (1.5 + 1.5 * e.casting), 0.2 + 0.3 * e.casting); break;
         case 'SPIDER': glow(ctx, rgb(255, 60, 60), sx + Math.cos(e.facingAngle) * 8, sy - 6, 10, e.telegraphing ? 0.5 : 0.18); break;
+        case 'LAVA_SLIME': glow(ctx, rgb(255, 120, 40), sx, sy, e.radius * 2.2, 0.22 + 0.06 * Math.sin(t * 5 + e.animOffset)); break;
+        case 'FIRE_SKULL': glow(ctx, rgb(255, 150, 50), sx, sy - 14, e.radius * 2.6, e.skullState === 'DIVE' ? 0.55 : 0.3); break;
+        case 'IMP': glow(ctx, rgb(255, 120, 50), sx - 10, sy - 6, 14, 0.4); break;
+        case 'MAGMA_GOLEM': glow(ctx, rgb(255, 110, 40), sx, sy - 6, e.radius * (1.8 + 1.5 * (e.windup || 0)), 0.2 + 0.3 * (e.windup || 0)); break;
+        case 'SALAMANDER': if (e.windup > 0) glow(ctx, rgb(255, 150, 50), sx + Math.cos(e.facingAngle) * 18, sy - 4, 20 + 20 * e.windup, 0.5 * e.windup); break;
+        case 'ASH_PRIEST': glow(ctx, rgb(255, 140, 50), sx + 14, sy - 30, 12 + 16 * (e.casting || 0), 0.3 + 0.4 * (e.casting || 0)); break;
+        case 'WISP': glow(ctx, rgb(140, 255, 220), sx, sy - 12, e.radius * 2.8, e.phased ? 0.08 : 0.4); break;
+        case 'BANSHEE': if (e.casting > 0) glow(ctx, rgb(200, 230, 255), sx, sy - 8, e.radius * (2 + 4 * e.casting), 0.2 + 0.3 * e.casting); break;
+        case 'BONE_MAGE': glow(ctx, rgb(140, 255, 170), sx + 14, sy - 30, 10, e.telegraphing ? 0.6 : 0.25); break;
+        case 'GRAVE_KNIGHT': glow(ctx, rgb(140, 255, 170), sx + 2, sy - 22, 10, 0.3); break;
+        case 'BOSS_IGNAR': {
+          glow(ctx, rgb(255, 110, 40), sx, sy - 10, e.radius * 3.4, 0.3 + 0.08 * Math.sin(t * 4));
+          if (e.ringCharge > 0) glow(ctx, rgb(255, 170, 70), sx, sy, e.radius * (1.5 + 2.5 * e.ringCharge), 0.6 * e.ringCharge);
+          break;
+        }
+        case 'BOSS_MORWEN': {
+          glow(ctx, rgb(140, 255, 200), sx, sy - 14, e.radius * 3.4, 0.26 + 0.08 * Math.sin(t * 4));
+          if (e.ringCharge > 0) glow(ctx, rgb(170, 255, 210), sx, sy, e.radius * (1.5 + 2.5 * e.ringCharge), 0.6 * e.ringCharge);
+          break;
+        }
         case 'BOSS_MALAKOR': {
           const p2 = e.bossPhase === 2;
           glow(ctx, p2 ? rgb(255, 70, 40) : rgb(255, 58, 98), sx, sy, e.radius * 3.4, 0.28 + 0.08 * Math.sin(t * 4));
@@ -2302,6 +2341,17 @@
 
     /** Gift, Netz/Verlangsamung, Hundert Fäuste, Riesentrank am Spieler. */
     playerStatusFx(ctx, p, sx, sy, t) {
+      // Geisterbegleiter (Welt der Toten)
+      const gh = p.getUpgradeCount ? p.getUpgradeCount('GHOST_ALLY') : 0;
+      for (let i = 0; i < gh; i++) {
+        const a = (p.ghostAng || 0) + i * Math.PI * 2 / gh, gx = sx + Math.cos(a) * 34, gy = sy - 12 + Math.sin(a) * 22;
+        ctx.save(); ctx.globalAlpha = 0.85;
+        CH.PX.blit(ctx, CH.PX.enemySprite({ type: CH.EnemyType.WISP, animOffset: i, phased: false }, t).s, gx, gy + 8, 8, 19, false, false, 0.8);
+        ctx.restore();
+      }
+      if (p.souls > 0) {
+        for (let i = 0; i < Math.min(10, p.souls); i++) { ctx.fillStyle = 'rgba(140,255,200,0.9)'; ctx.fillRect(Math.round(sx - 14 + (i % 5) * 6), Math.round(sy - 34 - Math.floor(i / 5) * 5), 3, 3); }
+      }
       if (p.hasStatus('POISON')) {
         for (let i = 0; i < 4; i++) {
           const ph = (t * 1.2 + i * 0.25) % 1;
@@ -2350,6 +2400,21 @@
           const sz = 2 + Math.round(ph * 4);
           ctx.fillRect(Math.round(bx - sz / 2), Math.round(by - sz / 2 - ph * 6), sz, sz);
         }
+      } else if (z.kind === 'fire' || z.kind === 'lava' || z.kind === 'firetrail') {
+        // brennender Boden: dunkle Glut mit flackernden Pixel-Flammen
+        const lava = z.kind === 'lava';
+        ctx.fillStyle = lava ? 'rgba(200,60,20,0.38)' : z.kind === 'firetrail' ? 'rgba(255,140,40,0.16)' : 'rgba(220,80,20,0.24)';
+        circlePath(ctx, sx, sy, R); ctx.fill();
+        if (lava) { ctx.fillStyle = 'rgba(255,170,60,0.3)'; circlePath(ctx, sx, sy, R * 0.6); ctx.fill(); }
+        const n = Math.max(3, Math.round(R / 7));
+        for (let i = 0; i < n; i++) {
+          const ang = i * 2.39996 + z.x * 0.1, rr = R * 0.75 * ((i * 0.618 + 0.2) % 1);
+          const fx = sx + Math.cos(ang) * rr, fy = sy + Math.sin(ang) * rr * 0.7;
+          const h = 4 + ((Math.floor(t * 10) + i) % 3) * 3;
+          ctx.fillStyle = 'rgba(255,120,40,0.85)'; ctx.fillRect(Math.round(fx - 2), Math.round(fy - h), 4, h);
+          ctx.fillStyle = 'rgba(255,220,110,0.9)'; ctx.fillRect(Math.round(fx - 1), Math.round(fy - h + 2), 2, Math.max(2, h - 3));
+        }
+        if (z.hurtsPlayer) { ctx.strokeStyle = 'rgba(255,140,60,0.5)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]); circlePath(ctx, sx, sy, R); ctx.stroke(); ctx.setLineDash([]); }
       } else if (z.kind === 'blizzard') {
         ctx.fillStyle = 'rgba(170,220,255,0.14)'; circlePath(ctx, sx, sy, R); ctx.fill();
         ctx.strokeStyle = 'rgba(210,240,255,0.55)'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]); ctx.lineDashOffset = t * 40;
@@ -2417,6 +2482,16 @@
           ctx.beginPath(); ctx.moveTo(ax, ay - 16); ctx.lineTo(ax, ay); ctx.stroke();
           ctx.fillStyle = '#dfffaa'; ctx.beginPath(); ctx.moveTo(ax, ay + 4); ctx.lineTo(ax - 3, ay - 1); ctx.lineTo(ax + 3, ay - 1); ctx.closePath(); ctx.fill();
         }
+      }
+      if (hz.kind === 'scream') {
+        ctx.strokeStyle = `rgba(210,230,255,${0.3 + 0.5 * p})`; ctx.lineWidth = 2;
+        for (let k = 0; k < 3; k++) { const rr = R * ((p + k / 3) % 1); circlePath(ctx, sx, sy, rr); ctx.stroke(); }
+      }
+      if (hz.kind === 'slash' && hz.angle !== undefined) {
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(hz.angle);
+        ctx.strokeStyle = `rgba(200,220,255,${0.4 + 0.5 * p})`; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(-R * 0.6, 0, R * 1.1, -0.9, 0.9); ctx.stroke();
+        ctx.restore();
       }
       if (hz.kind === 'quake') {
         ctx.fillStyle = 'rgba(70,50,30,0.5)';
@@ -2863,7 +2938,7 @@
 
     topCenter(g, s) {
       const ctx = g.ctx;
-      const label = `${I().t('hud.floor')} ${s.currentFloor} / ${Config.MAX_FLOORS}  •  ${I().t('hud.seed')}: ${s.seed}  •  ${CH.formatTime(s.runDurationSeconds)}`;
+      const label = `${s.world ? I().t('world.' + s.world.key) + '  •  ' : ''}${I().t('hud.floor')} ${s.currentFloor} / ${Config.MAX_FLOORS}  •  ${I().t('hud.seed')}: ${s.seed}  •  ${CH.formatTime(s.runDurationSeconds)}`;
       g.setFont(13, true);
       const bw = g.stringWidth(label) + 32, bx = (W - bw) / 2;
       panel(ctx, bx, 14, bw, 30, 10);
@@ -2873,7 +2948,7 @@
       if (boss) {
         const w = 460, x = (W - w) / 2, y = 54;
         panel(ctx, x - 14, y - 6, w + 28, 50, 10, 'rgba(255,72,105,0.8)');
-        const title = I().t('hud.boss_name') + (boss.bossPhase === 2 ? '  [' + I().t('hud.boss_phase2') + ']' : '');
+        const title = (boss.type.id === 'BOSS_MALAKOR' ? I().t('hud.boss_name') : I().t('enemy.' + boss.type.id)) + (boss.bossPhase === 2 ? '  [' + I().t('hud.boss_phase2') + ']' : '');
         g.setFont(13, true); g.setColor(boss.bossPhase === 2 ? rgb(255, 150, 120) : rgb(255, 190, 200));
         g.drawString(title, x + (w - g.stringWidth(title)) / 2, y + 12);
         this.bar(g, x, y + 19, w, 16, boss.hp / boss.maxHp, rgb(45, 14, 22), boss.bossPhase === 2 ? rgb(255, 80, 50) : rgb(238, 48, 86),

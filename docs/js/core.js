@@ -12,7 +12,7 @@ const CH = window.CH = window.CH || {};
 // ---------------------------------------------------------------------------
 CH.Config = Object.freeze({
   GAME_TITLE: "CHRONOS: Aethelgard's Descent",
-  VERSION: '2.2.0-web',
+  VERSION: '2.3.0-web',
   LOGICAL_WIDTH: 1280,
   LOGICAL_HEIGHT: 720,
   TARGET_FPS: 60,
@@ -470,6 +470,55 @@ reg('ability.FROST_MAGE', 'Hält Abstand, 3 Eissplitter (verlangsamen), gibt Ver
 reg('ability.SHIELD_KNIGHT', 'Schild vorne blockt 80% – dreht sich langsam, also lauf hinter ihn! Schildstoß.', 'Front shield blocks 80% – turns slowly, so get behind him! Shield bash.');
 reg('draft.all_maxed', 'Alles ausgebaut!', 'Everything maxed!');
 reg('merchant.maxed', 'Schon voll ausgebaut', 'Already maxed');
+// ---- 2.3.0: Welten
+reg('world.label', 'Welt', 'World');
+reg('world.title', 'Welt wählen', 'Choose a world');
+reg('world.sub', 'Jede Welt hat eigene Monster, einen eigenen Boss und eigene Fähigkeiten. Gewinne eine Welt, um die nächste freizuschalten.', 'Every world has its own monsters, boss and abilities. Win a world to unlock the next one.');
+reg('world.VAULT', 'Chronos-Gewölbe', 'Chronos Vault');
+reg('world.LAVA', 'Lava-Welt', 'Lava World');
+reg('world.DEAD', 'Welt der Toten', 'World of the Dead');
+reg('world.VAULT.desc', 'Das alte Gewölbe: Schleime, Skelette, Orks, Golems und der Zeitwächter Malakor.', 'The old vault: slimes, skeletons, orcs, golems and the time warden Malakor.');
+reg('world.LAVA.desc', 'Glühende Höhlen voller Feuer: brennende Pfützen, Feuerteufel, Meteore und der Glutfürst Ignar.', 'Glowing caves full of fire: burning pools, imps, meteors and Ignar the Ember Lord.');
+reg('world.DEAD.desc', 'Gräber und Nebel: Zombies, die wieder aufstehen, unsichtbare Irrlichter und Morwen, die Königin der Toten.', 'Graves and mist: zombies that rise again, invisible wisps and Morwen, Queen of the Dead.');
+reg('world.boss', 'Boss', 'Boss');
+reg('world.normal', 'Normale Stärke', 'Normal strength');
+reg('world.harder', 'Stärker', 'Stronger');
+reg('world.dmg', 'Schaden', 'damage');
+reg('world.gold', 'Lobby-Gold', 'Lobby gold');
+reg('world.chosen', '✔ Ausgewählt', '✔ Selected');
+reg('world.choose', 'Klicken zum Auswählen', 'Click to select');
+reg('world.unlock_win', 'Gewinne in %s', 'Win in %s');
+reg('world.or_buy', 'oder kaufen:', 'or buy:');
+reg('world.need_prev', 'Zuerst die vorherige Welt freischalten', 'Unlock the previous world first');
+reg('world.unlocked', 'Neue Welt freigeschaltet: %s!', 'New world unlocked: %s!');
+reg('enemy.LAVA_SLIME', 'Magmaschleim', 'Magma Slime');
+reg('enemy.SALAMANDER', 'Salamander', 'Salamander');
+reg('enemy.FIRE_SKULL', 'Flammenschädel', 'Flame Skull');
+reg('enemy.IMP', 'Feuerteufel', 'Imp');
+reg('enemy.MAGMA_GOLEM', 'Lavagolem', 'Magma Golem');
+reg('enemy.ASH_PRIEST', 'Aschepriester', 'Ash Priest');
+reg('enemy.BOSS_IGNAR', 'Ignar, der Glutfürst', 'Ignar, the Ember Lord');
+reg('enemy.ZOMBIE', 'Zombie', 'Zombie');
+reg('enemy.GHOUL', 'Ghul', 'Ghoul');
+reg('enemy.WISP', 'Irrlicht', 'Wisp');
+reg('enemy.BONE_MAGE', 'Knochenmagier', 'Bone Mage');
+reg('enemy.BANSHEE', 'Banshee', 'Banshee');
+reg('enemy.GRAVE_KNIGHT', 'Grabritter', 'Grave Knight');
+reg('enemy.BOSS_MORWEN', 'Morwen, Königin der Toten', 'Morwen, Queen of the Dead');
+reg('ability.LAVA_SLIME', 'Hüpft heran und lässt brennende Pfützen zurück – nicht hineintreten!', 'Hops towards you and leaves burning pools – don’t step in!');
+reg('ability.SALAMANDER', 'Sehr schnell. Bleibt stehen und speit einen Feuerkegel (Breite Linie).', 'Very fast. Stops and breathes a cone of fire (wide line).');
+reg('ability.FIRE_SKULL', 'Kreist um dich, zielt kurz und stürzt sich durch dich hindurch – Feuerspur.', 'Circles you, aims briefly and dives through you – fire trail.');
+reg('ability.IMP', 'Hält Abstand, wirft Feuerbälle (Brennen) und teleportiert sich weg.', 'Keeps distance, throws fireballs (burn) and teleports away.');
+reg('ability.MAGMA_GOLEM', 'Stampft dorthin, wo du stehst, und hinterlässt Lava. Explodiert beim Tod!', 'Stomps where you stand and leaves lava. Explodes on death!');
+reg('ability.ASH_PRIEST', 'Hält Abstand und ruft 3 Meteore auf dich herab.', 'Keeps distance and calls 3 meteors down on you.');
+reg('ability.BOSS_IGNAR', 'Feueratem (folgt dir langsam), Meteorregen, Feuerring mit Lücke; ab 50% Lava-Ausbrüche und Feuerteufel.', 'Fire breath (slowly follows you), meteor rain, fire ring with a gap; below 50% lava eruptions and imps.');
+reg('ability.ZOMBIE', 'Langsam und zäh. Sein Griff verlangsamt dich. Steht manchmal wieder auf!', 'Slow and tough. Its grab slows you. Sometimes rises again!');
+reg('ability.GHOUL', 'Schnell, springt dich an (Linie) und heilt sich beim Biss.', 'Fast, leaps at you (line) and heals when it bites.');
+reg('ability.WISP', 'Wird abwechselnd unsichtbar – dann treffen Angriffe nicht. Seelenkugeln folgen dir.', 'Turns invisible now and then – attacks miss. Its soul orbs follow you.');
+reg('ability.BONE_MAGE', 'Zielt (Linie) und schießt einen Knochenspeer durch alles. Erweckt Zombies.', 'Aims (line) and fires a bone spear through everything. Raises zombies.');
+reg('ability.BANSHEE', 'Schwebt heran und schreit: großer Kreis, verlangsamt dich stark.', 'Floats in and screams: big circle, slows you a lot.');
+reg('ability.GRAVE_KNIGHT', 'Schwerer Schwerthieb nach vorne. Steht nach dem ersten Tod immer wieder auf!', 'Heavy sword slash ahead. Always rises again after its first death!');
+reg('ability.BOSS_MORWEN', 'Seelenspirale, Lebensentzug (Sichtlinie brechen!), ruft Zombies; ab 50% Teleport und Seelenringe.', 'Soul spiral, life drain (break line of sight!), summons zombies; below 50% teleports and soul rings.');
 reg('lex.page', 'Seite', 'Page');
 reg('hud.interact_shop', '[F] Händler betreten', '[F] Enter merchant');
 reg('merchant.title', 'HÄNDLER', 'MERCHANT');
@@ -739,6 +788,7 @@ class SaveManager {
     // Gold für den Shop gutschreiben
     if (CH.Meta) {
       const r = CH.Meta.runReward(session, outcome);
+      if (outcome === 'WIN') session.unlockedWorld = CH.Meta.onWin(this.meta, session.worldId);
       this.meta.coins += r.total;
       this.meta.coinsEarnedTotal = (this.meta.coinsEarnedTotal || 0) + r.total;
       session.reward = r;
