@@ -145,7 +145,9 @@
   // Nach Welten sortiert: Gewölbe (2 Seiten), Lava-Welt (1), Welt der Toten (1) – je 7 pro Seite
   const ENEMY_IDS = ['SLIME', 'ELDER_SLIME', 'BOMBER', 'BAT', 'SPIDER', 'MUSHROOM', 'SKELETON_ARCHER', 'BERSERKER', 'SHIELD_KNIGHT',
     'GOLEM', 'NECROMANCER', 'FROST_MAGE', 'WRAITH', 'BOSS_MALAKOR',
+    'BOAR', 'BEE', 'GOBLIN', 'PIXIE', 'TREANT', 'MOSS_TROLL', 'BOSS_ELDORAN',
     'LAVA_SLIME', 'SALAMANDER', 'FIRE_SKULL', 'IMP', 'MAGMA_GOLEM', 'ASH_PRIEST', 'BOSS_IGNAR',
+    'RAT', 'BOOK', 'POLTERGEIST', 'MIMIC', 'GARGOYLE', 'ARMOR', 'BOSS_VAROS',
     'ZOMBIE', 'GHOUL', 'WISP', 'BONE_MAGE', 'BANSHEE', 'GRAVE_KNIGHT', 'BOSS_MORWEN'];
   CH.ENEMY_IDS = ENEMY_IDS;
   /** Rahmen je nach Seltenheit: Farbe, bei Episch ein Leuchten, bei Legendär zusätzlich ein wandernder Glanz. */
@@ -419,7 +421,7 @@
   class WorldSelectState {
     constructor(sm, ctx) {
       this.sm = sm; this.ctx = ctx; this.t = 0; this.age = 0;
-      this.cards = CH.WORLDS.map((_, i) => rect(50 + i * 400, 120, 380, 470));
+      this.cards = CH.WORLDS.map((_, i) => rect(22 + i * 248, 120, 238, 478));
       this.backBtn = rect(36, 640, 200, 48);
       this.msg = null; this.msgT = 0;
     }
@@ -470,15 +472,17 @@
         g2.addColorStop(0, c.withAlpha(0.22).css); g2.addColorStop(1, 'rgba(0,0,0,0.35)');
         ctx.fillStyle = g2; ctx.fillRect(sx, sy, sw, shh);
         const mons = w.enemies.slice(0, 4);
-        mons.forEach((id, k) => CH.drawEnemyPreview(ctx, id, sx + 44 + k * ((sw - 88) / 3), sy + (k % 2 ? 182 : 160), 1.05, this.t + k));
-        CH.drawEnemyPreview(ctx, w.boss, sx + sw / 2, sy + 118, 1.15, this.t);
+        mons.forEach((id, k) => CH.drawEnemyPreview(ctx, id, sx + 30 + k * ((sw - 60) / 3), sy + (k % 2 ? 186 : 166), 0.85, this.t + k));
+        CH.drawEnemyPreview(ctx, w.boss, sx + sw / 2, sy + 116, 0.85, this.t);
         ctx.restore();
         if (!open) { ctx.fillStyle = 'rgba(6,8,14,0.55)'; ctx.fillRect(sx, sy, sw, shh); lockIcon(ctx, sx + sw / 2, sy + shh / 2, 22); }
-        txt(g, `[${i + 1}] ${I().t('world.' + w.key)}`, r.x + r.w / 2, r.y + 40, 22, true, c, 'center');
-        g.setFont(13, false);
-        let ly = r.y + 296;
-        for (const line of U.wrapText(g, I().t('world.' + w.key + '.desc'), r.w - 40).slice(0, 3)) { txt(g, line, r.x + r.w / 2, ly, 13, false, rgb(205, 216, 238), 'center'); ly += 18; }
-        txt(g, `${I().t('world.boss')}: ${I().t('enemy.' + w.boss)}`, r.x + r.w / 2, r.y + 366, 14, true, rgb(255, 120, 120), 'center');
+        txt(g, `[${i + 1}] ${I().t('world.' + w.key)}`, r.x + r.w / 2, r.y + 40, 17, true, c, 'center');
+        g.setFont(12, false);
+        let ly = r.y + 292;
+        for (const line of U.wrapText(g, I().t('world.' + w.key + '.desc'), r.w - 24).slice(0, 4)) { txt(g, line, r.x + r.w / 2, ly, 12, false, rgb(205, 216, 238), 'center'); ly += 16; }
+        g.setFont(13, true);
+        const bn = I().t('enemy.' + w.boss).split(',')[0];
+        txt(g, `${I().t('world.boss')}: ${bn}`, r.x + r.w / 2, r.y + 366, 13, true, rgb(255, 120, 120), 'center');
         const diffTxt = w.id === 1 ? I().t('world.normal') : `${I().t('world.harder')}: HP ×${w.hpMult}, ${I().t('world.dmg')} ×${w.dmgMult}`;
         txt(g, diffTxt, r.x + r.w / 2, r.y + 390, 12, true, rgb(255, 190, 120), 'center');
         txt(g, `${I().t('world.gold')} ×${w.reward}`, r.x + r.w / 2, r.y + 410, 12, true, rgb(255, 222, 110), 'center');
@@ -823,7 +827,8 @@
       const per = 7;
       const ids = ENEMY_IDS.slice(this.page[0] * per, this.page[0] * per + per);
       const mainDmg = { BOMBER: 22, SKELETON_ARCHER: 14, NECROMANCER: 12, BOSS_MALAKOR: 24, GOLEM: 30, FROST_MAGE: 11, SPIDER: 8,
-        IMP: 12, MAGMA_GOLEM: 24, ASH_PRIEST: 20, BOSS_IGNAR: 24, WISP: 10, BONE_MAGE: 16, BANSHEE: 12, GRAVE_KNIGHT: 22, BOSS_MORWEN: 14 };
+        IMP: 12, MAGMA_GOLEM: 24, ASH_PRIEST: 20, BOSS_IGNAR: 24, GOBLIN: 14, TREANT: 14, MOSS_TROLL: 24, BOSS_ELDORAN: 18,
+        BOOK: 9, POLTERGEIST: 18, ARMOR: 18, BOSS_VAROS: 18, WISP: 10, BONE_MAGE: 16, BANSHEE: 12, GRAVE_KNIGHT: 22, BOSS_MORWEN: 14 };
       const x0 = 36, y0 = 124, rowH = 68, w = W - 72;
       box(ctx, x0, y0, w, 30 + ids.length * rowH, 12, 'rgba(16,20,36,0.92)', 'rgba(90,110,155,0.6)', 1.3);
       const cols = [x0 + 90, x0 + 270, x0 + 500, x0 + 730];
@@ -1231,7 +1236,8 @@
       const ctx = g.ctx, t = this.t, PX = CH.PX;
       const prev = ctx.imageSmoothingEnabled;
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(PX.merchantScene(), 0, 0, W, H);
+      const mst = CH.ART && CH.ART.maps ? CH.ART.maps.style(this.session.themeId) : 'vault';
+      ctx.drawImage(PX.merchantScene(mst), 0, 0, W, H);
       ctx.imageSmoothingEnabled = prev;
       for (const fx of [386, 890]) {
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -1247,9 +1253,9 @@
       ctx.fillStyle = ll; ctx.fillRect(952, 184, 160, 160);
       ctx.restore();
       const blink = Math.sin(t * 0.9) > 0.97;
-      PX.blit(ctx, PX.merchantSprite(blink), W / 2, 292 + Math.round(Math.sin(t * 1.6)) * 2, 16.5, 33, false, false, 2);
+      PX.blit(ctx, PX.merchantSprite(blink, mst), W / 2, 292 + Math.round(Math.sin(t * 1.6)) * 2, 16.5, 33, false, false, 2);
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(PX.merchantScene(), 26, 72, 268, 19, 104, 288, 1072, 76);
+      ctx.drawImage(PX.merchantScene(mst), 26, 72, 268, 19, 104, 288, 1072, 76);
       ctx.imageSmoothingEnabled = prev;
       ctx.fillStyle = '#3a2614'; ctx.fillRect(W / 2 - 164, 22, 328, 64);
       ctx.fillStyle = '#7a5232'; ctx.fillRect(W / 2 - 160, 26, 320, 56);
@@ -1459,7 +1465,7 @@
       return y + h;
     }
     /** Tabelle mit Kopfzeile und rechtsbündigen Zahlenspalten */
-    table(g, x, y, w, title, headers, colRight, rows, rowH, leftCols) {
+    table(g, x, y, w, title, headers, colRight, rows, rowH, leftCols, fontSize) {
       const RH = rowH || 22;
       const isLeft = (j) => j === 0 || (leftCols && leftCols.includes(j));
       const h = 40 + 22 + rows.length * RH;
@@ -1473,7 +1479,7 @@
         if (i % 2 === 0) { g.setColor(rgb(255, 255, 255, 8)); g.fillRect(x + 8, ry - 14, w - 16, RH); }
         r.cells.forEach((t, j) => {
           const L = isLeft(j);
-          g.setFont(RH < 22 ? (L && j > 0 ? 12 : 12) : 13, L); g.setColor(j === 0 ? (r.color || Color.WHITE) : L ? (r.color2 || Color.WHITE) : rgb(220, 228, 245));
+          g.setFont(fontSize || (RH < 22 ? 12 : 13), L); g.setColor(j === 0 ? (r.color || Color.WHITE) : L ? ((j === 4 ? r.color3 : r.color2) || Color.WHITE) : rgb(220, 228, 245));
           g.drawString(t, j === 0 ? col(0) : L ? col(j) : col(j) - g.stringWidth(t), ry);
         });
       });
@@ -1535,12 +1541,13 @@
       // Zwei Gegner pro Zeile, damit alle 28 aus allen Welten passen
       const erows = [];
       const short = (id) => { const n = I().t('enemy.' + id); return n.split(',')[0]; };
-      for (let i = 0; i < enemyIds.length; i += 2) {
-        const a = enemyIds[i], b = enemyIds[i + 1];
-        erows.push({ cells: [short(a), this.num(st.killsByType[a] || 0), b ? short(b) : '', b ? this.num(st.killsByType[b] || 0) : ''], color: CH.EnemyType[a].color, color2: b ? CH.EnemyType[b].color : null });
+      for (let i = 0; i < enemyIds.length; i += 3) {
+        const [a, b, c3] = [enemyIds[i], enemyIds[i + 1], enemyIds[i + 2]];
+        const n = (id) => (id ? this.num(st.killsByType[id] || 0) : '');
+        erows.push({ cells: [short(a), n(a), b ? short(b) : '', n(b), c3 ? short(c3) : '', n(c3)], color: CH.EnemyType[a].color, color2: b ? CH.EnemyType[b].color : null, color3: c3 ? CH.EnemyType[c3].color : null });
       }
-      y = this.table(g, x3, top, colW, I().t('stats.enemies'), [I().t('stats.col_enemy'), I().t('stats.col_kills'), I().t('stats.col_enemy'), I().t('stats.col_kills')], [178, 200, colW - 16],
-        erows, 18, [2]);
+      y = this.table(g, x3, top, colW, I().t('stats.enemies'), ['', '', '', '', '', ''], [122, 132, 246, 256, colW - 16],
+        erows, 18, [2, 4], 11);
       y = this.table(g, x3, y + 14, colW, I().t('stats.classes'),
         [I().t('stats.col_class'), I().t('stats.col_runs'), I().t('stats.col_wins'), I().t('stats.col_best'), I().t('stats.col_floor')], [190, 245, 320, colW - 16],
         CH.HERO_CLASSES.map(hc => {

@@ -242,6 +242,21 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 2.4.0-web – Neue Grafik, fünf Welten
+
+**Komplett neu gezeichnet:** Alle 10 Kämpfer, ihre Waffen, alle Monster und die Bosse haben einen neuen Pixel-Stil: runde, beleuchtete Formen, Schatten mit Farbverschiebung, farbige Umrisse, größere Augen und Laufanimationen.
+
+**Fünf Welten mit eigener Karten-Grafik** (Reihenfolge = Schwierigkeit):
+1. **Chronos-Gewölbe** – das alte Steingewölbe.
+2. **Grasland** (neu) – helles Tageslicht, Gras mit Blumen, Erdwege, Baumkronen als Wände, Bäume, Büsche, Steine, Baumstümpfe. Monster: Wildschwein, Riesenbiene, Goblin, Waldfee (heilt andere!), Baumwächter, Moostroll. Boss **Eldoran, der Uralte Baum**.
+3. **Lava-Welt** – Basaltplatten mit Glutrissen, Obsidian, Lavapfützen.
+4. **Verlassenes Schloss** (neu) – Holzdielen, Teppiche, Steinflure, Fenster, Bilder, Wandteppiche und Möbel, viele davon kaputt (Regale, Tische, Betten, Stühle, Fässer, Kisten). Monster: Ratte, Spukbuch, Poltergeist (wirft Möbel), Mimik (sieht aus wie eine Truhe), Wasserspeier (aus Stein unverwundbar), Lebende Rüstung (Bumerang-Schwert). Boss **Graf Varos, der Vampirfürst**.
+5. **Welt der Toten** – Friedhof mit Grabsteinen, toten Bäumen, Särgen und Laternen.
+
+Möbel gibt es nur im Schloss, Bäume und Blumen nur im Grasland. Auch **der Händler passt zur Welt**: Holzhütte im Grasland, Schmiede in der Lava-Welt, Bibliothek im Schloss, Gruft bei den Toten – mit passender Tür auf der Karte.
+
+**Neue Welt-Fähigkeiten:** Dornenhaut, Waldsegen, Wurzelgriff (Grasland); Schatzkammer, Silberklinge, Fluchkrone (Schloss).
+
 ## Änderungen in Version 2.3.0-web – Drei Welten & neue Balance
 
 **Neue Welten** (Lobby: Knopf „Welt“ oder Taste W). Jede Welt hat eigene Monster, einen eigenen Boss, eigene Farben und eigene Fähigkeiten:

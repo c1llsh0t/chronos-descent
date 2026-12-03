@@ -215,14 +215,19 @@
     2: { id: 2, floor: [34, 40, 55], wallTop: [52, 63, 88], wallFront: [38, 47, 67], decal: 'crystal', accent: [100, 225, 255], dust: [140, 225, 255] },
     3: { id: 3, floor: [44, 28, 46], wallTop: [74, 42, 72], wallFront: [52, 28, 52], decal: 'rune', accent: [225, 95, 255], dust: [235, 130, 255] },
     // Lava-Welt: dunkler Basalt mit glühenden Rissen
-    11: { id: 11, floor: [44, 32, 30], wallTop: [72, 46, 40], wallFront: [56, 34, 30], decal: 'lava', accent: [255, 130, 50], dust: [255, 150, 70], fog: [255, 110, 50] },
-    12: { id: 12, floor: [40, 28, 28], wallTop: [78, 40, 34], wallFront: [58, 30, 26], decal: 'lava', accent: [255, 110, 40], dust: [255, 130, 60], fog: [255, 90, 40] },
-    13: { id: 13, floor: [36, 24, 26], wallTop: [70, 34, 34], wallFront: [52, 24, 26], decal: 'lava', accent: [255, 90, 40], dust: [255, 110, 60], fog: [255, 70, 50] },
+    21: { id: 21, floor: [44, 32, 30], wallTop: [72, 46, 40], wallFront: [56, 34, 30], decal: 'lava', accent: [255, 130, 50], dust: [255, 150, 70], fog: [255, 110, 50] },
+    22: { id: 22, floor: [40, 28, 28], wallTop: [78, 40, 34], wallFront: [58, 30, 26], decal: 'lava', accent: [255, 110, 40], dust: [255, 130, 60], fog: [255, 90, 40] },
+    23: { id: 23, floor: [36, 24, 26], wallTop: [70, 34, 34], wallFront: [52, 24, 26], decal: 'lava', accent: [255, 90, 40], dust: [255, 110, 60], fog: [255, 70, 50] },
     // Welt der Toten: kalter grauer Stein mit grünem Seelenleuchten
-    21: { id: 21, floor: [36, 40, 40], wallTop: [60, 66, 66], wallFront: [44, 48, 50], decal: 'ecto', accent: [130, 255, 180], dust: [160, 255, 200], fog: [120, 220, 170] },
-    22: { id: 22, floor: [32, 36, 40], wallTop: [56, 62, 70], wallFront: [40, 44, 52], decal: 'ecto', accent: [140, 240, 220], dust: [170, 255, 230], fog: [120, 200, 200] },
-    23: { id: 23, floor: [30, 30, 38], wallTop: [56, 54, 70], wallFront: [40, 38, 52], decal: 'ecto', accent: [150, 255, 200], dust: [190, 255, 220], fog: [130, 210, 190] },
+    41: { id: 41, floor: [36, 40, 40], wallTop: [60, 66, 66], wallFront: [44, 48, 50], decal: 'ecto', accent: [130, 255, 180], dust: [160, 255, 200], fog: [120, 220, 170] },
+    42: { id: 42, floor: [32, 36, 40], wallTop: [56, 62, 70], wallFront: [40, 44, 52], decal: 'ecto', accent: [140, 240, 220], dust: [170, 255, 230], fog: [120, 200, 200] },
+    43: { id: 43, floor: [30, 30, 38], wallTop: [56, 54, 70], wallFront: [40, 38, 52], decal: 'ecto', accent: [150, 255, 200], dust: [190, 255, 220], fog: [130, 210, 190] },
   };
+  // Grasland (hell, Tag) und Verlassenes Schloss
+  for (const f of [1, 2, 3]) {
+    THEMES[10 + f] = { id: 10 + f, floor: [76 - f * 4, 156 - f * 8, 62], wallTop: [28, 64, 40], wallFront: [30, 70, 42], decal: 'leaf', accent: [190, 255, 150], dust: [255, 250, 210], fog: [210, 240, 200], light: 0.32 };
+    THEMES[30 + f] = { id: 30 + f, floor: [150, 98, 58], wallTop: [64, 58, 72], wallFront: [146, 136, 140], decal: 'dust', accent: [255, 200, 120], dust: [230, 220, 200], fog: [150, 150, 200], light: 0.95 };
+  }
   CH.themeColors = (id) => THEMES[id] || THEMES[1];
 
   function mulberry(seed) {
@@ -463,7 +468,10 @@
     if (!themeTex[th.id]) {
       const T = buildTheme(th);
       // Pixel-Art-Kacheln ersetzen die weichen Texturen (Schatten an Wänden bleiben)
-      if (CH.PX) Object.assign(T, CH.PX.tiles(th));
+      const st = CH.ART && CH.ART.maps ? CH.ART.maps.style(th.id) : 'vault';
+      if (st !== 'vault') Object.assign(T, CH.ART.maps.tiles(th, st));
+      else if (CH.PX) Object.assign(T, CH.PX.tiles(th));
+      T.style = st;
       themeTex[th.id] = T;
     }
     return themeTex[th.id];
@@ -548,6 +556,7 @@
       const floorN = session.themeId || session.currentFloor;
       const theme = THEMES[floorN] || THEMES[1];
       const T = texFor(floorN);
+      if (CH.PX) CH.PX.style = T.style || 'vault';
       const minTx = Math.max(0, Math.floor(camX / TS) - 1);
       const maxTx = Math.min(map.cols - 1, Math.ceil((camX + W) / TS) + 1);
       const minTy = Math.max(0, Math.floor(camY / TS) - 1);
@@ -616,6 +625,7 @@
       this.fog(ctx, camX, camY, time, theme);
 
       // 5) Weiche Lichtkarte (Sichtfeld, erkundete Bereiche, Dunkelheit)
+      this.lightScale = theme.light !== undefined ? theme.light : 1;
       this.lightmap(ctx, map, minTx, minTy, maxTx, maxTy, camX, camY);
 
       // 6) Additive Lichter: Feuerschalen, Heldenlicht, leuchtende Objekte
@@ -718,7 +728,12 @@
       // 10) Lebensbalken, Statussymbole, Elite-Kronen
       for (const e of session.enemies) {
         if (!e.active || !visible(e.x, e.y)) continue;
-        this.enemyOverlay(ctx, e, e.x - camX, e.y - camY, time, session.currentFloor);
+        if (!e.disguised) this.enemyOverlay(ctx, e, e.x - camX, e.y - camY, time, session.currentFloor);
+        if (e.healFx > 0 && e.healX !== undefined) {
+          ctx.save(); ctx.strokeStyle = `rgba(160,255,160,${0.9 * e.healFx / 0.4})`; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(e.x - camX, e.y - camY - 12); ctx.lineTo(e.healX - camX, e.healY - camY - 8); ctx.stroke(); ctx.restore();
+        }
+        if (e.regenerating) { ctx.fillStyle = 'rgba(140,255,140,0.9)'; const px = Math.round(e.x - camX + e.radius), py = Math.round(e.y - camY - e.radius - 6); ctx.fillRect(px - 1, py - 4, 2, 8); ctx.fillRect(px - 4, py - 1, 8, 2); }
         if (e.draining) {
           // Lebensentzug: grüner Strahl vom Boss zum Spieler
           const P = session.player, x1 = e.x - camX, y1 = e.y - camY - 20, x2 = P.x - camX, y2 = P.y - camY - 6;
@@ -804,6 +819,17 @@
             this.staticTile(x, map, T, floorN, tx, ty, tile, (tx - x0) * TS, (ty - y0) * TS);
           }
         }
+        // Große Deko (Bäume, Möbel, Grabsteine …) in einem zweiten Durchgang, damit sie über Nachbarkacheln ragen darf
+        if (T.style && T.style !== 'vault') {
+          const roomAt = (ax, ay) => !!map.getRoomAt((ax + 0.5) * TS, (ay + 0.5) * TS);
+          for (let ty = y0; ty <= y1 + 1; ty++) for (let tx = x0; tx <= x1; tx++) {
+            if (ty > map.rows - 1 || map.getVisibility(tx, ty) === Vis.UNSEEN) continue;
+            const d = CH.ART.maps.bigDecor(T.style, map, tx, ty, floorN, Tile, roomAt);
+            if (!d || !d.spr) continue;
+            const bx = (tx - x0) * TS + d.ox, byy = (ty - y0) * TS + d.oy;
+            CH.PX.blit(x, d.spr, bx, byy, (d.spr.w - 2) / 2, d.spr.h - 2, (CH.ART.maps.hash(tx, ty, 5) & 1) === 1, false);
+          }
+        }
         // Hash über den gesamten Puffer-Bereich ist nicht nötig: neu gezeichnet wird, sobald sich der sichtbare Bereich ändert
         this.layer = { cv, map, res, floor: floorN, hash: 0, x0, y0, x1, y1 };
       }
@@ -831,13 +857,25 @@
         if (lf !== Tile.WALL && lf !== Tile.VOID) ctx.fillRect(sx, sy, 1.2, TS - (showFront ? FRONT_H : 0));
         if (rt !== Tile.WALL && rt !== Tile.VOID) ctx.fillRect(sx + TS - 1.2, sy, 1.2, TS - (showFront ? FRONT_H : 0));
         if (showFront) {
-          const wd = wallDecor(map, tx, ty, floorN);
-          if (wd) this.bakeWallDecor(ctx, wd, sx, sy, floorN, h);
+          if (T.style && T.style !== 'vault') {
+            const wd2 = CH.ART.maps.wallDecor(T.style, map, tx, ty, floorN, Tile);
+            if (wd2) CH.PX.blit(ctx, wd2.spr, sx + TS / 2, sy + TS - FRONT_H - 12 + wd2.oy * 2, (wd2.spr.w - 2) / 2, 0, false, false);
+          } else {
+            const wd = wallDecor(map, tx, ty, floorN);
+            if (wd) this.bakeWallDecor(ctx, wd, sx, sy, floorN, h);
+          }
         }
       } else {
         const r = h % 100;
         const v = r < 60 ? (h >>> 8) % 4 : r < 76 ? 4 + ((h >>> 8) & 1) : r < 88 ? 6 + ((h >>> 8) & 1) : 8 + ((h >>> 8) & 1);
-        ctx.drawImage(T.floors[v], sx, sy, TS, TS);
+        const room = T.paths && T.paths.length ? map.getRoomAt((tx + 0.5) * TS, (ty + 0.5) * TS) : null;
+        if (T.paths && T.paths.length && !room) ctx.drawImage(T.paths[(h >>> 4) & 3], sx, sy, TS, TS); // Gänge: Weg / Steinflur
+        else ctx.drawImage(T.floors[v], sx, sy, TS, TS);
+        // Schloss: Teppich in der Mitte großer Räume
+        if (T.carpet && room && room.width >= 7 && room.height >= 6 && room.id % 3 !== 1) {
+          const ix = tx - room.tileX, iy = ty - room.tileY;
+          if (ix >= 2 && iy >= 2 && ix <= room.width - 3 && iy <= room.height - 3) this.carpetTile(ctx, T.carpet, sx, sy, ix === 2, iy === 2, ix === room.width - 3, iy === room.height - 3, h);
+        }
         if (map.getTile(tx, ty - 1) === Tile.WALL) ctx.drawImage(T.aoTop, sx, sy, TS, 18);
         if (map.getTile(tx - 1, ty) === Tile.WALL) ctx.drawImage(T.aoLeft, sx, sy, 11, TS);
         if (map.getTile(tx + 1, ty) === Tile.WALL) ctx.drawImage(T.aoRight, sx + TS - 11, sy, 11, TS);
@@ -845,10 +883,26 @@
         const n = vnoise(tx / 5, ty / 5, floorN * 7 + 3);
         ctx.fillStyle = n > 0.5 ? `rgba(255,255,255,${(n - 0.5) * 0.07})` : `rgba(0,0,0,${(0.5 - n) * 0.32})`;
         ctx.fillRect(sx, sy, TS, TS);
-        if (tile === Tile.PILLAR) ctx.drawImage(T.pillar, sx, sy, TS, TS);
-        const fd = floorDecor(map, tx, ty, floorN);
+        if (tile === Tile.PILLAR) {
+          const ps = T.style && T.style !== 'vault' ? CH.ART.maps.pillar(T.style, h) : null;
+          if (ps) CH.PX.blit(ctx, ps, sx + TS / 2, sy + TS - 2, (ps.w - 2) / 2, ps.h - 2, false, false, 1.6);
+          else ctx.drawImage(T.pillar, sx, sy, TS, TS);
+        }
+        const fd = T.style && T.style !== 'vault' ? null : floorDecor(map, tx, ty, floorN);
         if (fd) this.bakeFloorDecor(ctx, fd, sx, sy, floorN, h);
       }
+    }
+
+    /** Teppich-Kachel (Schloss): rot mit goldener Borte an den Rändern. */
+    carpetTile(ctx, Rm, sx, sy, L, T0, Rr, B, h) {
+      const c = (k) => `rgb(${Rm[k].r | 0},${Rm[k].g | 0},${Rm[k].b | 0})`;
+      ctx.fillStyle = c(2); ctx.fillRect(sx, sy, TS, TS);
+      ctx.fillStyle = c(1);
+      for (let i = 0; i < TS; i += 8) { ctx.fillRect(sx + i, sy + ((i / 8) % 2 ? 10 : 30), 4, 4); }
+      ctx.fillStyle = 'rgba(232,186,70,0.9)';
+      if (L) ctx.fillRect(sx + 4, sy, 4, TS); if (Rr) ctx.fillRect(sx + TS - 8, sy, 4, TS);
+      if (T0) ctx.fillRect(sx, sy + 4, TS, 4); if (B) ctx.fillRect(sx, sy + TS - 8, TS, 4);
+      if ((h & 15) === 3) { ctx.fillStyle = 'rgba(20,14,16,0.75)'; ctx.fillRect(sx + 14, sy + 16, 12, 6); ctx.fillRect(sx + 18, sy + 22, 6, 4); } // Loch
     }
 
     bakeWallDecor(ctx, kind, sx, sy, floorN, h) {
@@ -1019,10 +1073,10 @@
           const vis = map.getVisibility(tx, ty);
           let a;
           if (vis === Vis.UNSEEN) a = 255;
-          else if (vis === Vis.EXPLORED) a = 168;
+          else if (vis === Vis.EXPLORED) a = this.lightScale < 0.6 ? 120 : 168;
           else {
             const light = map.getLightLevel(tx, ty);
-            a = light >= 0.97 ? 0 : Math.round((1 - light) * 130);
+            a = light >= 0.97 ? 0 : Math.round((1 - light) * 130 * (this.lightScale === undefined ? 1 : this.lightScale));
           }
           // Vignette direkt eingerechnet (spart einen Vollbild-Durchgang)
           const vx = ((tx + 0.5) * TS - camX - W / 2) / (W * 0.62), vy = ((ty + 0.5) * TS - camY - H / 2) / (H * 0.62);
@@ -1359,7 +1413,7 @@
       const col = flash ? C_WHITE : e.type.color;
       if (flash) { ctx.translate(sx, sy); ctx.scale(1.14, 0.88); ctx.translate(-sx, -sy); }
       if (CH.PX && (!e.type.isBoss || e.type.id !== 'BOSS_MALAKOR')) {
-        const airy = ['WRAITH', 'BAT', 'FIRE_SKULL', 'IMP', 'WISP', 'BANSHEE'].includes(e.type.id);
+        const airy = ['WRAITH', 'BAT', 'FIRE_SKULL', 'IMP', 'WISP', 'BANSHEE', 'BEE', 'PIXIE', 'BOOK', 'POLTERGEIST'].includes(e.type.id) || (e.type.id === 'GARGOYLE' && !e.stone);
         if (e.type.isBoss) shadow(ctx, sx, sy + r * 0.8, r * 1.6, 0.9);
         shadow(ctx, sx, sy + r * 0.7, r * (airy ? 0.9 : 1.15), airy ? 0.45 : 0.95);
         if (e.type.id === 'NECROMANCER') {
@@ -1842,6 +1896,18 @@
         case 'BANSHEE': if (e.casting > 0) glow(ctx, rgb(200, 230, 255), sx, sy - 8, e.radius * (2 + 4 * e.casting), 0.2 + 0.3 * e.casting); break;
         case 'BONE_MAGE': glow(ctx, rgb(140, 255, 170), sx + 14, sy - 30, 10, e.telegraphing ? 0.6 : 0.25); break;
         case 'GRAVE_KNIGHT': glow(ctx, rgb(140, 255, 170), sx + 2, sy - 22, 10, 0.3); break;
+        case 'PIXIE': glow(ctx, rgb(255, 190, 240), sx, sy - 14, e.radius * 2.6, 0.35); break;
+        case 'BEE': glow(ctx, rgb(255, 220, 100), sx, sy - 10, e.radius * 1.8, 0.15); break;
+        case 'BOOK': glow(ctx, rgb(255, 80, 80), sx, sy - 10, e.radius * 1.8, 0.2); break;
+        case 'POLTERGEIST': glow(ctx, rgb(210, 190, 255), sx, sy - 10, e.radius * 2.6, 0.3); break;
+        case 'ARMOR': glow(ctx, rgb(170, 120, 255), sx + 2, sy - 22, 9, 0.35); break;
+        case 'TREANT': if (e.casting > 0) glow(ctx, rgb(160, 230, 90), sx, sy - 10, e.radius * (1.5 + 2 * e.casting), 0.35 * e.casting); break;
+        case 'BOSS_ELDORAN': {
+          glow(ctx, rgb(150, 230, 100), sx, sy - 20, e.radius * 3.2, 0.22 + 0.06 * Math.sin(t * 3));
+          if (e.ringCharge > 0) glow(ctx, rgb(170, 255, 120), sx, sy, e.radius * (1.5 + 2.5 * e.ringCharge), 0.6 * e.ringCharge);
+          break;
+        }
+        case 'BOSS_VAROS': glow(ctx, rgb(220, 30, 60), sx, sy - 16, e.radius * 3.2, 0.25 + 0.08 * Math.sin(t * 4)); break;
         case 'BOSS_IGNAR': {
           glow(ctx, rgb(255, 110, 40), sx, sy - 10, e.radius * 3.4, 0.3 + 0.08 * Math.sin(t * 4));
           if (e.ringCharge > 0) glow(ctx, rgb(255, 170, 70), sx, sy, e.radius * (1.5 + 2.5 * e.ringCharge), 0.6 * e.ringCharge);
@@ -2482,6 +2548,23 @@
           ctx.beginPath(); ctx.moveTo(ax, ay - 16); ctx.lineTo(ax, ay); ctx.stroke();
           ctx.fillStyle = '#dfffaa'; ctx.beginPath(); ctx.moveTo(ax, ay + 4); ctx.lineTo(ax - 3, ay - 1); ctx.lineTo(ax + 3, ay - 1); ctx.closePath(); ctx.fill();
         }
+      }
+      if (hz.kind === 'roots') {
+        // Wurzeln brechen aus dem Boden
+        const n = 6;
+        for (let k = 0; k < n; k++) {
+          const a = k * TAU / n + hz.x, rr = R * 0.55, hgt = 4 + 14 * p * p;
+          const bx = sx + Math.cos(a) * rr, by = sy + Math.sin(a) * rr * 0.6;
+          ctx.fillStyle = 'rgba(90,64,40,0.95)'; ctx.fillRect(Math.round(bx - 2), Math.round(by - hgt), 4, Math.round(hgt));
+          ctx.fillStyle = 'rgba(140,104,66,0.95)'; ctx.fillRect(Math.round(bx - 2), Math.round(by - hgt), 2, Math.round(hgt));
+        }
+      }
+      if (hz.kind === 'thrown' && CH.ART) {
+        // Poltergeist: Möbelstück fliegt im Bogen heran
+        const fx = hz.fromX + (hz.x - hz.fromX) * p, fy = hz.fromY + (hz.y - hz.fromY) * p - Math.sin(p * Math.PI) * 80;
+        const kinds = ['chair', 'barrel', 'crate'];
+        const spr = CH.ART.maps.dec(kinds[hz.thing || 0], 0);
+        if (spr) { ctx.save(); ctx.translate(fx + sx - hz.x, fy + sy - hz.y); ctx.rotate(p * 7); CH.PX.blit(ctx, spr, 0, 0, (spr.w - 2) / 2, (spr.h - 2) / 2, false, false, 0.9); ctx.restore(); }
       }
       if (hz.kind === 'scream') {
         ctx.strokeStyle = `rgba(210,230,255,${0.3 + 0.5 * p})`; ctx.lineWidth = 2;

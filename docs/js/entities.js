@@ -1019,6 +1019,19 @@
       if (this.life <= 0) { this.active = false; return; }
       this.trail.push(this.x, this.y);
       if (this.trail.length > 16) this.trail.splice(0, 2);
+      // Bumerang-Schwert (Lebende Rüstung): fliegt raus und kehrt zum Besitzer zurück (dann auch durch Wände)
+      if (this.returnAfter !== undefined) {
+        this.age = (this.age || 0) + dt;
+        if (this.age > this.returnAfter) {
+          const o = this.owner;
+          if (!o || !o.active) { this.active = false; return; }
+          const sp = Math.hypot(this.vx, this.vy), dx = o.x - this.x, dy = o.y - this.y, d = Math.hypot(dx, dy) || 1;
+          this.vx = dx / d * sp; this.vy = dy / d * sp; this.life = Math.max(this.life, 0.5);
+          if (d < o.radius + 6) { this.active = false; return; }
+          this.x += this.vx * dt; this.y += this.vy * dt;
+          return;
+        }
+      }
       // Seelenkugeln (Irrlicht) folgen dem Spieler ein wenig
       if (this.enemyHoming && !this.fromPlayer) {
         const pl = world.getPlayer(), speed = Math.hypot(this.vx, this.vy);

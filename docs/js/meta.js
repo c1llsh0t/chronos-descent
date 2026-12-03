@@ -153,7 +153,7 @@
       d.skinsMigrated = true;
       // Welten: 1 ist immer offen
       if (!Array.isArray(d.worlds)) d.worlds = [1];
-      d.worlds = [...new Set([1].concat(d.worlds.filter(w => w === 2 || w === 3)))].sort();
+      d.worlds = [...new Set([1].concat(d.worlds.filter(w => w >= 2 && w <= 5)))].sort();
       if (!d.worlds.includes(d.lastWorld)) d.lastWorld = 1;
       if (!CH.HeroClass[d.lastHero] || !d.unlocked.includes(d.lastHero)) d.lastHero = d.unlocked[0] || 'VANGUARD';
       return d;
@@ -240,7 +240,7 @@
     /** Sieg in Welt n schaltet Welt n+1 frei. Gibt die neue Welt zurück oder 0. */
     onWin(meta, worldId) {
       const next = (worldId || 1) + 1;
-      if (next <= 3 && !meta.worlds.includes(next)) { meta.worlds.push(next); meta.worlds.sort(); return next; }
+      if (next <= 5 && !meta.worlds.includes(next)) { meta.worlds.push(next); meta.worlds.sort(); return next; }
       return 0;
     },
     tryBuy(save, cost) {

@@ -16,9 +16,13 @@
   const WORLDS = [
     { id: 1, key: 'VAULT', color: rgb(126, 204, 255), boss: 'BOSS_MALAKOR', hpMult: 1, dmgMult: 1, reward: 1, price: 0,
       enemies: ['SLIME', 'ELDER_SLIME', 'BOMBER', 'BAT', 'SPIDER', 'MUSHROOM', 'SKELETON_ARCHER', 'BERSERKER', 'SHIELD_KNIGHT', 'GOLEM', 'NECROMANCER', 'FROST_MAGE', 'WRAITH'] },
-    { id: 2, key: 'LAVA', color: rgb(255, 128, 50), boss: 'BOSS_IGNAR', hpMult: 1.25, dmgMult: 1.15, reward: 1.5, price: 900,
+    { id: 2, key: 'FOREST', color: rgb(130, 220, 100), boss: 'BOSS_ELDORAN', hpMult: 1.15, dmgMult: 1.08, reward: 1.3, price: 600,
+      enemies: ['BOAR', 'BEE', 'GOBLIN', 'PIXIE', 'TREANT', 'MOSS_TROLL'] },
+    { id: 3, key: 'LAVA', color: rgb(255, 128, 50), boss: 'BOSS_IGNAR', hpMult: 1.3, dmgMult: 1.15, reward: 1.6, price: 1000,
       enemies: ['LAVA_SLIME', 'SALAMANDER', 'FIRE_SKULL', 'IMP', 'MAGMA_GOLEM', 'ASH_PRIEST'] },
-    { id: 3, key: 'DEAD', color: rgb(130, 255, 180), boss: 'BOSS_MORWEN', hpMult: 1.5, dmgMult: 1.3, reward: 2, price: 1600,
+    { id: 4, key: 'CASTLE', color: rgb(220, 160, 255), boss: 'BOSS_VAROS', hpMult: 1.45, dmgMult: 1.22, reward: 1.9, price: 1400,
+      enemies: ['RAT', 'BOOK', 'POLTERGEIST', 'MIMIC', 'GARGOYLE', 'ARMOR'] },
+    { id: 5, key: 'DEAD', color: rgb(130, 255, 180), boss: 'BOSS_MORWEN', hpMult: 1.6, dmgMult: 1.3, reward: 2.2, price: 1800,
       enemies: ['ZOMBIE', 'GHOUL', 'WISP', 'BONE_MAGE', 'BANSHEE', 'GRAVE_KNIGHT'] },
   ];
   CH.WORLDS = WORLDS;
@@ -35,6 +39,22 @@
   et('MAGMA_GOLEM', 180, 66, 26, 22, 46, 70, rgb(120, 60, 50));
   et('ASH_PRIEST', 72, 86, 12, 15, 34, 50, rgb(150, 140, 140));
   et('BOSS_IGNAR', 1750, 96, 26, 30, 170, 650, rgb(255, 110, 40), true);
+  // Grasland
+  et('BOAR', 70, 120, 16, 16, 20, 26, rgb(140, 96, 70));
+  et('BEE', 22, 190, 8, 10, 12, 14, rgb(255, 200, 60));
+  et('GOBLIN', 40, 150, 10, 12, 18, 24, rgb(120, 170, 70));
+  et('PIXIE', 30, 140, 6, 10, 22, 30, rgb(255, 170, 230));
+  et('TREANT', 150, 60, 22, 20, 40, 60, rgb(110, 90, 60));
+  et('MOSS_TROLL', 140, 82, 22, 20, 40, 60, rgb(90, 130, 80));
+  et('BOSS_ELDORAN', 1600, 62, 24, 32, 160, 600, rgb(120, 200, 90), true);
+  // Verlassenes Schloss
+  et('RAT', 16, 175, 7, 9, 8, 10, rgb(130, 120, 120));
+  et('BOOK', 34, 130, 8, 11, 20, 28, rgb(150, 70, 60));
+  et('POLTERGEIST', 50, 110, 10, 13, 26, 36, rgb(200, 190, 255));
+  et('MIMIC', 80, 160, 24, 15, 34, 50, rgb(176, 128, 74));
+  et('GARGOYLE', 90, 140, 16, 15, 32, 46, rgb(130, 130, 140));
+  et('ARMOR', 110, 85, 20, 17, 36, 52, rgb(170, 176, 196));
+  et('BOSS_VAROS', 1700, 108, 22, 26, 170, 650, rgb(200, 40, 70), true);
   // Welt der Toten
   et('ZOMBIE', 82, 70, 16, 16, 18, 22, rgb(120, 150, 100));
   et('GHOUL', 52, 185, 14, 13, 22, 30, rgb(160, 150, 130));
@@ -48,11 +68,21 @@
   /** Gegner-Auswahl pro Ebene (Welt 2 und 3). Nutzt den Haupt-Zufall wie die Welt 1. */
   const TABLES = {
     2: {
+      1: [['BOAR', 0.3], ['BEE', 0.25], ['GOBLIN', 0.3], ['PIXIE', 0.15]],
+      2: [['BOAR', 0.2], ['BEE', 0.2], ['GOBLIN', 0.2], ['PIXIE', 0.12], ['TREANT', 0.14], ['MOSS_TROLL', 0.14]],
+      3: [['BOAR', 0.18], ['BEE', 0.14], ['GOBLIN', 0.18], ['PIXIE', 0.14], ['TREANT', 0.18], ['MOSS_TROLL', 0.18]],
+    },
+    3: {
       1: [['LAVA_SLIME', 0.35], ['SALAMANDER', 0.25], ['FIRE_SKULL', 0.2], ['IMP', 0.2]],
       2: [['LAVA_SLIME', 0.2], ['SALAMANDER', 0.2], ['IMP', 0.2], ['FIRE_SKULL', 0.15], ['MAGMA_GOLEM', 0.15], ['ASH_PRIEST', 0.1]],
       3: [['SALAMANDER', 0.2], ['IMP', 0.2], ['MAGMA_GOLEM', 0.2], ['ASH_PRIEST', 0.2], ['FIRE_SKULL', 0.2]],
     },
-    3: {
+    4: {
+      1: [['RAT', 0.25], ['BOOK', 0.3], ['POLTERGEIST', 0.25], ['MIMIC', 0.2]],
+      2: [['RAT', 0.15], ['BOOK', 0.2], ['POLTERGEIST', 0.2], ['MIMIC', 0.15], ['GARGOYLE', 0.15], ['ARMOR', 0.15]],
+      3: [['RAT', 0.12], ['BOOK', 0.16], ['POLTERGEIST', 0.18], ['MIMIC', 0.14], ['GARGOYLE', 0.2], ['ARMOR', 0.2]],
+    },
+    5: {
       1: [['ZOMBIE', 0.35], ['GHOUL', 0.25], ['WISP', 0.2], ['BONE_MAGE', 0.2]],
       2: [['ZOMBIE', 0.2], ['GHOUL', 0.2], ['WISP', 0.15], ['BONE_MAGE', 0.2], ['BANSHEE', 0.15], ['GRAVE_KNIGHT', 0.1]],
       3: [['GHOUL', 0.2], ['BONE_MAGE', 0.2], ['BANSHEE', 0.2], ['GRAVE_KNIGHT', 0.25], ['WISP', 0.15]],
@@ -65,7 +95,9 @@
     return T[tab[tab.length - 1][0]];
   };
   /** Wachen im Boss-Raum der Ebenen 1 und 2. */
-  CH.worldGuards = { 1: ['NECROMANCER', 'BERSERKER', 'SKELETON_ARCHER'], 2: ['ASH_PRIEST', 'SALAMANDER', 'IMP'], 3: ['BONE_MAGE', 'GRAVE_KNIGHT', 'GHOUL'] };
+  CH.worldGuards = { 1: ['NECROMANCER', 'BERSERKER', 'SKELETON_ARCHER'], 2: ['PIXIE', 'MOSS_TROLL', 'GOBLIN'], 3: ['ASH_PRIEST', 'SALAMANDER', 'IMP'], 4: ['POLTERGEIST', 'ARMOR', 'BOOK'], 5: ['BONE_MAGE', 'GRAVE_KNIGHT', 'GHOUL'] };
+  /** Schwärme: dieser Typ kommt mit n Begleitern. */
+  CH.worldSwarm = { BEE: 1, RAT: 2 };
 
   // ------------------------------------------------------------------ Hilfen
   const speedOf = (enemy, scale) => enemy.type.baseSpeed * scale * enemy.getSpeedMultiplierFromStatus();
@@ -536,10 +568,345 @@
     }
   }
 
+
+  // ------------------------------------------------------------------ Grasland
+  /** Wildschwein: scharrt (breite Linie) und stürmt geradeaus los. */
+  class BoarB {
+    constructor(s) { this.s = s; this.st = 'RUN'; this.t = 1.5; this.dx = 0; this.dy = 0; }
+    update(e, dt, world) {
+      const player = world.getPlayer();
+      if (this.st === 'WIND') {
+        this.t -= dt; e.windup = 1 - this.t / 0.55;
+        e.telegraphing = true; e.telegraphWidth = e.radius * 2;
+        e.telegraphX1 = e.x; e.telegraphY1 = e.y; e.telegraphX2 = e.x + this.dx * 230; e.telegraphY2 = e.y + this.dy * 230;
+        moveEnemy(e, world, 0, 0, 0, 0.5, dt);
+        if (this.t <= 0) { e.telegraphing = false; e.windup = 0; this.st = 'CHARGE'; this.t = 0.5; }
+        return;
+      }
+      if (this.st === 'CHARGE') {
+        this.t -= dt;
+        const bx = e.x, by = e.y;
+        moveEnemy(e, world, this.dx, this.dy, 470 * this.s, 0.2, dt);
+        world.getParticles().spawnAfterimage(e.x, e.y, e.radius * 0.8, e.type.color);
+        if (this.t <= 0 || Math.hypot(e.x - bx, e.y - by) < 1) { this.st = 'RUN'; this.t = 2.2; if (this.t > 0 && Math.hypot(e.x - bx, e.y - by) < 1) e.applyStatus('STUN', 0.7, 1); }
+        return;
+      }
+      chase(e, world, this.s, 0.8, 0.6, dt);
+      this.t -= dt * rate(world);
+      const dist = e.pos().distanceTo(player.pos());
+      if (this.t <= 0 && dist < 260 && losTo(world, e, player)) { const d = player.pos().sub(e.pos()).normalize(); this.dx = d.x; this.dy = d.y; this.st = 'WIND'; this.t = 0.55; }
+    }
+  }
+  /** Riesenbiene: schwirrt um dich herum und sticht im Vorbeiflug (Gift). */
+  class BeeB {
+    constructor(s) { this.s = s; this.st = 'BUZZ'; this.t = 1; this.dir = 1; this.dx = 0; this.dy = 0; }
+    update(e, dt, world) {
+      const player = world.getPlayer();
+      const dist = e.pos().distanceTo(player.pos());
+      if (this.st === 'DART') {
+        this.t -= dt;
+        moveEnemy(e, world, this.dx, this.dy, 430 * this.s, 0.4, dt);
+        if (dist < e.radius + player.radius + 4 && !player.isInvulnerable()) { player.applyStatus('POISON', 2.5, 2.2); }
+        if (this.t <= 0) { this.st = 'BUZZ'; this.t = 1.4; this.dir = -this.dir; }
+        return;
+      }
+      const to = player.pos().sub(e.pos()).normalize();
+      const w = Math.sin((e.animTime + e.animOffset) * 11) * 0.7;
+      let md = dist > 140 ? moveTargetAlongPath(e, player.pos(), world).sub(e.pos()).normalize() : new Vec(-to.y * this.dir, to.x * this.dir).add(to.scale(dist > 90 ? 0.4 : -0.5));
+      md = md.add(new Vec(-md.y, md.x).scale(w)).normalize();
+      e.facingAngle = to.angle();
+      moveEnemy(e, world, md.x, md.y, speedOf(e, this.s), 1, dt);
+      this.t -= dt * rate(world);
+      if (this.t <= 0 && dist < 170 && losTo(world, e, player)) { this.dx = to.x; this.dy = to.y; this.st = 'DART'; this.t = 0.35; }
+    }
+  }
+  /** Goblin: wirft Speere aus der Distanz und rennt weg, wenn er verletzt ist. */
+  class GoblinB {
+    constructor(s) { this.s = s; this.aim = 0; this.angle = 0; }
+    update(e, dt, world) {
+      const player = world.getPlayer();
+      if (this.aim > 0) {
+        this.aim -= dt; this.angle = Math.atan2(player.y - e.y, player.x - e.x);
+        e.telegraphing = true; e.telegraphWidth = 0; e.aimProgress = 1 - this.aim / 0.45;
+        e.telegraphX1 = e.x; e.telegraphY1 = e.y; e.telegraphX2 = e.x + Math.cos(this.angle) * 320; e.telegraphY2 = e.y + Math.sin(this.angle) * 320;
+        e.facingAngle = this.angle; moveEnemy(e, world, 0, 0, 0, 1, dt);
+        if (this.aim <= 0) { e.telegraphing = false; shoot(world, e, this.angle, 420, 6, 14, 1.3, rgb(170, 140, 100), 'spear'); e.attackCooldownTimer = 1.9; }
+        return;
+      }
+      const hurt = e.hp < e.maxHp * 0.5;
+      const { dist, los } = kite(e, world, this.s * (hurt ? 1.25 : 1), hurt ? 260 : 170, 320, dt);
+      if (los && dist < 360 && e.attackCooldownTimer <= 0) this.aim = 0.45;
+    }
+  }
+  /** Waldfee: heilt verletzte Verbündete (grüner Strahl) und flieht vor dir. */
+  class PixieB {
+    constructor(s) { this.s = s; this.heal = 2; }
+    update(e, dt, world) {
+      const player = world.getPlayer();
+      kite(e, world, this.s, 200, 300, dt);
+      this.heal -= dt * rate(world);
+      e.healTarget = null;
+      if (this.heal <= 0) {
+        let best = null, worst = 0.98;
+        for (const o of world.getEnemies()) {
+          if (!o.active || o === e || Math.hypot(o.x - e.x, o.y - e.y) > 260) continue;
+          const f = o.hp / o.maxHp; if (f < worst) { worst = f; best = o; }
+        }
+        if (best) {
+          this.heal = 3.2;
+          const amt = best.maxHp * (best.type.isBoss ? 0.04 : 0.25);
+          best.hp = Math.min(best.maxHp, best.hp + amt);
+          e.healTarget = best; e.healFx = 0.4; e.healX = best.x; e.healY = best.y;
+          world.addFloatingText(new FloatingText(best.x, best.y - best.radius - 14, '+' + Math.round(amt), rgb(140, 255, 140), 12, 0.7));
+          world.getParticles().spawnBurst(best.x, best.y, 10, 30, 120, 3.5, 0.4, rgb(160, 255, 160), true);
+        } else this.heal = 0.8;
+      }
+      if (e.healFx > 0) e.healFx -= dt;
+    }
+  }
+  /** Baumwächter: langsam, lässt Wurzeln unter dir aus dem Boden brechen (halten dich fest). */
+  class TreantB {
+    constructor(s) { this.s = s; this.cd = 2; this.cast = 0; }
+    update(e, dt, world) {
+      const player = world.getPlayer();
+      if (this.cast > 0) { this.cast -= dt; e.casting = 1 - this.cast / 0.5; moveEnemy(e, world, 0, 0, 0, 0.1, dt); if (this.cast <= 0) e.casting = 0; return; }
+      chase(e, world, this.s, 1, 0.15, dt);
+      this.cd -= dt * rate(world);
+      if (this.cd <= 0 && e.pos().distanceTo(player.pos()) < 360 && losTo(world, e, player)) {
+        this.cd = 3.6; this.cast = 0.5;
+        const rnd = world.getRandom();
+        for (let i = 0; i < 3; i++) {
+          const ox = i === 0 ? 0 : (rnd.nextDouble() - 0.5) * 120, oy = i === 0 ? 0 : (rnd.nextDouble() - 0.5) * 120;
+          const hz = new HazardZone(player.x + ox, player.y + oy, 46, 1.0 + i * 0.1, 14, true, rgb(140, 110, 70));
+          hz.kind = 'roots'; hz.level = e.level; hz.playerStatus = 'SLOW'; hz.playerStatusDuration = 1.3; hz.playerStatusMagnitude = 0.85;
+          world.spawnHazardZone(hz);
+        }
+      }
+    }
+  }
+  /** Moostroll: zäh, heilt sich ständig – außer er brennt oder wurde gerade getroffen. Keulenschlag. */
+  class MossTrollB {
+    constructor(s) { this.s = s; this.wind = 0; }
+    update(e, dt, world) {
+      const player = world.getPlayer();
+      const fresh = world.runDurationSeconds - (e.lastHitAt || -99) > 2;
+      e.regenerating = fresh && !e.hasStatus('BURN') && e.hp < e.maxHp;
+      if (e.regenerating) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.03 * dt);
+      if (this.wind > 0) {
+        this.wind -= dt; e.windup = 1 - this.wind / 0.65; moveEnemy(e, world, 0, 0, 0, 0.3, dt);
+        if (this.wind <= 0) { e.windup = 0; e.attackCooldownTimer = 2.4; }
+        return;
+      }
+      chase(e, world, this.s, 1, 0.3, dt);
+      if (e.pos().distanceTo(player.pos()) < 100 && e.attackCooldownTimer <= 0 && losTo(world, e, player)) {
+        this.wind = 0.65;
+        const a = Math.atan2(player.y - e.y, player.x - e.x);
+        const hz = new HazardZone(e.x + Math.cos(a) * 48, e.y + Math.sin(a) * 48, 58, 0.65, 24, true, rgb(120, 160, 90));
+        hz.kind = 'slam'; hz.level = e.level; world.spawnHazardZone(hz);
+      }
+    }
+  }
+  /** Eldoran, der Uralte Baum: Wurzelreihen, Blattspirale, Bienen – ab 50 % heilt er sich und schießt Dornenringe. */
+  class EldoranB {
+    constructor(s) { this.s = s; this.rootCd = 2.5; this.leafCd = 1.2; this.ang = 0; this.beeCd = 7; this.ringCd = 6; }
+    update(e, dt, world) {
+      const player = world.getPlayer(), parts = world.getParticles(), Rr = rate(world);
+      if (e.bossPhase === 1 && e.hp <= e.maxHp * 0.5) { e.bossPhase = 2; world.getCamera().addShake(0.6); parts.spawnShockwave(e.x, e.y, 220, 0.5, rgb(140, 230, 100)); world.publishEvent('BossPhaseChanged', { phase: 2 }); }
+      const p2 = e.bossPhase === 2;
+      if (p2 && world.runDurationSeconds - (e.lastHitAt || -99) > 1.5) e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.008 * dt);
+      chase(e, world, this.s, p2 ? 1.2 : 1, 0.05, dt);
+      this.rootCd -= dt * Rr; this.leafCd -= dt * Rr; this.beeCd -= dt * Rr;
+      if (this.rootCd <= 0) {
+        this.rootCd = p2 ? 2.8 : 3.6;
+        const a = Math.atan2(player.y - e.y, player.x - e.x);
+        for (let i = 1; i <= 7; i++) {
+          const x = e.x + Math.cos(a) * i * 52, y = e.y + Math.sin(a) * i * 52;
+          if (world.getMap().collidesCircleWithWalls(x, y, 4)) break;
+          const hz = new HazardZone(x, y, 40, 0.7 + i * 0.09, 18, true, rgb(140, 110, 70));
+          hz.kind = 'roots'; hz.level = e.level; hz.playerStatus = 'SLOW'; hz.playerStatusDuration = 1.2; hz.playerStatusMagnitude = 0.8;
+          world.spawnHazardZone(hz);
+        }
+      }
+      if (this.leafCd <= 0) {
+        this.leafCd = p2 ? 0.28 : 0.4; this.ang += 0.5;
+        const arms = p2 ? 5 : 3;
+        for (let i = 0; i < arms; i++) shoot(world, e, this.ang + 2 * Math.PI * i / arms, 210, 7, 13, 3, rgb(150, 230, 90), 'leaf');
+      }
+      if (this.beeCd <= 0) {
+        this.beeCd = 9;
+        for (let i = 0; i < 2; i++) { const a = i * Math.PI + this.ang, sx = e.x + Math.cos(a) * 60, sy = e.y + Math.sin(a) * 60; if (!world.getMap().collidesCircleWithWalls(sx, sy, 12)) { const m = new Enemy(sx, sy, T.BEE, e.homeRoomId, 0.9, this.s); m.alerted = true; m.spawnFade = 0.5; m.level = e.level; world.spawnEnemy(m); } }
+      }
+      if (p2) {
+        this.ringCd -= dt * Rr;
+        e.ringCharge = this.ringCd < 0.9 ? CH.clamp(1 - this.ringCd / 0.9, 0, 1) : 0;
+        if (this.ringCd <= 0) {
+          this.ringCd = 6; e.ringCharge = 0;
+          const n = 24, gap = 3, gs = world.getRandom().nextInt(n), off = Math.atan2(player.y - e.y, player.x - e.x) + 0.5;
+          for (let i = 0; i < n; i++) if ((i - gs + n) % n >= gap) shoot(world, e, off + 2 * Math.PI * i / n, 200, 7, 14, 3.4, rgb(120, 200, 80), 'thorn');
+        }
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ Verlassenes Schloss
+  /** Ratte: kommt zu viert, schnell, beißt. */
+  class RatB {
+    constructor(s) { this.s = s; }
+    update(e, dt, world) { const w = Math.sin((e.animTime + e.animOffset) * 13) * 0.5; chase(e, world, this.s, 1 + w * 0.3, 1, dt); }
+  }
+  /** Spukbuch: flattert auf Abstand und schießt einen Fächer aus Seiten. */
+  class BookB {
+    constructor(s) { this.s = s; }
+    update(e, dt, world) {
+      const player = world.getPlayer();
+      const { dist, los } = kite(e, world, this.s, 160, 280, dt);
+      if (los && dist < 340 && e.attackCooldownTimer <= 0) {
+        e.attackCooldownTimer = 2.6;
+        const base = Math.atan2(player.y - e.y, player.x - e.x);
+        for (let i = -2; i <= 2; i++) shoot(world, e, base + i * 0.17, 260, 6, 9, 1.8, rgb(240, 230, 210), 'page');
+      }
+    }
+  }
+  /** Poltergeist: unsichtbar halb durchsichtig, wirft Möbel auf deine Position (Kreis!). */
+  class PoltergeistB {
+    constructor(s) { this.s = s; this.cd = 1.8; }
+    update(e, dt, world) {
+      const player = world.getPlayer();
+      const { dist, los } = kite(e, world, this.s, 150, 300, dt);
+      this.cd -= dt * rate(world);
+      if (this.cd <= 0 && dist < 380) {
+        this.cd = 2.6;
+        const hz = new HazardZone(player.x, player.y, 46, 0.9, 18, true, rgb(200, 190, 255));
+        hz.kind = 'thrown'; hz.level = e.level; hz.fromX = e.x; hz.fromY = e.y - 10; hz.thing = world.getRandom().nextInt(3);
+        world.spawnHazardZone(hz);
+      }
+    }
+  }
+  /** Mimik: sieht aus wie eine Truhe – bis du nah kommst. Dann beißt sie zu. */
+  class MimicB {
+    constructor(s) { this.s = s; this.st = 'HIDE'; this.t = 0; this.dx = 0; this.dy = 0; }
+    update(e, dt, world) {
+      const player = world.getPlayer();
+      const dist = e.pos().distanceTo(player.pos());
+      e.disguised = this.st === 'HIDE';
+      if (this.st === 'HIDE') {
+        moveEnemy(e, world, 0, 0, 0, 0, dt);
+        if (dist < 75 || e.hp < e.maxHp) { this.st = 'LUNGE'; this.t = 0.3; const d = player.pos().sub(e.pos()).normalize(); this.dx = d.x; this.dy = d.y; world.addFloatingText(new FloatingText(e.x, e.y - 26, CH.I18n.isDe() ? 'MIMIK!' : 'MIMIC!', rgb(255, 120, 120), 14, 0.8)); world.getCamera().addShake(0.2); }
+        return;
+      }
+      if (this.st === 'LUNGE') {
+        this.t -= dt; moveEnemy(e, world, this.dx, this.dy, 480 * this.s, 0.3, dt);
+        if (this.t <= 0) { this.st = 'CHASE'; this.t = 1.4; }
+        return;
+      }
+      chase(e, world, this.s, 0.9, 0.6, dt);
+      this.t -= dt * rate(world);
+      if (this.t <= 0 && dist < 160 && losTo(world, e, player)) { const d = player.pos().sub(e.pos()).normalize(); this.dx = d.x; this.dy = d.y; this.st = 'LUNGE'; this.t = 0.3; }
+    }
+  }
+  /** Wasserspeier: ist aus Stein (unverwundbar), bis du nah kommst – dann jagt er dich 4 s und versteinert wieder. */
+  class GargoyleB {
+    constructor(s) { this.s = s; this.st = 'STONE'; this.t = 0; }
+    update(e, dt, world) {
+      const player = world.getPlayer();
+      const dist = e.pos().distanceTo(player.pos());
+      e.stone = this.st === 'STONE';
+      if (this.st === 'STONE') {
+        moveEnemy(e, world, 0, 0, 0, 0, dt);
+        this.t -= dt;
+        if (this.t <= 0 && dist < 150 && losTo(world, e, player)) { this.st = 'AWAKE'; this.t = 4; world.getParticles().spawnDebris(e.x, e.y, 10, rgb(130, 130, 140)); }
+        return;
+      }
+      this.t -= dt;
+      const to = player.pos().sub(e.pos()).normalize();
+      const sw = Math.sin((e.animTime + e.animOffset) * 6) * 0.6;
+      const md = to.add(new Vec(-to.y, to.x).scale(sw)).normalize();
+      e.facingAngle = to.angle();
+      moveEnemy(e, world, md.x, md.y, speedOf(e, this.s), 1, dt);
+      if (this.t <= 0) { this.st = 'STONE'; this.t = 2.2; world.getParticles().spawnShockwave(e.x, e.y, 36, 0.3, rgb(160, 160, 170)); }
+    }
+  }
+  /** Lebende Rüstung: langsam, wirft ihr Schwert wie einen Bumerang. */
+  class ArmorB {
+    constructor(s) { this.s = s; this.thrown = null; this.wind = 0; this.angle = 0; }
+    update(e, dt, world) {
+      const player = world.getPlayer();
+      if (this.thrown && !this.thrown.active) this.thrown = null;
+      e.swordOut = !!this.thrown;
+      if (this.wind > 0) {
+        this.wind -= dt; e.windup = 1 - this.wind / 0.5;
+        e.telegraphing = true; e.telegraphWidth = 0; e.aimProgress = e.windup;
+        e.telegraphX1 = e.x; e.telegraphY1 = e.y; e.telegraphX2 = e.x + Math.cos(this.angle) * 230; e.telegraphY2 = e.y + Math.sin(this.angle) * 230;
+        moveEnemy(e, world, 0, 0, 0, 0.3, dt);
+        if (this.wind <= 0) {
+          e.telegraphing = false; e.windup = 0;
+          const p = shoot(world, e, this.angle, 330, 9, 18, 3, rgb(200, 210, 230), 'sword');
+          p.returnAfter = 0.65; p.owner = e; p.pierceLeft = 99;
+          this.thrown = p; e.attackCooldownTimer = 2.4;
+        }
+        return;
+      }
+      chase(e, world, this.s, 1, 0.3, dt);
+      const dist = e.pos().distanceTo(player.pos());
+      if (!this.thrown && e.attackCooldownTimer <= 0 && dist < 260 && dist > 70 && losTo(world, e, player)) { this.wind = 0.5; this.angle = Math.atan2(player.y - e.y, player.x - e.x); }
+    }
+  }
+  /** Graf Varos, der Vampirfürst: Blutkugeln, Fledermaus-Sturzflug, Ratten – heilt sich, wenn er trifft. Ab 50 %: Blutregen. */
+  class VarosB {
+    constructor(s) { this.s = s; this.orbCd = 1.5; this.dashCd = 4; this.ratCd = 8; this.rainCd = 5; this.st = 'WALK'; this.t = 0; this.dx = 0; this.dy = 0; }
+    update(e, dt, world) {
+      const player = world.getPlayer(), parts = world.getParticles(), Rr = rate(world);
+      if (e.bossPhase === 1 && e.hp <= e.maxHp * 0.5) { e.bossPhase = 2; world.getCamera().addShake(0.6); parts.spawnShockwave(e.x, e.y, 220, 0.5, rgb(220, 40, 70)); world.publishEvent('BossPhaseChanged', { phase: 2 }); }
+      const p2 = e.bossPhase === 2;
+      e.batForm = this.st === 'DASH';
+      if (this.st === 'WIND') {
+        this.t -= dt; e.windup = 1 - this.t / 0.6;
+        e.telegraphing = true; e.telegraphWidth = e.radius * 2;
+        e.telegraphX1 = e.x; e.telegraphY1 = e.y; e.telegraphX2 = e.x + this.dx * 300; e.telegraphY2 = e.y + this.dy * 300;
+        moveEnemy(e, world, 0, 0, 0, 0.2, dt);
+        if (this.t <= 0) { e.telegraphing = false; e.windup = 0; this.st = 'DASH'; this.t = 0.45; }
+        return;
+      }
+      if (this.st === 'DASH') {
+        this.t -= dt; moveEnemy(e, world, this.dx, this.dy, 660 * this.s, 0.1, dt);
+        parts.spawnBurst(e.x, e.y, 2, 20, 80, 3, 0.4, rgb(90, 30, 50), false);
+        if (this.t <= 0) { this.st = 'WALK'; this.dashCd = p2 ? 3.2 : 4.5; }
+        return;
+      }
+      chase(e, world, this.s, 0.8, 0.3, dt);
+      this.orbCd -= dt * Rr; this.dashCd -= dt * Rr; this.ratCd -= dt * Rr;
+      if (this.orbCd <= 0) {
+        this.orbCd = p2 ? 1.1 : 1.6;
+        const base = Math.atan2(player.y - e.y, player.x - e.x);
+        for (let i = -1; i <= 1; i++) { const pr = shoot(world, e, base + i * 0.3, 210, 8, 13, 3, rgb(220, 30, 60), 'blood'); pr.enemyHoming = 0.9; pr.lifesteal = 10; pr.owner = e; }
+      }
+      if (this.dashCd <= 0 && losTo(world, e, player)) { const d = player.pos().sub(e.pos()).normalize(); this.dx = d.x; this.dy = d.y; this.st = 'WIND'; this.t = 0.6; return; }
+      if (this.ratCd <= 0) {
+        this.ratCd = 10;
+        for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, sx = e.x + Math.cos(a) * 50, sy = e.y + Math.sin(a) * 50; if (!world.getMap().collidesCircleWithWalls(sx, sy, 10)) { const m = new Enemy(sx, sy, T.RAT, e.homeRoomId, 1, this.s); m.alerted = true; m.spawnFade = 0.4; m.level = e.level; world.spawnEnemy(m); } }
+      }
+      if (p2) {
+        this.rainCd -= dt * Rr;
+        if (this.rainCd <= 0) {
+          this.rainCd = 4.5;
+          const rnd = world.getRandom();
+          for (let i = 0; i < 5; i++) {
+            const ox = i === 0 ? 0 : (rnd.nextDouble() - 0.5) * 260, oy = i === 0 ? 0 : (rnd.nextDouble() - 0.5) * 260;
+            const hz = new HazardZone(player.x + ox, player.y + oy, 50, 1.0 + i * 0.1, 18, true, rgb(200, 30, 60)); hz.kind = 'meteor'; hz.level = e.level; world.spawnHazardZone(hz);
+          }
+        }
+      }
+    }
+  }
+  Object.assign(CH.WORLD_BEHAVIORS_EXTRA = {}, {
+    BOAR: BoarB, BEE: BeeB, GOBLIN: GoblinB, PIXIE: PixieB, TREANT: TreantB, MOSS_TROLL: MossTrollB, BOSS_ELDORAN: EldoranB,
+    RAT: RatB, BOOK: BookB, POLTERGEIST: PoltergeistB, MIMIC: MimicB, GARGOYLE: GargoyleB, ARMOR: ArmorB, BOSS_VAROS: VarosB,
+  });
   CH.WORLD_BEHAVIORS = {
     LAVA_SLIME: LavaSlimeB, SALAMANDER: SalamanderB, FIRE_SKULL: FireSkullB, IMP: ImpB, MAGMA_GOLEM: MagmaGolemB, ASH_PRIEST: AshPriestB, BOSS_IGNAR: IgnarB,
     ZOMBIE: ZombieB, GHOUL: GhoulB, WISP: WispB, BONE_MAGE: BoneMageB, BANSHEE: BansheeB, GRAVE_KNIGHT: GraveKnightB, BOSS_MORWEN: MorwenB,
   };
+  Object.assign(CH.WORLD_BEHAVIORS, CH.WORLD_BEHAVIORS_EXTRA);
 
   // ------------------------------------------------------------------ Welt-Fähigkeiten (nur in ihrer Welt im Angebot)
   const R = CH.Rarity;
@@ -547,13 +914,19 @@
     const u = { id, rarity, world, name() { return CH.I18n.isDe() ? nameDe : nameEn; }, description() { return CH.I18n.isDe() ? descDe : descEn; } };
     CH.UpgradePool.all.push(u);
   }
-  wupg('EMBER_HEART', 2, R.RARE, 'Glutherz', 'Ember Heart', 'Immun gegen Brennen. Treffer setzen Gegner mit 15% Chance in Brand.', 'Immune to burning. Hits have a 15% chance to ignite foes.');
-  wupg('LAVA_STEPS', 2, R.EPIC, 'Lavaspur', 'Lava Steps', 'Dein Dash hinterlässt eine brennende Spur, die Gegner verletzt.', 'Your dash leaves a burning trail that hurts foes.');
-  wupg('VOLCANO_CORE', 2, R.LEGENDARY, 'Vulkankern', 'Volcano Core', 'Alle 6 s bricht um dich ein Vulkan aus: großer Feuerschaden ringsum.', 'Every 6 s a volcano erupts around you: big fire damage nearby.');
-  wupg('SOUL_HARVEST', 3, R.RARE, 'Seelenernte', 'Soul Harvest', 'Jeder Sieg gibt eine Seele: +2% Schaden pro Seele (bis 10) und +1 HP.', 'Every kill grants a soul: +2% damage per soul (up to 10) and +1 HP.');
-  wupg('GHOST_ALLY', 3, R.EPIC, 'Geisterbegleiter', 'Ghost Companion', 'Ein Geist kreist um dich und schießt auf Gegner.', 'A ghost circles you and shoots at foes.');
-  wupg('UNDYING', 3, R.LEGENDARY, 'Untot', 'Undying', 'Einmal pro Ebene: tödlicher Treffer lässt dich mit 30% HP weiterleben.', 'Once per floor: a lethal hit leaves you alive with 30% HP.');
+  wupg('EMBER_HEART', 3, R.RARE, 'Glutherz', 'Ember Heart', 'Immun gegen Brennen. Treffer setzen Gegner mit 15% Chance in Brand.', 'Immune to burning. Hits have a 15% chance to ignite foes.');
+  wupg('LAVA_STEPS', 3, R.EPIC, 'Lavaspur', 'Lava Steps', 'Dein Dash hinterlässt eine brennende Spur, die Gegner verletzt.', 'Your dash leaves a burning trail that hurts foes.');
+  wupg('VOLCANO_CORE', 3, R.LEGENDARY, 'Vulkankern', 'Volcano Core', 'Alle 6 s bricht um dich ein Vulkan aus: großer Feuerschaden ringsum.', 'Every 6 s a volcano erupts around you: big fire damage nearby.');
+  wupg('SOUL_HARVEST', 5, R.RARE, 'Seelenernte', 'Soul Harvest', 'Jeder Sieg gibt eine Seele: +2% Schaden pro Seele (bis 10) und +1 HP.', 'Every kill grants a soul: +2% damage per soul (up to 10) and +1 HP.');
+  wupg('GHOST_ALLY', 5, R.EPIC, 'Geisterbegleiter', 'Ghost Companion', 'Ein Geist kreist um dich und schießt auf Gegner.', 'A ghost circles you and shoots at foes.');
+  wupg('UNDYING', 5, R.LEGENDARY, 'Untot', 'Undying', 'Einmal pro Ebene: tödlicher Treffer lässt dich mit 30% HP weiterleben.', 'Once per floor: a lethal hit leaves you alive with 30% HP.');
 
+  wupg('THORNS', 2, R.RARE, 'Dornenhaut', 'Thorn Skin', 'Wer dich berührt, nimmt 60% deines Schadens zurück.', 'Whoever touches you takes 60% of your damage back.');
+  wupg('NATURE_REGEN', 2, R.EPIC, 'Waldsegen', 'Forest Blessing', '+1 HP pro Sekunde, wenn du 3 s nicht getroffen wurdest.', '+1 HP per second when not hit for 3 s.');
+  wupg('ANCIENT_ROOTS', 2, R.LEGENDARY, 'Wurzelgriff', 'Ancient Roots', 'Alle 7 s halten Wurzeln Gegner ringsum fest und verletzen sie.', 'Every 7 s roots hold and hurt foes around you.');
+  wupg('GOLD_HOARD', 4, R.RARE, 'Schatzkammer', 'Treasure Hoard', '+40% Gold von Münzen.', '+40% gold from coins.');
+  wupg('SILVER_BLADE', 4, R.EPIC, 'Silberklinge', 'Silver Blade', '+25% Schaden gegen Elite-Gegner und Bosse.', '+25% damage against elites and bosses.');
+  wupg('CURSED_CROWN', 4, R.LEGENDARY, 'Fluchkrone', 'Cursed Crown', '+45% Schaden – aber 25% weniger maximale HP.', '+45% damage – but 25% less max HP.');
   // (Die Auswahl in CH.UpgradePool.rollChoices filtert Fähigkeiten anderer Welten heraus.)
 
   // ------------------------------------------------------------------ Spieler-Erweiterungen für Welt-Fähigkeiten
@@ -572,13 +945,20 @@
   const dmg0 = P.getEffectiveDamage;
   P.getEffectiveDamage = function () {
     const base = dmg0.call(this);
-    return this.souls > 0 ? base * (1 + 0.02 * this.souls) : base;
+    let d = this.souls > 0 ? base * (1 + 0.02 * this.souls) : base;
+    if (this.getUpgradeCount('CURSED_CROWN') > 0) d *= 1.45;
+    return d;
   };
   const kill0 = P.onEnemyKilled;
   P.onEnemyKilled = function (e, world) {
     kill0.call(this, e, world);
     const n = this.getUpgradeCount('SOUL_HARVEST');
     if (n > 0) { this.souls = Math.min(10 * n, (this.souls || 0) + 1); this.soulTimer = 8; this.heal(1); }
+  };
+  const applyUp0 = P.applyUpgrade;
+  P.applyUpgrade = function (u) {
+    applyUp0.call(this, u);
+    if (u.id === 'CURSED_CROWN') { this.maxHp = Math.max(20, Math.round(this.maxHp * 0.75)); this.hp = Math.min(this.hp, this.maxHp); }
   };
   const upd0 = P.update;
   P.update = function (dt, mx, my, aim, world) {
@@ -608,6 +988,23 @@
         world.getCamera().addShake(0.25);
       }
     }
+    // Waldsegen
+    const nr = this.getUpgradeCount('NATURE_REGEN');
+    if (nr > 0 && world.runDurationSeconds - (this.lastHurtAt || -99) > 3 && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + nr * dt);
+    // Wurzelgriff
+    if (this.getUpgradeCount('ANCIENT_ROOTS') > 0) {
+      this.rootsT = (this.rootsT === undefined ? 3 : this.rootsT) - dt;
+      if (this.rootsT <= 0) {
+        this.rootsT = 7;
+        for (const en of world.getEnemies()) {
+          if (!en.active || Math.hypot(en.x - this.x, en.y - this.y) > 170 + en.radius) continue;
+          world.damageEnemy(en, base * 0.8, false, 0, 0, rgb(170, 230, 120));
+          if (en.active) en.applyStatus('SLOW', 2, 0.8);
+          world.getParticles().spawnBurst(en.x, en.y, 6, 20, 90, 3, 0.4, rgb(140, 110, 70), false);
+        }
+        world.getParticles().spawnShockwave(this.x, this.y, 170, 0.45, rgb(150, 200, 90));
+      }
+    }
     // Geisterbegleiter
     const gh = this.getUpgradeCount('GHOST_ALLY');
     if (gh > 0) {
@@ -633,3 +1030,4 @@
     }
   };
 })();
+

@@ -12,7 +12,7 @@ const CH = window.CH = window.CH || {};
 // ---------------------------------------------------------------------------
 CH.Config = Object.freeze({
   GAME_TITLE: "CHRONOS: Aethelgard's Descent",
-  VERSION: '2.3.0-web',
+  VERSION: '2.4.0-web',
   LOGICAL_WIDTH: 1280,
   LOGICAL_HEIGHT: 720,
   TARGET_FPS: 60,
@@ -491,6 +491,38 @@ reg('world.unlock_win', 'Gewinne in %s', 'Win in %s');
 reg('world.or_buy', 'oder kaufen:', 'or buy:');
 reg('world.need_prev', 'Zuerst die vorherige Welt freischalten', 'Unlock the previous world first');
 reg('world.unlocked', 'Neue Welt freigeschaltet: %s!', 'New world unlocked: %s!');
+reg('world.FOREST', 'Grasland', 'Grasslands');
+reg('world.CASTLE', 'Verlassenes Schloss', 'Abandoned Castle');
+reg('world.FOREST.desc', 'Draußen im Grünen: Wiesen, Bäume und Blumen – mit Wildschweinen, Bienen, Goblins und dem Uralten Baum Eldoran.', 'Out in the green: meadows, trees and flowers – with boars, bees, goblins and the Ancient Tree Eldoran.');
+reg('world.CASTLE.desc', 'Staubige Säle voller kaputter Möbel: lebende Rüstungen, Spukbücher, falsche Truhen und Graf Varos.', 'Dusty halls full of broken furniture: living armour, haunted books, fake chests and Count Varos.');
+reg('enemy.BOAR', 'Wildschwein', 'Boar');
+reg('enemy.BEE', 'Riesenbiene', 'Giant Bee');
+reg('enemy.GOBLIN', 'Goblin', 'Goblin');
+reg('enemy.PIXIE', 'Waldfee', 'Pixie');
+reg('enemy.TREANT', 'Baumwächter', 'Treant');
+reg('enemy.MOSS_TROLL', 'Moostroll', 'Moss Troll');
+reg('enemy.BOSS_ELDORAN', 'Eldoran, der Uralte Baum', 'Eldoran, the Ancient Tree');
+reg('enemy.RAT', 'Ratte', 'Rat');
+reg('enemy.BOOK', 'Spukbuch', 'Haunted Book');
+reg('enemy.POLTERGEIST', 'Poltergeist', 'Poltergeist');
+reg('enemy.MIMIC', 'Mimik', 'Mimic');
+reg('enemy.GARGOYLE', 'Wasserspeier', 'Gargoyle');
+reg('enemy.ARMOR', 'Lebende Rüstung', 'Living Armour');
+reg('enemy.BOSS_VAROS', 'Graf Varos, der Vampirfürst', 'Count Varos, the Vampire Lord');
+reg('ability.BOAR', 'Scharrt (breite Linie) und stürmt geradeaus los. Prallt er gegen eine Wand, ist er kurz betäubt.', 'Paws the ground (wide line) and charges straight. Hitting a wall stuns it.');
+reg('ability.BEE', 'Kommt zu zweit, schwirrt um dich und sticht im Vorbeiflug – Gift.', 'Comes in pairs, buzzes around you and stings in passing – poison.');
+reg('ability.GOBLIN', 'Zielt (Linie) und wirft Speere. Verletzt rennt er weg.', 'Aims (line) and throws spears. Runs away when hurt.');
+reg('ability.PIXIE', 'Heilt verletzte Monster (grüner Strahl) und flieht – zuerst besiegen!', 'Heals hurt monsters (green beam) and flees – defeat it first!');
+reg('ability.TREANT', 'Langsam. Wurzeln brechen unter dir hervor und halten dich fest.', 'Slow. Roots burst from the ground beneath you and hold you.');
+reg('ability.MOSS_TROLL', 'Heilt sich ständig (grünes Plus) – außer er brennt oder wird dauernd getroffen. Keulenschlag.', 'Keeps healing (green plus) – unless burning or hit constantly. Club slam.');
+reg('ability.BOSS_ELDORAN', 'Wurzelreihen, Blattspirale, ruft Bienen; ab 50% heilt er sich und schießt Dornenringe.', 'Root lines, leaf spiral, summons bees; below 50% heals itself and fires thorn rings.');
+reg('ability.RAT', 'Kommt zu viert, schnell und flink.', 'Comes in fours, fast and nimble.');
+reg('ability.BOOK', 'Flattert auf Abstand und schießt einen Fächer aus Seiten.', 'Flutters at a distance and fires a fan of pages.');
+reg('ability.POLTERGEIST', 'Wirft Stühle, Fässer und Kisten auf deine Position (Kreis).', 'Throws chairs, barrels and crates at your position (circle).');
+reg('ability.MIMIC', 'Sieht aus wie eine Truhe – bis du nah kommst. Dann beißt sie zu!', 'Looks like a chest – until you get close. Then it bites!');
+reg('ability.GARGOYLE', 'Aus Stein unverwundbar. Erwacht, wenn du nah bist, jagt dich 4 s und versteinert wieder.', 'Invulnerable as stone. Wakes when you are close, hunts you for 4 s, then turns to stone again.');
+reg('ability.ARMOR', 'Zielt (Linie) und wirft ihr Schwert wie einen Bumerang – es kommt zurück!', 'Aims (line) and throws its sword like a boomerang – it comes back!');
+reg('ability.BOSS_VAROS', 'Blutkugeln (heilen ihn), Fledermaus-Sturzflug (breite Linie), Ratten; ab 50% Blutregen.', 'Blood orbs (heal him), bat dive (wide line), rats; below 50% blood rain.');
 reg('enemy.LAVA_SLIME', 'Magmaschleim', 'Magma Slime');
 reg('enemy.SALAMANDER', 'Salamander', 'Salamander');
 reg('enemy.FIRE_SKULL', 'Flammenschädel', 'Flame Skull');

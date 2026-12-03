@@ -212,9 +212,10 @@
               const t = this.worldId === 1 ? this.applyNewTypes(this.applyVariantType(this.pickEnemyForFloor(f), f), f)
                 : CH.worldPickEnemy(this.worldId, f, this.random.nextDouble());
               this.enemies.push(mk(p.x, p.y, t, room.id, 1));
-              // Fledermäuse kommen im Schwarm zu dritt
-              if (t === EnemyType.BAT) {
-                for (const [ox, oy] of [[22, 8], [-20, 12]]) {
+              // Fledermäuse kommen im Schwarm zu dritt, Bienen zu zweit, Ratten zu viert
+              const swarm = t === EnemyType.BAT ? 2 : (CH.worldSwarm && CH.worldSwarm[t.id]) || 0;
+              if (swarm > 0) {
+                for (const [ox, oy] of [[22, 8], [-20, 12], [4, -20]].slice(0, swarm)) {
                   if (!this.map.collidesCircleWithWalls(p.x + ox, p.y + oy, 12)) this.enemies.push(mk(p.x + ox, p.y + oy, t, room.id, 1));
                 }
               }
@@ -410,6 +411,9 @@
             this.damagePlayer(e.contactDamage, push.x, push.y, e.level);
             e.contactCooldown = 0.65;
             if (player.hp + player.shield < hpBefore) {
+              // Dornenhaut (Grasland-Fähigkeit)
+              const th = player.getUpgradeCount('THORNS');
+              if (th > 0) this.damageEnemy(e, player.getEffectiveDamage() * 0.6 * th, false, 0, 0, rgb(150, 230, 100));
               if (e.type.id === 'ZOMBIE') player.applyStatus('SLOW', 1.5, 0.45);
               if (e.type.id === 'GHOUL') { e.hp = Math.min(e.maxHp, e.hp + 8); this.addFloatingText(new FloatingText(e.x, e.y - 18, '+8', rgb(255, 90, 120), 11, 0.6)); }
             }
@@ -458,7 +462,10 @@
             } else if (!player.isInvulnerable()) {
               p.active = false;
               const k = new Vec(p.vx, p.vy).normalize().scale(160);
+              const hb = player.hp + player.shield;
               this.damagePlayer(p.damage, k.x, k.y, p.level);
+              // Blutkugeln (Graf Varos) heilen ihren Werfer
+              if (p.lifesteal && p.owner && p.owner.active && player.hp + player.shield < hb) { p.owner.hp = Math.min(p.owner.maxHp, p.owner.hp + p.lifesteal * 3); this.addFloatingText(new FloatingText(p.owner.x, p.owner.y - p.owner.radius - 10, '+' + p.lifesteal * 3, rgb(255, 80, 110), 12, 0.6)); }
               if (p.applyStatus) player.applyStatus(p.applyStatus, p.statusDuration, p.statusMagnitude);
             }
           }
@@ -580,11 +587,15 @@
             if (p.level >= 5) this.unlockAchievement('LEVEL_5');
           }
           break;
-        case 'GOLD_COIN':
-          this.stats.goldCollected += pk.value;
-          p.gold += pk.value;
-          p.score += pk.value * 2;
-          this.addFloatingText(new FloatingText(pk.x, pk.y - 10, '+' + pk.value + 'g', rgb(255, 215, 65), 13, 0.7));
+        case 'GOLD_COIN': {
+          // Schatzkammer (Schloss-Fähigkeit): +40 % Gold pro Stufe
+          const gv = Math.round(pk.value * (1 + 0.4 * p.getUpgradeCount('GOLD_HOARD')));
+          this.stats.goldCollected += gv;
+          p.gold += gv;
+          p.score += gv * 2;
+          this.addFloatingText(new FloatingText(pk.x, pk.y - 10, '+' + gv + 'g', rgb(255, 215, 65), 13, 0.7));
+          break;
+        }
           break;
         case 'HEALTH_POTION':
           this.stats.potions++;
@@ -692,6 +703,15 @@
     damageEnemy(e, amount, crit, kx, ky, textColor) {
       if (!e.active || amount <= 0) return;
       if (e.reviving > 0) return;
+      // Wasserspeier aus Stein: unverwundbar
+      if (e.stone) {
+        if ((e.missTextCd || 0) <= this.runDurationSeconds) { e.missTextCd = this.runDurationSeconds + 0.6; this.addFloatingText(new FloatingText(e.x, e.y - e.radius - 12, CH.I18n.isDe() ? 'STEIN' : 'STONE', rgb(190, 190, 200), 11, 0.5)); }
+        return;
+      }
+      e.lastHitAt = this.runDurationSeconds;
+      // Silberklinge (Schloss-Fähigkeit): mehr Schaden gegen Elite und Bosse
+      const sb = this.player.getUpgradeCount('SILVER_BLADE');
+      if (sb > 0 && (e.elite || e.type.isBoss)) amount *= 1 + 0.25 * sb;
       // Irrlicht im Geistermodus: Treffer gehen durch
       if (e.phased) {
         if ((e.missTextCd || 0) <= this.runDurationSeconds) { e.missTextCd = this.runDurationSeconds + 0.6; this.addFloatingText(new FloatingText(e.x, e.y - e.radius - 12, CH.I18n.isDe() ? 'DANEBEN' : 'MISS', rgb(170, 255, 230), 11, 0.5)); }
@@ -814,6 +834,7 @@
     damagePlayer(amount, kx, ky, level) {
       const p = this.player;
       if (p.isInvulnerable() || this.runFinished) return;
+      p.lastHurtAt = this.runDurationSeconds;
       // Jeder Schaden am Spieler stammt von Gegnern oder Fallen: hier zentral skalieren.
       // Gegner-Level zählt, mindestens aber die aktuelle Ebene (Fallen & Co. nutzen die Ebene).
       const L = Math.max(this.currentFloor, level || 0);
