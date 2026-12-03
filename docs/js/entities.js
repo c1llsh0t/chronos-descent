@@ -90,11 +90,17 @@
     upg('CHRONO_OVERDRIVE', Rarity.LEGENDARY, 'Zeitüberladung', 'Chrono Overdrive', '+30% Schaden, +20% Tempo und +15% Krit-Chance!', '+30% damage, +20% speed and +15% crit chance!'),
     upg('PHOENIX_SOUL', Rarity.LEGENDARY, 'Phönixfunke', 'Phoenix Spark', 'Entzündet alle Angriffe, +40 Max HP & volle Heilung.', 'Ignites all attacks, +40 Max HP & full heal.'),
   ];
+  // Wie oft man eine Fähigkeit pro Run haben kann (Händler + Stufenaufstieg zusammen)
+  const MAX_STACKS = { COMMON: 5, RARE: 4, EPIC: 3, LEGENDARY: 1 };
   CH.UpgradePool = {
     all: ALL_UPGRADES,
+    MAX_STACKS,
     find(id) { return ALL_UPGRADES.find(u => u.id === id) || null; },
-    rollChoices(rng, count) {
-      const pool = ALL_UPGRADES.slice();
+    maxStacks(u) { return MAX_STACKS[u.rarity.id] || 1; },
+    isMaxed(u, player) { return !!player && player.getUpgradeCount(u.id) >= this.maxStacks(u); },
+    /** Zieht `count` verschiedene Fähigkeiten; volle (z. B. 5/5) werden ausgelassen. */
+    rollChoices(rng, count, player) {
+      const pool = ALL_UPGRADES.filter(u => !this.isMaxed(u, player));
       const picked = [];
       while (picked.length < count && pool.length) {
         let total = 0;

@@ -3104,7 +3104,7 @@
         ctx.fillStyle = u.rarity.color.css;
         ctx.beginPath(); ctx.moveTo(x + 11, iy + 5); ctx.lineTo(x + 16, iy + 11); ctx.lineTo(x + 11, iy + 17); ctx.lineTo(x + 6, iy + 11); ctx.closePath(); ctx.fill();
         g.setFont(11, true); g.setColor(u.rarity.color);
-        g.drawString(u.name() + ' x' + n, x + 22, iy + 15);
+        g.drawString(u.name() + ' ' + n + '/' + CH.UpgradePool.maxStacks(u), x + 22, iy + 15);
         row++;
       }
     }

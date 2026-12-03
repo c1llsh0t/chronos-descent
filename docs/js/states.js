@@ -925,7 +925,9 @@
   class UpgradeDraftState {
     constructor(sm, ctx, session, fromAltar) {
       this.sm = sm; this.ctx = ctx; this.session = session; this.fromAltar = fromAltar;
-      this.choices = CH.UpgradePool.rollChoices(session.getRandom(), 3);
+      this.choices = CH.UpgradePool.rollChoices(session.getRandom(), 3, session.player);
+      // Alles voll? Dann gibt es stattdessen Heilung und Gold, damit das Spiel nicht hängen bleibt
+      this.allMaxed = this.choices.length === 0;
       this.cards = [rect(170, 210, 280, 320), rect(500, 210, 280, 320), rect(830, 210, 280, 320)];
       this.age = 0;
     }
@@ -935,9 +937,15 @@
       if (input.wasKeyPressed('Digit1')) return this.choose(0);
       if (input.wasKeyPressed('Digit2')) return this.choose(1);
       if (input.wasKeyPressed('Digit3')) return this.choose(2);
-      for (let i = 0; i < this.choices.length; i++) if (U.isClicked(this.cards[i], input)) return this.choose(i);
+      for (let i = 0; i < Math.max(this.choices.length, this.allMaxed ? 3 : 0); i++) if (U.isClicked(this.cards[i], input)) return this.choose(i);
     }
     choose(i) {
+      if (this.allMaxed) {
+        const p = this.session.player;
+        p.heal(p.maxHp * 0.3); p.gold += 30;
+        this.session.addFloatingText(new CH.FloatingText(p.x, p.y - 28, '+30% HP  +30 Gold', rgb(255, 222, 110), 15, 1.1));
+        this.ctx.eventBus.publish('UiClick'); this.sm.pop(); return;
+      }
       if (i < 0 || i >= this.choices.length) return;
       this.session.applyChosenUpgrade(this.choices[i]);
       this.ctx.eventBus.publish('UiClick');
@@ -949,6 +957,15 @@
       g.setColor(rgb(6, 8, 16, 185)); g.fillRect(0, 0, W, H);
       U.drawCentered(g, this.fromAltar ? I().t('draft.altar_title') : I().t('draft.title'), W / 2, 130, 28, true, rgb(255, 224, 110));
       U.drawCentered(g, I().t('draft.hint'), W / 2, 165, 15, false, rgb(195, 210, 235));
+      if (this.allMaxed) {
+        const r = this.cards[1];
+        g.setColor(rgb(20, 24, 40)); g.fillRoundRect(r.x, r.y, r.w, r.h, 16);
+        g.setColor(rgb(255, 222, 110)); g.setStroke(2.4); g.drawRoundRect(r.x, r.y, r.w, r.h, 16);
+        U.drawCentered(g, I().t('draft.all_maxed'), r.x + r.w / 2, r.y + 92, 18, true, Color.WHITE);
+        U.drawCentered(g, '+30% HP  +30 Gold', r.x + r.w / 2, r.y + 150, 17, true, rgb(255, 222, 110));
+        U.drawCentered(g, '[1] [2] [3]', r.x + r.w / 2, r.y + r.h - 20, 16, true, rgb(255, 222, 110));
+        return;
+      }
       this.choices.forEach((u, i) => {
         const r = this.cards[i], hov = U.isHovered(r, input), col = u.rarity.color;
         g.setColor(hov ? rgb(34, 42, 68) : rgb(20, 24, 40)); g.fillRoundRect(r.x, r.y, r.w, r.h, 16);
@@ -962,8 +979,8 @@
           U.drawCentered(g, line, r.x + r.w / 2, ly, 14, false, rgb(205, 216, 238));
           ly += 22;
         }
-        const cur = this.session.player.getUpgradeCount(u.id);
-        if (cur > 0) U.drawCentered(g, `Stack: ${cur} -> ${cur + 1}`, r.x + r.w / 2, r.y + r.h - 52, 13, true, rgb(120, 230, 175));
+        const cur = this.session.player.getUpgradeCount(u.id), mx = CH.UpgradePool.maxStacks(u);
+        U.drawCentered(g, `${cur}/${mx}  →  ${cur + 1}/${mx}`, r.x + r.w / 2, r.y + r.h - 52, 14, true, cur + 1 >= mx ? rgb(255, 200, 90) : rgb(120, 230, 175));
         U.drawCentered(g, `[${i + 1}]`, r.x + r.w / 2, r.y + r.h - 20, 16, true, col);
       });
     }
@@ -988,6 +1005,7 @@
       if (r === 'ok') { this.note(I().t('shop.bought'), true); this.ctx.eventBus.publish('LevelUp', {}); }
       else if (r === 'nogold') { this.note(I().t('shop.no_gold'), false); this.ctx.eventBus.publish('UiClick'); }
       else if (r === 'full') { this.note(I().t('merchant.full_hp'), false); this.ctx.eventBus.publish('UiClick'); }
+      else if (r === 'max') { this.note(I().t('merchant.maxed'), false); this.ctx.eventBus.publish('UiClick'); }
     }
     update(dt, input) {
       this.t += dt; this.age += dt;
@@ -1167,9 +1185,15 @@
         g.setFont(12, false);
         let ly = r.y + 96;
         for (const line of U.wrapText(g, u.description(), r.w - 28).slice(0, 4)) { U.drawCentered(g, line, r.x + r.w / 2, ly, 12, false, rgb(205, 216, 238)); ly += 17; }
-        const cur = p.getUpgradeCount(u.id);
-        if (cur > 0) txt(g, `${I().t('merchant.have')}: ${cur}`, r.x + r.w / 2, r.y + r.h - 52, 11, true, rgb(120, 230, 175), 'center');
-        if (o.sold) {
+        const cur = p.getUpgradeCount(u.id), mx = CH.UpgradePool.maxStacks(u), maxed = cur >= mx;
+        txt(g, `${I().t('merchant.have')}: ${cur}/${mx}`, r.x + r.w / 2, r.y + r.h - 52, 12, true, maxed ? rgb(255, 200, 90) : rgb(120, 230, 175), 'center');
+        if (maxed && !o.sold) {
+          ctx.fillStyle = 'rgba(8,10,18,0.6)'; ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 14); ctx.fill();
+          ctx.save(); ctx.translate(r.x + r.w / 2, r.y + r.h / 2); ctx.rotate(-0.25);
+          ctx.strokeStyle = 'rgb(255,200,90)'; ctx.lineWidth = 3; ctx.strokeRect(-70, -22, 140, 44);
+          txt(g, 'MAX', 0, 8, 20, true, rgb(255, 200, 90), 'center');
+          ctx.restore();
+        } else if (o.sold) {
           ctx.fillStyle = 'rgba(8,10,18,0.6)'; ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 14); ctx.fill();
           ctx.save(); ctx.translate(r.x + r.w / 2, r.y + r.h / 2); ctx.rotate(-0.25);
           ctx.strokeStyle = 'rgb(120,235,140)'; ctx.lineWidth = 3; ctx.strokeRect(-70, -22, 140, 44);
@@ -1200,6 +1224,7 @@
     }
   }
   CH.MerchantState = MerchantState;
+  CH.UpgradeDraftState = UpgradeDraftState;
 
   // -------------------------------------------------------------------------
   class RunEndState {

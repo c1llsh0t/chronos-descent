@@ -242,6 +242,10 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 2.2.0-web – Grenzen für Fähigkeiten
+
+Jede Fähigkeit kann man pro Run nur noch begrenzt oft haben – Händler-Käufe und Stufenaufstiege zählen zusammen: **Gewöhnlich 5×, Selten 4×, Episch 3×, Legendär 1×**. Karten, Händler und die Relikt-Liste zeigen das als „2/4“. Volle Fähigkeiten kommen nicht mehr; beim Händler steht „MAX“. Ist wirklich alles voll, gibt es beim Stufenaufstieg +30 % HP und +30 Gold.
+
 ## Änderungen in Version 2.1.0-web – Eigene Skins für jeden Kämpfer
 
 Jeder der 10 Kämpfer hat jetzt **fünf eigene Skins** (50 insgesamt) statt der gleichen Farben für alle – z. B. Drachenritter, Pestdoktor, Lichkönig, Schneekönigin, Blutberserker. Skins haben Seltenheiten (Selten 150, Episch 250, Legendär 400 Gold) und eigene Effekte: Gold, Schatten, Feuer, Eis, Krone, Gift, Heiligenschein, Blut, Blätter, Blitze, Leere – manche mit Hörnern. Früher gekaufte Skins werden beim ersten Start automatisch erstattet.

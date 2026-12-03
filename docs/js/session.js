@@ -267,7 +267,7 @@
     }
 
     rollShopOffers() {
-      return CH.UpgradePool.rollChoices(this.shopRng, 4).map(u => ({ upgrade: u, price: this.shopPrice(u), sold: false }));
+      return CH.UpgradePool.rollChoices(this.shopRng, 4, this.player).map(u => ({ upgrade: u, price: this.shopPrice(u), sold: false }));
     }
 
     shopPrice(u) {
@@ -283,6 +283,7 @@
       if (kind === 'offer') {
         const o = sh.offers[index];
         if (!o || o.sold) return 'sold';
+        if (CH.UpgradePool.isMaxed(o.upgrade, p)) return 'max';
         if (p.gold < o.price) return 'nogold';
         p.gold -= o.price; o.sold = true;
         this.applyChosenUpgrade(o.upgrade);
@@ -853,6 +854,7 @@
     }
 
     applyChosenUpgrade(u) {
+      if (CH.UpgradePool.isMaxed(u, this.player)) return; // Grenze erreicht (z. B. Legendär 1/1)
       this.stats.upgradesChosen++;
       this.player.applyUpgrade(u);
       this.particles.spawnShockwave(this.player.x, this.player.y, 110, 0.38, u.rarity.color);

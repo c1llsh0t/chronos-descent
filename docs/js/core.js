@@ -12,7 +12,7 @@ const CH = window.CH = window.CH || {};
 // ---------------------------------------------------------------------------
 CH.Config = Object.freeze({
   GAME_TITLE: "CHRONOS: Aethelgard's Descent",
-  VERSION: '2.1.0-web',
+  VERSION: '2.2.0-web',
   LOGICAL_WIDTH: 1280,
   LOGICAL_HEIGHT: 720,
   TARGET_FPS: 60,
@@ -468,6 +468,8 @@ reg('ability.MUSHROOM', 'Stößt Sporenwolken aus, die vergiften, und platzt bei
 reg('ability.BAT', 'Kommt zu dritt, flattert, stürzt zu und fliegt weg. Ihr Biss heilt sie.', 'Comes in threes, flutters, dives in and flies off. Its bite heals it.');
 reg('ability.FROST_MAGE', 'Hält Abstand, 3 Eissplitter (verlangsamen), gibt Verbündeten einen Eisschild.', 'Keeps distance, 3 ice shards (slow), gives allies an ice shield.');
 reg('ability.SHIELD_KNIGHT', 'Schild vorne blockt 80% – dreht sich langsam, also lauf hinter ihn! Schildstoß.', 'Front shield blocks 80% – turns slowly, so get behind him! Shield bash.');
+reg('draft.all_maxed', 'Alles ausgebaut!', 'Everything maxed!');
+reg('merchant.maxed', 'Schon voll ausgebaut', 'Already maxed');
 reg('lex.page', 'Seite', 'Page');
 reg('hud.interact_shop', '[F] Händler betreten', '[F] Enter merchant');
 reg('merchant.title', 'HÄNDLER', 'MERCHANT');
