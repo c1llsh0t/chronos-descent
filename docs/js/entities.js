@@ -440,7 +440,7 @@
       this.attackTimer = this.getEffectiveAttackCooldown();
       const crit = world.getRandom().nextDouble() < this.getEffectiveCritChance();
       const dmg = this.getEffectiveDamage() * (crit ? this.getCritMultiplier() : 1);
-      const extra = Math.min(12, this.getUpgradeCount('MULTISHOT'));
+      const extra = this.getUpgradeCount('MULTISHOT');
       switch (this.heroClass.id) {
         case 'VANGUARD': this.vanguardSlash(dmg, crit, extra, world); break;
         case 'ARCANIST': this.arcanistBolts(dmg, crit, extra, world); break;
@@ -701,7 +701,7 @@
         world.spawnProjectile(p);
       }
     }
-    maxMinions() { return Math.min(12, 4 + this.getUpgradeCount('MULTISHOT')); }
+    maxMinions() { return 4 + this.getUpgradeCount('MULTISHOT'); }
     raiseMinion(x, y, world) {
       if (this.minions.length >= this.maxMinions()) {
         // der älteste Diener macht Platz

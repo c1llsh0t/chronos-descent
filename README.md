@@ -245,7 +245,7 @@ besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Ge
 ## Änderungen in Version 2.5.1-web
 
 - Wellen-Modus: Fähigkeiten haben keine Obergrenze mehr (∞) – man kann jede beliebig oft nehmen. Im normalen Modus bleiben die Grenzen (5/4/3/1).
-- Verfluchte Krone wirkt pro Stufe (×1,45 Schaden je Krone). Zusatz-Projektile und Diener sind aus Leistungsgründen auf 12 begrenzt.
+- Verfluchte Krone wirkt pro Stufe (×1,45 Schaden je Krone). Doppelschlag ist ebenfalls unbegrenzt (beliebig viele Geschosse und Diener).
 
 ## Änderungen in Version 2.5.0-web – Wellen-Modus
 
