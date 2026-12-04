@@ -132,6 +132,7 @@
       this.map = null;
       this.player = new CH.Player(0, 0, heroClass);
       this.player.worldId = this.worldId;
+      this.player.waveMode = this.waveMode;
       this.currentFloor = 1;
 
       this.enemies = []; this.pendingEnemies = [];

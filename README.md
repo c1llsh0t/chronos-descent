@@ -242,6 +242,11 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 2.5.1-web
+
+- Wellen-Modus: Fähigkeiten haben keine Obergrenze mehr (∞) – man kann jede beliebig oft nehmen. Im normalen Modus bleiben die Grenzen (5/4/3/1).
+- Verfluchte Krone wirkt pro Stufe (×1,45 Schaden je Krone). Zusatz-Projektile und Diener sind aus Leistungsgründen auf 12 begrenzt.
+
 ## Änderungen in Version 2.5.0-web – Wellen-Modus
 
 - **Wellen-Modus** (Menü-Knopf oder Taste `V`): eine große Arena in der gewählten Welt, die Gegner kommen in endlosen Wellen.

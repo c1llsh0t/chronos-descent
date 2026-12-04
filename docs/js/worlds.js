@@ -946,7 +946,7 @@
   P.getEffectiveDamage = function () {
     const base = dmg0.call(this);
     let d = this.souls > 0 ? base * (1 + 0.02 * this.souls) : base;
-    if (this.getUpgradeCount('CURSED_CROWN') > 0) d *= 1.45;
+    if (this.getUpgradeCount('CURSED_CROWN') > 0) d *= Math.pow(1.45, this.getUpgradeCount('CURSED_CROWN'));
     return d;
   };
   const kill0 = P.onEnemyKilled;

@@ -1092,8 +1092,8 @@
           U.drawCentered(g, line, r.x + r.w / 2, ly, 14, false, rgb(205, 216, 238));
           ly += 22;
         }
-        const cur = this.session.player.getUpgradeCount(u.id), mx = CH.UpgradePool.maxStacks(u);
-        U.drawCentered(g, `${cur}/${mx}  →  ${cur + 1}/${mx}`, r.x + r.w / 2, r.y + r.h - 52, 14, true, cur + 1 >= mx ? rgb(255, 200, 90) : rgb(120, 230, 175));
+        const cur = this.session.player.getUpgradeCount(u.id), mx = CH.UpgradePool.maxStacks(u, this.session.player), ml = CH.UpgradePool.maxLabel(u, this.session.player);
+        U.drawCentered(g, `${cur}/${ml}  →  ${cur + 1}/${ml}`, r.x + r.w / 2, r.y + r.h - 52, 14, true, cur + 1 >= mx ? rgb(255, 200, 90) : rgb(120, 230, 175));
         U.drawCentered(g, `[${i + 1}]`, r.x + r.w / 2, r.y + r.h - 20, 16, true, col);
       });
     }
@@ -1312,8 +1312,8 @@
         g.setFont(12, false);
         let ly = r.y + 96;
         for (const line of U.wrapText(g, u.description(), r.w - 28).slice(0, 4)) { U.drawCentered(g, line, r.x + r.w / 2, ly, 12, false, rgb(205, 216, 238)); ly += 17; }
-        const cur = p.getUpgradeCount(u.id), mx = CH.UpgradePool.maxStacks(u), maxed = cur >= mx;
-        txt(g, `${I().t('merchant.have')}: ${cur}/${mx}`, r.x + r.w / 2, r.y + r.h - 52, 12, true, maxed ? rgb(255, 200, 90) : rgb(120, 230, 175), 'center');
+        const cur = p.getUpgradeCount(u.id), mx = CH.UpgradePool.maxStacks(u, p), maxed = cur >= mx;
+        txt(g, `${I().t('merchant.have')}: ${cur}/${CH.UpgradePool.maxLabel(u, p)}`, r.x + r.w / 2, r.y + r.h - 52, 12, true, maxed ? rgb(255, 200, 90) : rgb(120, 230, 175), 'center');
         if (maxed && !o.sold) {
           ctx.fillStyle = 'rgba(8,10,18,0.6)'; ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 14); ctx.fill();
           ctx.save(); ctx.translate(r.x + r.w / 2, r.y + r.h / 2); ctx.rotate(-0.25);
