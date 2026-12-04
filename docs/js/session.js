@@ -116,7 +116,8 @@
 
   // -------------------------------------------------------------------------
   class GameSession {
-    constructor(heroClass, difficulty, seed, eventBus, saveManager, worldId) {
+    constructor(heroClass, difficulty, seed, eventBus, saveManager, worldId, mode) {
+      this.waveMode = mode === 'WAVES';
       this.seed = BigInt.asIntN(64, BigInt(seed));
       this.worldId = worldId || 1;
       this.world = CH.worldById(this.worldId);
@@ -160,7 +161,7 @@
       // Eigener Zufallsstrom für Gegner-Varianten (Elite, neue Typen), damit der Haupt-Zufallsstrom
       // – und damit Gegner-Positionen, Truhen und Beute – unverändert bleibt.
       this.variantRandom = new CH.SeededRandom(CH.Long.xor(this.seed, CH.Long.mul(n + 101, 0x2545F4914F6CDD1Dn)));
-      this.map = this.generator.generate(n, this.seed);
+      this.map = this.waveMode ? CH.makeArena(this.seed, this.worldId) : this.generator.generate(n, this.seed);
       for (const l of [this.enemies, this.pendingEnemies, this.projectiles, this.pendingProjectiles,
         this.hazardZones, this.pendingHazardZones, this.lingerZones, this.pickups, this.props, this.floatingTexts]) l.length = 0;
       this.particles.clear();
@@ -173,6 +174,7 @@
       for (const m of p.minions) { m.x = spawn.x; m.y = spawn.y; m.target = null; }
       this.camera.snapTo(p.x, p.y);
       this.map.updateFogOfWar(p.x, p.y, Config.VISION_RADIUS_TILES);
+      if (this.waveMode) { this.initWaves(); return; }
       this.populateFloorEntities();
       this.placeShopDoor();
       if (n >= 3) this.unlockAchievement('DEEP_DELVER');
@@ -282,7 +284,8 @@
 
     shopPrice(u) {
       const base = { COMMON: 60, RARE: 100, EPIC: 160, LEGENDARY: 240 }[u.rarity.id] || 100;
-      return Math.round(base * (1 + 0.25 * (this.currentFloor - 1)) / 5) * 5;
+      const m = this.waveMode ? 1 + 0.1 * Math.max(0, this.wave - 1) : 1 + 0.25 * (this.currentFloor - 1);
+      return Math.round(base * m / 5) * 5;
     }
     potionPrice() { return 40 + 20 * this.shop.potionBuys; }
     rerollPrice() { return 25; } // Neu würfeln kostet immer 25 Gold
@@ -551,7 +554,7 @@
       this.floatingTexts = this.floatingTexts.filter(ft => ft.update(dt));
       this.particles.update(dt);
 
-      this.checkPortal();
+      if (this.waveMode) this.updateWaves(dt); else this.checkPortal();
 
       if (this.toasts.length) {
         this.toasts[0].timer -= dt;

@@ -244,10 +244,11 @@
       this.classCards = CH.HERO_CLASSES.map((_, i) => rect(28 + i * 123, 196, 116, 168));
       this.diffButtons = [rect(120, 425, 160, 40), rect(292, 425, 160, 40), rect(464, 425, 160, 40)];
       this.seedBox = rect(690, 425, 470, 40);
-      this.shopBtn = rect(150, 505, 180, 50);
-      this.worldBtn = rect(342, 505, 260, 50);
-      this.startBtn = rect(614, 505, 330, 50);
-      this.lexBtn = rect(956, 505, 180, 50);
+      this.shopBtn = rect(64, 505, 170, 50);
+      this.worldBtn = rect(246, 505, 250, 50);
+      this.startBtn = rect(508, 505, 270, 50);
+      this.waveBtn = rect(790, 505, 250, 50);
+      this.lexBtn = rect(1052, 505, 164, 50);
       this.highscoreBtn = rect(130, 575, 240, 42);
       this.statsBtn = rect(382, 575, 170, 42);
       this.helpBtn = rect(564, 575, 230, 42);
@@ -295,6 +296,7 @@
       CH.DIFFICULTIES.forEach((d, i) => { if (U.isClicked(this.diffButtons[i], input)) { this.selectedDifficulty = d; this.click(); } });
 
       if (U.isClicked(this.startBtn, input) || input.wasKeyPressed('Enter')) this.startNewRun();
+      else if (U.isClicked(this.waveBtn, input) || input.wasKeyPressed('KeyV')) this.startNewRun('WAVES');
       else if (U.isClicked(this.lexBtn, input) || input.wasKeyPressed('KeyX')) { this.click(); this.sm.push(new LexiconState(this.sm, this.ctx)); }
       else if (U.isClicked(this.shopBtn, input)) { this.click(); this.sm.push(new ShopState(this.sm, this.ctx, this.selectedId)); }
       else if (U.isClicked(this.highscoreBtn, input)) { this.click(); this.sm.push(new HighscoreState(this.sm, this.ctx)); }
@@ -307,7 +309,7 @@
     toggleLanguage() { I().toggle(); this.ctx.saveManager.setLanguage(I().lang); this.click(); }
     toggleMute() { this.ctx.sound.toggleMute(); this.ctx.saveManager.setMuted(this.ctx.sound.isMuted()); }
 
-    startNewRun() {
+    startNewRun(mode) {
       if (!M().isUnlocked(this.meta, this.selectedId)) return;
       const seed = CH.SeededRandom.parseSeed(this.seedText);
       this.click();
@@ -315,7 +317,7 @@
       save.meta.lastHero = this.selectedId; save.save();
       const hero = M().buildHero(save, this.selectedId);
       const wid = M().isWorldUnlocked(save.meta, save.meta.lastWorld) ? save.meta.lastWorld : 1;
-      const s = new CH.GameSession(hero, this.selectedDifficulty, seed, this.ctx.eventBus, save, wid);
+      const s = new CH.GameSession(hero, this.selectedDifficulty, seed, this.ctx.eventBus, save, wid, mode);
       this.sm.push(new PlayingState(this.sm, this.ctx, s));
     }
 
@@ -368,13 +370,18 @@
         U.drawButton(g, this.worldBtn, `${I().t('world.' + w.key)} [W]`, U.isHovered(this.worldBtn, input), w.color);
         txt(g, I().t('world.label'), this.worldBtn.x + this.worldBtn.w / 2, this.worldBtn.y - 6, 11, true, rgb(160, 175, 205), 'center');
       }
+      {
+        const bw = (this.meta.bestWave || {})[this.meta.lastWorld || 1] || 0;
+        U.drawButton(g, this.waveBtn, I().t('wave.mode') + ' [V]', U.isHovered(this.waveBtn, input), rgb(255, 120, 90));
+        txt(g, I().t('wave.best') + ': ' + I().t('wave.wave') + ' ' + bw, this.waveBtn.x + this.waveBtn.w / 2, this.waveBtn.y - 6, 11, true, rgb(255, 170, 140), 'center');
+      }
       U.drawButton(g, this.lexBtn, I().t('menu.lexicon') + ' [X]', U.isHovered(this.lexBtn, input), rgb(140, 205, 255));
       U.drawButton(g, this.highscoreBtn, I().t('menu.highscores'), U.isHovered(this.highscoreBtn, input), rgb(255, 206, 78));
       U.drawButton(g, this.statsBtn, I().t('menu.stats'), U.isHovered(this.statsBtn, input), rgb(255, 150, 90));
       U.drawButton(g, this.helpBtn, I().t('menu.help'), U.isHovered(this.helpBtn, input), rgb(120, 210, 255));
       U.drawButton(g, this.langBtn, I().t('menu.language'), U.isHovered(this.langBtn, input), rgb(145, 235, 180));
       U.drawButton(g, this.fullscreenBtn, I().t('menu.fullscreen'), U.isHovered(this.fullscreenBtn, input), rgb(255, 105, 115));
-      U.drawCentered(g, I().t('menu.hint') + '   |   B: Shop   |   W: ' + I().t('world.label') + '   |   X: ' + I().t('menu.lexicon'), W / 2, 665, 13, false, rgb(148, 162, 192));
+      U.drawCentered(g, I().t('menu.hint') + '   |   B: Shop   |   W: ' + I().t('world.label') + '   |   V: ' + I().t('wave.mode') + '   |   X: ' + I().t('menu.lexicon'), W / 2, 665, 13, false, rgb(148, 162, 192));
       U.drawCentered(g, `v${Config.VERSION}  •  K Mujkanovic  •  c1llsh0t`, W / 2, 700, 11, false, rgb(90, 100, 128));
     }
 
@@ -986,7 +993,7 @@
   function freshRun(sm, ctx, old) {
     old.commitStats(old.runFinished ? (old.victory ? 'WIN' : 'DEATH') : 'ABANDON');
     const heroId = old.player.heroClass.id;
-    const s = new CH.GameSession(CH.Meta.buildHero(ctx.saveManager, heroId), old.difficulty, CH.SeededRandom.parseSeed(''), ctx.eventBus, ctx.saveManager, old.worldId);
+    const s = new CH.GameSession(CH.Meta.buildHero(ctx.saveManager, heroId), old.difficulty, CH.SeededRandom.parseSeed(''), ctx.eventBus, ctx.saveManager, old.worldId, old.waveMode ? 'WAVES' : undefined);
     sm.replaceAll(new MenuState(sm, ctx));
     sm.push(new PlayingState(sm, ctx, s));
   }
@@ -1284,6 +1291,12 @@
       g.setFont(13, true);
       { const sw = g.stringWidth(I().t('merchant.safe')) + 28; box(ctx, W / 2 - sw / 2, 90, sw, 22, 8, 'rgba(10,14,20,0.78)', 'rgba(140,230,170,0.5)', 1); }
       txt(g, I().t('merchant.safe'), W / 2, 105, 13, true, rgb(140, 230, 170), 'center');
+      if (s.waveMode) {
+        const ht = I().t('wave.shop_hint').replace('%d', s.wave + 1);
+        g.setFont(13, true); const hw = g.stringWidth(ht) + 28;
+        box(ctx, W / 2 - hw / 2, 694, hw, 22, 8, 'rgba(10,14,20,0.85)', 'rgba(255,150,120,0.6)', 1);
+        txt(g, ht, W / 2, 709, 13, true, rgb(255, 180, 150), 'center');
+      }
 
       s.shop.offers.forEach((o, i) => {
         const r = this.cards[i], u = o.upgrade, col = u.rarity.color;
@@ -1370,7 +1383,9 @@
       g.setColor(v ? rgb(255, 208, 82) : rgb(220, 75, 90)); g.setStroke(1); g.drawRoundRect(bx, by, bw, bh, 16);
       const rows = [
         [I().t('hud.score'), String(s.player.score), rgb(255, 220, 95)],
-        [I().t('end.floor_reached'), `${I().t('world.' + s.world.key)} – ${s.currentFloor} / ${Config.MAX_FLOORS}`, Color.WHITE],
+        s.waveMode
+          ? [I().t('wave.reached'), `${I().t('world.' + s.world.key)} – ${I().t('wave.wave')} ${Math.max(1, s.wave)}` + ((s.wavesCleared || 0) > (s.prevBestWave || 0) ? '  ★ ' + I().t('wave.new_best') : ''), rgb(255, 170, 140)]
+          : [I().t('end.floor_reached'), `${I().t('world.' + s.world.key)} – ${s.currentFloor} / ${Config.MAX_FLOORS}`, Color.WHITE],
         [I().t('end.kills'), String(s.totalKills), Color.WHITE],
         [I().t('end.damage'), String(Math.round(s.totalDamageDealt)), Color.WHITE],
         [I().t('end.max_combo'), s.player.maxCombo + 'x', rgb(255, 155, 80)],

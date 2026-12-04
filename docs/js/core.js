@@ -12,7 +12,7 @@ const CH = window.CH = window.CH || {};
 // ---------------------------------------------------------------------------
 CH.Config = Object.freeze({
   GAME_TITLE: "CHRONOS: Aethelgard's Descent",
-  VERSION: '2.4.1-web',
+  VERSION: '2.5.0-web',
   LOGICAL_WIDTH: 1280,
   LOGICAL_HEIGHT: 720,
   TARGET_FPS: 60,
@@ -579,8 +579,21 @@ reg('hud.muted', 'TON AUS [M]', 'MUTED [M]');
 reg('hud.seed', 'Seed', 'Seed');
 reg('hud.upgrades', 'Relikte', 'Relics');
 reg('hud.achievement', 'ERFOLG FREIGESCHALTET', 'ACHIEVEMENT UNLOCKED');
-reg('hud.map_legend', 'Blau: Start   |   Gold: Schatz   |   Grün: Schrein   |   Rot: Boss / Portal',
-  'Blue: Start   |   Gold: Treasure   |   Green: Shrine   |   Red: Boss / Portal');
+reg('hud.map_legend', 'Blau: Start  |  Gold: Schatz  |  Grün: Schrein  |  Rot: Boss / Portal  |  Holztür: Händler',
+  'Blue: Start  |  Gold: Treasure  |  Green: Shrine  |  Red: Boss / Portal  |  Wooden door: Merchant');
+reg('hud.map_shop', 'Händler', 'Merchant');
+reg('wave.wave', 'Welle', 'Wave');
+reg('wave.boss_wave', 'BOSS-WELLE', 'BOSS WAVE');
+reg('wave.cleared', 'Welle %d geschafft!', 'Wave %d cleared!');
+reg('wave.next', 'Nächste Welle in', 'Next wave in');
+reg('wave.first', 'Die Gegner kommen in', 'Enemies arrive in');
+reg('wave.left', 'Gegner übrig', 'Enemies left');
+reg('wave.to_shop', 'Gleich geht es zum Händler …', 'Off to the merchant …');
+reg('wave.mode', 'Wellen-Modus', 'Wave Mode');
+reg('wave.best', 'Rekord', 'Best');
+reg('wave.reached', 'Erreichte Welle', 'Wave Reached');
+reg('wave.new_best', 'Neuer Rekord!', 'New record!');
+reg('wave.shop_hint', 'Wenn du den Laden verlässt, startet Welle %d.', 'When you leave the shop, wave %d starts.');
 
 reg('intro.developed_by', 'Entwickelt durch', 'Developed by');
 reg('intro.published_by', 'Veröffentlicht durch', 'Published by');
@@ -825,6 +838,11 @@ class SaveManager {
       this.meta.coinsEarnedTotal = (this.meta.coinsEarnedTotal || 0) + r.total;
       session.reward = r;
       this.lastReward = r;
+      if (session.waveMode) {
+        const bw = (typeof this.meta.bestWave === 'object' && this.meta.bestWave) || (this.meta.bestWave = {});
+        session.prevBestWave = bw[session.worldId] || 0;
+        bw[session.worldId] = Math.max(session.prevBestWave, session.wavesCleared || 0);
+      }
     }
     this.save();
   }

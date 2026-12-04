@@ -217,7 +217,8 @@
       const parts = {
         gold: Math.round(p.gold * 0.6),
         levels: 8 * (p.level - 1),
-        floors: 30 * floorsCleared,
+        // Wellen-Modus: 12 Gold pro geschaffter Welle statt Ebenen
+        floors: session.waveMode ? 12 * (session.wavesCleared || 0) : 30 * floorsCleared,
         victory: outcome === 'WIN' ? 120 : 0,
       };
       const mult = session.difficulty.name === 'NIGHTMARE' ? 2 : session.difficulty.name === 'HARD' ? 1.5 : 1;

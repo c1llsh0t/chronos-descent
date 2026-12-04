@@ -242,6 +242,16 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 2.5.0-web – Wellen-Modus
+
+- **Wellen-Modus** (Menü-Knopf oder Taste `V`): eine große Arena in der gewählten Welt, die Gegner kommen in endlosen Wellen.
+  Jede Welle hat mehr und stärkere Gegner, jede 5. Welle ist eine Boss-Welle mit dem Boss der Welt.
+- Nach jeder geschafften Welle gibt es Bonus-Gold, und der Händler öffnet sich. Wenn man den Laden verlässt, startet nach 3 Sekunden die nächste Welle.
+- Rekord pro Welt wird gespeichert und im Menü angezeigt; Lobby-Gold: 12 pro geschaffter Welle.
+- Karte: Die Händler-Tür wird auf der Karte angezeigt, sobald man sie einmal gesehen hat.
+- Jeder Händler-Laden ist jetzt eine eigene Szene: Marktstand im Grasland, Schmiede in der Lava-Welt, verlassene Bibliothek im Schloss, Gruft bei den Toten – mit passendem Händler.
+- Fehler behoben: Die Kämpfer-Vorschau im Shop und bei der Starter-Wahl war zu groß und abgeschnitten.
+
 ## Änderungen in Version 2.4.0-web – Neue Grafik, fünf Welten
 
 **Komplett neu gezeichnet:** Alle 10 Kämpfer, ihre Waffen, alle Monster und die Bosse haben einen neuen Pixel-Stil: runde, beleuchtete Formen, Schatten mit Farbverschiebung, farbige Umrisse, größere Augen und Laufanimationen.

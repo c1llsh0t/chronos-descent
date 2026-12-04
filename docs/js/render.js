@@ -3022,12 +3022,15 @@
 
     topCenter(g, s) {
       const ctx = g.ctx;
-      const label = `${s.world ? I().t('world.' + s.world.key) + '  •  ' : ''}${I().t('hud.floor')} ${s.currentFloor} / ${Config.MAX_FLOORS}  •  ${I().t('hud.seed')}: ${s.seed}  •  ${CH.formatTime(s.runDurationSeconds)}`;
+      const label = s.waveMode
+        ? `${I().t('wave.mode')}  •  ${I().t('world.' + s.world.key)}  •  ${I().t('wave.wave')} ${Math.max(1, s.wave)}  •  ${I().t('wave.left')}: ${s.wavePhase === 'fight' ? s.enemies.filter(e => e.active).length + s.waveQueue.length : 0}  •  ${CH.formatTime(s.runDurationSeconds)}`
+        : `${s.world ? I().t('world.' + s.world.key) + '  •  ' : ''}${I().t('hud.floor')} ${s.currentFloor} / ${Config.MAX_FLOORS}  •  ${I().t('hud.seed')}: ${s.seed}  •  ${CH.formatTime(s.runDurationSeconds)}`;
       g.setFont(13, true);
       const bw = g.stringWidth(label) + 32, bx = (W - bw) / 2;
       panel(ctx, bx, 14, bw, 30, 10);
       g.setColor(rgb(225, 232, 248)); g.drawString(label, bx + 16, 34);
 
+      if (s.waveMode) this.waveOverlay(g, s);
       const boss = s.getActiveBoss();
       if (boss) {
         const w = 460, x = (W - w) / 2, y = 54;
@@ -3043,6 +3046,34 @@
           ctx.fillStyle = '#ffd25a';
           ctx.beginPath(); ctx.moveTo(ex, y + 21); ctx.lineTo(ex + 5, y + 27); ctx.lineTo(ex, y + 33); ctx.lineTo(ex - 5, y + 27); ctx.closePath(); ctx.fill();
         }
+      }
+    }
+
+    waveOverlay(g, s) {
+      const ctx = g.ctx;
+      // Fortschrittsbalken der Welle
+      if (s.wavePhase === 'fight' && s.waveTotal) {
+        const left = s.enemies.filter(e => e.active).length + s.waveQueue.length;
+        const fr = Math.max(0, Math.min(1, 1 - left / Math.max(1, s.waveTotal + 2)));
+        const w = 300, x = (W - w) / 2, y = 48;
+        ctx.fillStyle = 'rgba(14,16,28,0.85)'; ctx.fillRect(x - 2, y - 2, w + 4, 10);
+        ctx.fillStyle = s.isBossWave() ? '#ff5a6e' : '#ffd25a'; ctx.fillRect(x, y, w * fr, 6);
+      }
+      let big = null, small = null, col = rgb(255, 220, 110);
+      if (s.wavePhase === 'countdown') {
+        big = String(Math.ceil(s.waveTimer));
+        small = (s.wave === 0 ? I().t('wave.first') : I().t('wave.next')) + ' …  ' + I().t('wave.wave') + ' ' + (s.wave + 1) + ((s.wave + 1) % 5 === 0 ? '  (' + I().t('wave.boss_wave') + ')' : '');
+        if ((s.wave + 1) % 5 === 0) col = rgb(255, 100, 120);
+      } else if (s.wavePhase === 'cleared') {
+        big = I().t('wave.cleared').replace('%d', s.wave); small = I().t('wave.to_shop'); col = rgb(120, 255, 170);
+      }
+      if (big) {
+        const pulse = s.wavePhase === 'countdown' ? 1 + 0.12 * (s.waveTimer % 1) : 1;
+        g.setFont(14, true);
+        const sw = g.stringWidth(small) + 40;
+        panel(ctx, (W - sw) / 2, 196, sw, 30, 10);
+        UiHelper.drawCentered(g, small, W / 2, 216, 14, true, rgb(225, 232, 248));
+        UiHelper.drawCentered(g, big, W / 2, 180, Math.round((s.wavePhase === 'countdown' ? 56 : 34) * pulse), true, col);
       }
     }
 
@@ -3082,6 +3113,31 @@
         const sz = detailed ? 9 : 5;
         g.setColor(MARK[room.type]);
         g.fillOval(ox + Math.trunc(room.centerTileX() * scale) - Math.trunc(sz / 2), oy + Math.trunc(room.centerTileY() * scale) - Math.trunc(sz / 2), sz, sz);
+      }
+      // Wellen-Modus: Gegner als rote Punkte
+      if (s.waveMode) {
+        const ctx = g.ctx, es = detailed ? 5 : 3;
+        for (const e of s.enemies) {
+          if (!e.active) continue;
+          ctx.fillStyle = e.type.isBoss ? '#ff3050' : '#ff6a5a';
+          const r = e.type.isBoss ? es * 1.8 : es;
+          ctx.fillRect(Math.round(ox + e.x / Config.TILE_SIZE * scale - r / 2), Math.round(oy + e.y / Config.TILE_SIZE * scale - r / 2), r, r);
+        }
+      }
+      // Händler-Tür: erst sichtbar, wenn man sie gesehen hat – dann immer
+      const door = s.props.find(pr => pr.type === 'SHOP_DOOR');
+      if (door) {
+        const dtx = Math.floor(door.x / Config.TILE_SIZE), dty = Math.floor(door.y / Config.TILE_SIZE);
+        if (!door.found && (map.getVisibility(dtx, dty) === Vis.VISIBLE || map.getVisibility(dtx, dty + 1) === Vis.VISIBLE)) door.found = true;
+        if (door.found) {
+          const ctx = g.ctx, dx = ox + door.x / Config.TILE_SIZE * scale, dy = oy + door.y / Config.TILE_SIZE * scale;
+          const sz = detailed ? 8 : 5;
+          ctx.fillStyle = 'rgba(255,200,80,' + (0.25 + 0.15 * Math.sin(this.time * 3)) + ')';
+          ctx.beginPath(); ctx.arc(dx, dy, sz * 1.6, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#8a5a2e'; ctx.fillRect(Math.round(dx - sz / 2), Math.round(dy - sz / 2), sz, sz + 1);
+          ctx.strokeStyle = '#ffd25a'; ctx.lineWidth = detailed ? 2 : 1.2; ctx.strokeRect(Math.round(dx - sz / 2), Math.round(dy - sz / 2), sz, sz + 1);
+          if (detailed) { g.setFont(12, true); g.setColor(rgb(255, 214, 110)); g.drawString(I().t('hud.map_shop'), Math.round(dx + 9), Math.round(dy + 4)); }
+        }
       }
       const p = s.player, ps = detailed ? 9 : 5;
       const px = ox + p.x / Config.TILE_SIZE * scale, py = oy + p.y / Config.TILE_SIZE * scale;
