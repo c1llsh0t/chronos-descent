@@ -538,7 +538,7 @@
         gr.addColorStop(0, hc.accentColor.withAlpha(0.25).css); gr.addColorStop(1, hc.accentColor.withAlpha(0).css);
         ctx.fillStyle = gr; ctx.fillRect(r.x, r.y, r.w, 230);
         ctx.restore();
-        CH.drawHeroPreview(ctx, hc, r.x + r.w / 2, r.y + 110, 3.4, this.t, this.t * (hov ? 2 : 0.6));
+        CH.drawHeroPreview(ctx, hc, r.x + r.w / 2, r.y + 150, 2.4, this.t, this.t * (hov ? 2 : 0.6));
         rarityTag(g, r.x + 14, r.y + 14, id);
         txt(g, hc.displayName(), r.x + r.w / 2, r.y + 210, 24, true, Color.WHITE, 'center');
         txt(g, hc.role(), r.x + r.w / 2, r.y + 234, 13, true, hc.accentColor, 'center');
@@ -670,7 +670,7 @@
       ctx.fillStyle = gr; ctx.fillRect(390, 80, 220, 220);
       ctx.restore();
       ctx.save(); ctx.beginPath(); ctx.rect(404, 92, 208, 180); ctx.clip();
-      CH.drawHeroPreview(ctx, built, 500, 186, 3.2, this.t, this.t * 0.9);
+      CH.drawHeroPreview(ctx, built, 505, 214, 2.5, this.t, this.t * 0.9);
       ctx.restore();
       txt(g, base.displayName(), 620, 132, 28, true, Color.WHITE);
       rarityTag(g, 620, 142, id);
@@ -1237,9 +1237,12 @@
       const prev = ctx.imageSmoothingEnabled;
       ctx.imageSmoothingEnabled = false;
       const mst = CH.ART && CH.ART.maps ? CH.ART.maps.style(this.session.themeId) : 'vault';
-      ctx.drawImage(PX.merchantScene(mst), 0, 0, W, H);
+      const custom = CH.ART.shop && CH.ART.shop.scene(mst);
+      const bg = custom || PX.merchantScene(mst);
+      ctx.drawImage(bg, 0, 0, W, H);
       ctx.imageSmoothingEnabled = prev;
-      for (const fx of [386, 890]) {
+      if (custom) CH.ART.shop.lights(ctx, mst, t);
+      else for (const fx of [386, 890]) {
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         const lg = ctx.createRadialGradient(fx, 120, 4, fx, 120, 190);
         lg.addColorStop(0, 'rgba(255,170,70,0.32)'); lg.addColorStop(1, 'rgba(255,120,40,0)');
@@ -1247,15 +1250,17 @@
         ctx.restore();
         PX.drawFlame(ctx, fx, 134, t, fx, 2.2);
       }
+      if (!custom) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       const ll = ctx.createRadialGradient(1032, 264, 2, 1032, 264, 80);
       ll.addColorStop(0, 'rgba(255,210,120,0.55)'); ll.addColorStop(1, 'rgba(255,180,80,0)');
       ctx.fillStyle = ll; ctx.fillRect(952, 184, 160, 160);
       ctx.restore();
+      }
       const blink = Math.sin(t * 0.9) > 0.97;
       PX.blit(ctx, PX.merchantSprite(blink, mst), W / 2, 292 + Math.round(Math.sin(t * 1.6)) * 2, 16.5, 33, false, false, 2);
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(PX.merchantScene(mst), 26, 72, 268, 19, 104, 288, 1072, 76);
+      ctx.drawImage(bg, 26, 72, 268, 19, 104, 288, 1072, 76);
       ctx.imageSmoothingEnabled = prev;
       ctx.fillStyle = '#3a2614'; ctx.fillRect(W / 2 - 164, 22, 328, 64);
       ctx.fillStyle = '#7a5232'; ctx.fillRect(W / 2 - 160, 26, 320, 56);
@@ -1276,7 +1281,9 @@
       g.setColor(rgb(255, 222, 110)); g.drawString(gs, W - 30 - gw + 38, 47);
       box(ctx, 30, 20, 220, 40, 10, 'rgba(18,20,34,0.92)', 'rgba(228,62,78,0.9)', 1.6);
       txt(g, `HP ${Math.ceil(p.hp)} / ${Math.ceil(p.maxHp)}`, 48, 46, 15, true, rgb(255, 150, 160));
-      txt(g, I().t('merchant.safe'), W / 2, 104, 13, true, rgb(140, 230, 170), 'center');
+      g.setFont(13, true);
+      { const sw = g.stringWidth(I().t('merchant.safe')) + 28; box(ctx, W / 2 - sw / 2, 90, sw, 22, 8, 'rgba(10,14,20,0.78)', 'rgba(140,230,170,0.5)', 1); }
+      txt(g, I().t('merchant.safe'), W / 2, 105, 13, true, rgb(140, 230, 170), 'center');
 
       s.shop.offers.forEach((o, i) => {
         const r = this.cards[i], u = o.upgrade, col = u.rarity.color;

@@ -2909,7 +2909,8 @@
     const p = new CH.Player(0, 0, hc);
     p.facingAngle = angle === undefined ? 0.5 : angle;
     p.shield = 0;
-    ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+    ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(scale, scale);
+    ctx.imageSmoothingEnabled = false;
     previewRenderer.player(ctx, p, 0, 0, t);
     ctx.restore();
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';

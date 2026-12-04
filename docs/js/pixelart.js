@@ -1292,7 +1292,7 @@
     return cv;
   }
 
-  const MERCHANT_COL = { vault: [30, 64, 62], forest: [70, 96, 44], lava: [110, 44, 30], castle: [70, 44, 96], dead: [44, 48, 56] };
+  const MERCHANT_COL = { vault: [30, 64, 62], forest: [70, 110, 52], lava: [96, 46, 34], castle: [76, 44, 104], dead: [58, 66, 74] };
   function merchantSprite(blink, style) {
     const mc = MERCHANT_COL[style] || MERCHANT_COL.vault;
     return build('merchant:' + blink + ':' + (style || 'vault'), 34, 34, (s) => {
@@ -1307,6 +1307,35 @@
       s.disc(17, 25, 3, GOLD); s.set(16, 24, GLOW(WHITE));
       s.line(17, 19, 17, 22, col(180, 150, 60));
       s.rect(9, 30, 4, 3, SKIN); s.rect(22, 30, 4, 3, SKIN);
+      if (style === 'forest') {
+        // Strohhut mit Blume, Kräuterschal
+        const ST = col(226, 190, 100), SD = col(176, 136, 64);
+        s.ell(17, 6, 15, 3, SD); s.ell(17, 5, 14, 2.4, ST);
+        s.ell(17, 2, 7, 3, ST); s.rect(10, 4, 15, 1, col(170, 60, 50));
+        s.disc(23, 3, 1.5, col(255, 140, 180)); s.set(23, 3, col(255, 230, 120));
+        s.rect(9, 20, 16, 2, col(110, 170, 80)); s.set(12, 21, col(150, 210, 110));
+      } else if (style === 'lava') {
+        // Schmied: Hörnerhelm, Lederschürze, Glutaugen
+        const IR = col(84, 84, 94);
+        s.ell(17, 5, 10, 5, IR); s.rect(7, 7, 21, 2, lit(IR, 0.25));
+        s.poly([[7, 6], [2, 0], [5, 7]], col(226, 214, 190)); s.poly([[27, 6], [32, 0], [29, 7]], col(226, 214, 190));
+        s.poly([[11, 20], [23, 20], [25, 34], [9, 34]], col(110, 70, 40)); s.rect(11, 20, 12, 1, col(140, 96, 56));
+        const EM = GLOW(col(255, 130, 40));
+        if (!blink) { s.rect(13, 11, 2, 3, EM); s.rect(20, 11, 2, 3, EM); }
+      } else if (style === 'castle') {
+        // Verwalter: weißer Kragen, Monokel, Krawatte
+        s.poly([[9, 18], [17, 23], [25, 18], [24, 21], [17, 26], [10, 21]], col(236, 232, 222));
+        s.poly([[16, 23], [18, 23], [19, 28], [17, 30], [15, 28]], col(150, 30, 44));
+        s.line(19, 10, 23, 10, GOLD); s.line(19, 14, 23, 14, GOLD); s.line(19, 10, 19, 14, GOLD); s.line(23, 10, 23, 14, GOLD); s.line(23, 14, 24, 19, GOLD);
+      } else if (style === 'dead') {
+        // Totengräber: Schädelgesicht, grüne Augen, zerrissene Kutte
+        const BN = col(224, 216, 194), EY = GLOW(col(110, 255, 170));
+        s.ell(17, 14, 6, 6, BN); s.rect(14, 18, 7, 3, lit(BN, 0.1));
+        for (let x = 14; x < 21; x += 2) s.set(x, 19, col(60, 56, 50));
+        if (blink) { s.rect(13, 12, 3, 1, EY); s.rect(19, 12, 3, 1, EY); } else { s.disc(14.5, 13, 1.6, col(20, 16, 20)); s.disc(19.5, 13, 1.6, col(20, 16, 20)); s.set(14, 13, EY); s.set(20, 13, EY); }
+        s.set(17, 16, col(40, 36, 34));
+        for (const x of [5, 10, 24, 29]) s.rect(x, 32, 2, 2, col(0, 0, 0));
+      }
     });
   }
 
