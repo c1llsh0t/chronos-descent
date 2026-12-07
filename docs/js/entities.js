@@ -94,12 +94,12 @@
   const minionUpg = (id, r, nd, ne, dd, de) => { const u = upg(id, r, nd, ne, dd, de); u.hero = 'SUMMONER'; u.minion = true; return u; };
   ALL_UPGRADES.push(
     minionUpg('MINION_STRENGTH', Rarity.COMMON, 'Knochenkraft', 'Bone Might', 'Deine Diener machen +50% Schaden.', 'Your minions deal +50% damage.'),
-    minionUpg('MINION_LIFE', Rarity.COMMON, 'Dunkle Bindung', 'Dark Binding', 'Deine Diener bleiben 6 Sekunden länger.', 'Your minions last 6 seconds longer.'),
+    minionUpg('MINION_LIFE', Rarity.COMMON, 'Dunkle Bindung', 'Dark Binding', 'Deine Diener haben +60% Leben.', 'Your minions have +60% health.'),
     minionUpg('MINION_SPEED', Rarity.COMMON, 'Rasende Knochen', 'Frenzied Bones', 'Diener laufen und schlagen 25% schneller.', 'Minions move and attack 25% faster.'),
     minionUpg('MINION_HORDE', Rarity.RARE, 'Gruftlegion', 'Crypt Legion', '+15% Chance, aus besiegten Gegnern Diener zu erwecken.', '+15% chance to raise minions from slain enemies.'),
     minionUpg('MINION_VAMP', Rarity.RARE, 'Blutknochen', 'Blood Bones', 'Jeder Treffer deiner Diener heilt dich um 2 HP.', 'Every minion hit heals you for 2 HP.'),
     minionUpg('MINION_FIRE', Rarity.RARE, 'Höllenknochen', 'Hellbones', 'Treffer deiner Diener setzen Gegner stark in Brand (stapelt sich).', 'Minion hits set enemies ablaze (stacks).'),
-    minionUpg('MINION_EXPLODE', Rarity.EPIC, 'Leichenexplosion', 'Corpse Blast', 'Wenn die Zeit eines Dieners abläuft, explodiert er heftig.', 'When a minion expires, it explodes violently.'),
+    minionUpg('MINION_EXPLODE', Rarity.EPIC, 'Leichenexplosion', 'Corpse Blast', 'Wenn ein Diener stirbt, explodiert er heftig – und steht danach wieder auf.', 'When a minion dies, it explodes violently – then rises again.'),
     minionUpg('MINION_GIANT', Rarity.EPIC, 'Knochenkoloss', 'Bone Colossus', 'Diener werden größer: +60% Schaden und Treffer erwischen auch Gegner daneben.', 'Minions grow: +60% damage and hits also strike nearby enemies.'),
     minionUpg('MINION_CRIT', Rarity.COMMON, 'Knochensplitter', 'Bone Shards', 'Diener-Treffer sind zu 20% kritisch (doppelter Schaden).', 'Minion hits have a 20% chance to crit (double damage).'),
     minionUpg('MINION_ARMY', Rarity.RARE, 'Totenruf', 'Call of the Dead', 'Jedes Mal, wenn ein Diener erweckt wird, kommt ein weiterer dazu.', 'Every time a minion is raised, another one joins.'),
@@ -739,9 +739,10 @@
     raiseMinion(x, y, world, noExtra, king) {
       const map = world.getMap();
       if (map.collidesCircleWithWalls(x, y, 11)) { x = this.x; y = this.y; }
-      const life = king ? Infinity : 16 + 6 * this.getUpgradeCount('MINION_LIFE');
+      // Diener haben Leben statt Zeit: stirbt einer, steht er sofort wieder auf
+      const mhp = Math.round((30 + 0.25 * this.maxHp) * (1 + 0.6 * this.getUpgradeCount('MINION_LIFE')) * (king ? 4 : 1));
       const giant = this.getUpgradeCount('MINION_GIANT');
-      this.minions.push({ x, y, life, maxLife: life, atk: 0.4, target: null, facing: 0, rise: 0.45, moving: false, anim: Math.random() * 3,
+      this.minions.push({ x, y, life: Infinity, maxLife: Infinity, hp: mhp, maxHp: mhp, hurtCd: 0, flash: 0, atk: 0.4, target: null, facing: 0, rise: 0.45, moving: false, anim: Math.random() * 3,
         scale: (king ? 2.1 : 1) * (giant ? Math.min(1.8, 1 + 0.25 * giant) : 1), king: !!king, shot: 1 + Math.random() });
       // Totenruf: weitere Diener kommen mit
       if (!noExtra && !king) {
@@ -750,6 +751,24 @@
       }
       world.getParticles().spawnBurst(x, y, 12, 30, 120, 4, 0.4, this.heroClass.accentColor, true);
       world.getParticles().spawnShockwave(x, y, 34, 0.3, this.heroClass.accentColor);
+    }
+    /** Diener nimmt Schaden. Bei 0 Leben: (Explosion) und sofort wieder aufstehen. */
+    hurtMinion(m, amount, world) {
+      if (m.rise > 0) return;
+      const mult = (world.world && world.world.dmgMult) || 1;
+      m.hp -= amount * mult; m.flash = 0.12;
+      if (m.hp > 0) return;
+      const parts = world.getParticles();
+      parts.spawnBurst(m.x, m.y, 10, 30, 120, 3.5, 0.4, rgb(220, 214, 190), true);
+      const boom = this.getUpgradeCount('MINION_EXPLODE');
+      if (boom) {
+        this.triggerExplosion(m.x, m.y, this.minionDamage() * (2 + 1.2 * boom), world, 80 + 14 * boom);
+        parts.spawnShockwave(m.x, m.y, 80 + 14 * boom, 0.3, this.heroClass.accentColor);
+      }
+      // gleich wieder aufstehen
+      m.maxHp = Math.round((30 + 0.25 * this.maxHp) * (1 + 0.6 * this.getUpgradeCount('MINION_LIFE')) * (m.king ? 4 : 1));
+      m.hp = m.maxHp; m.rise = 0.6; m.target = null;
+      parts.spawnShockwave(m.x, m.y, 30, 0.3, this.heroClass.accentColor);
     }
     updateMinions(dt, world) {
       const map = world.getMap();
@@ -787,9 +806,24 @@
           }
         }
       }
+      const enemiesNow = world.getEnemies();
       for (const m of this.minions) {
-        m.life -= dt; m.anim += dt;
+        m.anim += dt;
+        if (m.flash > 0) m.flash -= dt;
         if (m.rise > 0) { m.rise -= dt; continue; }
+        // Gegner in Berührung verletzen den Diener
+        m.hurtCd -= dt;
+        if (m.hurtCd <= 0) {
+          for (const e of enemiesNow) {
+            if (!e.active || e.reviving || e.disguised || e.stone) continue;
+            if (Math.hypot(e.x - m.x, e.y - m.y) <= e.radius + 11 * (m.scale || 1)) {
+              m.hurtCd = 0.8;
+              this.hurtMinion(m, e.contactDamage, world);
+              break;
+            }
+          }
+          if (m.rise > 0) continue;
+        }
         m.atk -= dt;
         // nächstes sichtbares Ziel suchen
         if (!m.target || !m.target.active || m.retarget <= 0) {
@@ -852,14 +886,6 @@
           world.getParticles().spawnBurst(m.target.x, m.target.y, 4, 30, 110, 3, 0.2, this.heroClass.accentColor, true);
         }
       }
-      for (const m of this.minions) if (m.life <= 0) {
-        world.getParticles().spawnBurst(m.x, m.y, 8, 20, 90, 3.5, 0.35, rgb(200, 200, 180), true);
-        if (boom) {
-          this.triggerExplosion(m.x, m.y, dmg * (2 + 1.2 * boom), world, 80 + 14 * boom);
-          world.getParticles().spawnShockwave(m.x, m.y, 70 + 10 * boom, 0.3, this.heroClass.accentColor);
-        }
-      }
-      this.minions = this.minions.filter(m => m.life > 0);
     }
     onEnemyKilled(e, world) {
       if (this.heroClass.id !== 'SUMMONER') return;

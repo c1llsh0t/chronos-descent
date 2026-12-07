@@ -456,6 +456,16 @@
             }
           }
         } else {
+          // Gegnerische Geschosse treffen auch Diener
+          if (player.minions.length) {
+            for (const m of player.minions) {
+              if (m.rise > 0 || Math.hypot(p.x - m.x, p.y - m.y) > p.radius + 10 * (m.scale || 1)) continue;
+              p.active = false;
+              player.hurtMinion(m, p.damage, this);
+              break;
+            }
+            if (!p.active) continue;
+          }
           const vanguardDash = player.isDashing() && player.heroClass.id === 'VANGUARD';
           const rSum = p.radius + player.radius + (vanguardDash ? 12 : 0);
           if (Math.hypot(p.x - player.x, p.y - player.y) <= rSum) {

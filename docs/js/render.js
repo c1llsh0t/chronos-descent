@@ -2447,6 +2447,12 @@
     minion(ctx, m, sx, sy, t, player) {
       shadow(ctx, sx, sy + 9, 9 * (m.scale || 1), 0.8);
       CH.PX.drawMinion(ctx, m, sx, sy, t, CH.PX.col(player.heroClass.accentColor.r, player.heroClass.accentColor.g, player.heroClass.accentColor.b));
+      if (m.flash > 0 && m.rise <= 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,80,80,0.35)'; ctx.beginPath(); ctx.arc(sx, sy - 8 * (m.scale || 1), 12 * (m.scale || 1), 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+      if (m.hp < m.maxHp && m.rise <= 0) {
+        const w = 22 * Math.min(1.6, m.scale || 1), y = sy - 34 * (m.scale || 1);
+        ctx.fillStyle = 'rgba(10,10,16,0.8)'; ctx.fillRect(Math.round(sx - w / 2) - 1, Math.round(y) - 1, w + 2, 5);
+        ctx.fillStyle = '#7ee08a'; ctx.fillRect(Math.round(sx - w / 2), Math.round(y), Math.round(w * Math.max(0, m.hp / m.maxHp)), 3);
+      }
     }
 
     /** Bleibende Zonen: Säurepfütze, Schneesturm, Sporenwolke. */

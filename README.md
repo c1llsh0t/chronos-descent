@@ -242,6 +242,12 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 2.6.2-web – Diener stehen wieder auf
+
+- Diener haben jetzt Leben statt einer Zeitgrenze: Gegner (Berührung und Geschosse) können sie verletzen. Stirbt ein Diener, steht er sofort wieder auf.
+- Nur die Seelenexplosion [E] opfert Diener endgültig.
+- Dunkle Bindung: +60% Diener-Leben. Leichenexplosion: Diener explodieren bei jedem Tod.
+
 ## Änderungen in Version 2.6.1-web – Mehr Diener
 
 - Die Anzahl der Diener ist unbegrenzt; Diener sind stärker (90% statt 75% des Schadens, 16 s statt 14 s) und werden öfter erweckt (40%).
