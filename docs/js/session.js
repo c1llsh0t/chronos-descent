@@ -163,6 +163,7 @@
       // – und damit Gegner-Positionen, Truhen und Beute – unverändert bleibt.
       this.variantRandom = new CH.SeededRandom(CH.Long.xor(this.seed, CH.Long.mul(n + 101, 0x2545F4914F6CDD1Dn)));
       this.map = this.waveMode ? CH.makeArena(this.seed, this.worldId) : this.generator.generate(n, this.seed);
+      this.ambushTimer = 0; this.ambushRoom = null;
       for (const l of [this.enemies, this.pendingEnemies, this.projectiles, this.pendingProjectiles,
         this.hazardZones, this.pendingHazardZones, this.lingerZones, this.pickups, this.props, this.floatingTexts]) l.length = 0;
       this.particles.clear();
@@ -196,6 +197,7 @@
         if (t.id === 'GRAVE_KNIGHT') e.reviveLeft = 1;
         return this.rollVariant(e, f);
       };
+      this._mkEnemy = mk;
       for (const room of this.map.rooms) {
         const c = room.centerWorld();
         switch (room.type) {
@@ -208,6 +210,8 @@
             this.props.push(new InteractiveProp(c.x + 42, c.y, 'RELIC_ALTAR'));
             break;
           case 'COMBAT': {
+            // Manche Räume haben einen Hinterhalt: nach dem Sieg kommt eine zweite Gruppe
+            room.ambush = this.variantRandom.nextDouble() < 0.3 + 0.05 * f;
             const count = this.random.nextInt(3 + f, 5 + f) + d.extraEnemiesPerRoom;
             for (let i = 0; i < count; i++) {
               const p = this.findFreeSpot(room, 18);
@@ -286,7 +290,7 @@
 
     shopPrice(u) {
       const base = { COMMON: 60, RARE: 100, EPIC: 160, LEGENDARY: 240 }[u.rarity.id] || 100;
-      const m = this.waveMode ? 1 + 0.1 * Math.max(0, this.wave - 1) : 1 + 0.25 * (this.currentFloor - 1);
+      const m = this.waveMode ? 1 + 0.15 * Math.max(0, this.wave - 1) : 1 + 0.25 * (this.currentFloor - 1);
       return Math.round(base * m / 5) * 5;
     }
     potionPrice() { return 40 + 20 * this.shop.potionBuys; }
@@ -365,8 +369,49 @@
 
     /** Macht einen Teil der Gegner zu Elite-Champions (häufiger auf tieferen Ebenen). */
     rollVariant(e, f) {
-      if (this.variantRandom.nextDouble() < 0.05 + 0.04 * f) e.makeElite();
+      // mehr Eliten (mit Eigenschaften) – im Wellen-Modus steigt die Chance mit jeder Welle
+      const ch = this.waveMode ? Math.min(0.45, 0.06 + 0.025 * this.wave) : 0.08 + 0.05 * f;
+      if (this.variantRandom.nextDouble() < ch) e.makeElite();
       return e;
+    }
+
+    /** Hinterhalt: Ist der Raum geleert und der Spieler drin, kommt nach kurzer Warnung eine zweite Gruppe. */
+    updateAmbush(dt) {
+      const p = this.player, room = this.map.getRoomAt(p.x, p.y);
+      if (this.ambushTimer > 0) {
+        this.ambushTimer -= dt;
+        if (this.ambushTimer <= 0) this.spawnAmbush(this.ambushRoom);
+        return;
+      }
+      if (!room || !room.ambush || room.type !== 'COMBAT') return;
+      if (this.enemies.some(e => e.active && e.homeRoomId === room.id)) return;
+      room.ambush = false;
+      this.ambushRoom = room; this.ambushTimer = 1.6;
+      this.addFloatingText(new FloatingText(p.x, p.y - 50, CH.I18n.isDe() ? 'HINTERHALT!' : 'AMBUSH!', rgb(255, 110, 90), 20, 1.4));
+      this.camera.addShake(0.2);
+    }
+    spawnAmbush(room) {
+      const f = this.currentFloor, p = this.player;
+      const count = 2 + f + this.difficulty.extraEnemiesPerRoom;
+      for (let i = 0; i < count; i++) {
+        let pos = null, best = null, bd = -1;
+        for (let k = 0; k < 24 && !pos; k++) {
+          const c = this.findFreeSpot(room, 18), dd = Math.hypot(c.x - p.x, c.y - p.y);
+          if (dd > 170) pos = c; else if (dd > bd) { bd = dd; best = c; }
+        }
+        if (!pos && bd > 70) pos = best;
+        if (!pos) continue;
+        const t = this.worldId === 1 ? this.applyNewTypes(this.applyVariantType(this.pickEnemyForFloor(f), f), f)
+          : CH.worldPickEnemy(this.worldId, f, this.random.nextDouble());
+        const e = this._mkEnemy(pos.x, pos.y, t, room.id, 1);
+        e.alerted = true; e.spawnFade = 0.5;
+        this.enemies.push(e);
+        this.particles.spawnBurst(pos.x, pos.y, 12, 40, 150, 4, 0.45, rgb(255, 110, 90), true);
+        this.particles.spawnShockwave(pos.x, pos.y, 50, 0.35, rgb(255, 110, 90));
+      }
+      // kleine Belohnung: eine Truhe in der Raummitte
+      const c = room.centerWorld();
+      if (!this.map.collidesCircleWithWalls(c.x, c.y, 18)) this.props.push(new InteractiveProp(c.x, c.y, 'CHEST'));
     }
 
     findFreeSpot(room, radius) {
@@ -566,7 +611,7 @@
       this.floatingTexts = this.floatingTexts.filter(ft => ft.update(dt));
       this.particles.update(dt);
 
-      if (this.waveMode) this.updateWaves(dt); else this.checkPortal();
+      if (this.waveMode) this.updateWaves(dt); else { this.checkPortal(); this.updateAmbush(dt); }
 
       if (this.toasts.length) {
         this.toasts[0].timer -= dt;
@@ -724,6 +769,9 @@
         return;
       }
       e.lastHitAt = this.runDurationSeconds;
+      // Elite-Eigenschaften
+      if (e.affix === 'ARMORED') amount *= 0.65;
+      if (e.affix === 'REGEN') e.regenWait = 3;
       // Silberklinge (Schloss-Fähigkeit): mehr Schaden gegen Elite und Bosse
       const sb = this.player.getUpgradeCount('SILVER_BLADE');
       if (sb > 0 && (e.elite || e.type.isBoss)) amount *= 1 + 0.25 * sb;
@@ -787,6 +835,12 @@
         this.addFloatingText(new FloatingText(e.x, e.y - e.radius - 16, CH.I18n.isDe() ? 'STEHT WIEDER AUF!' : 'RISES AGAIN!', rgb(160, 255, 170), 13, 1.0));
         this.particles.spawnBurst(e.x, e.y, 14, 30, 120, 4, 0.5, rgb(140, 255, 170), true);
         return;
+      }
+      // Elite „Explosiv“: explodiert nach kurzer Warnung
+      if (e.affix === 'EXPLOSIVE') {
+        const hz = new CH.HazardZone(e.x, e.y, 80, 0.9, 22, true, rgb(255, 150, 60));
+        hz.kind = 'bomb'; hz.level = e.level;
+        this.spawnHazardZone(hz);
       }
       if (e.type.id === 'MAGMA_GOLEM') {
         const hz = new CH.HazardZone(e.x, e.y, 88, 0.8, 26, true, rgb(255, 110, 40));
@@ -854,6 +908,8 @@
       // Gegner-Level zählt, mindestens aber die aktuelle Ebene (Fallen & Co. nutzen die Ebene).
       const L = Math.max(this.currentFloor, level || 0);
       amount *= this.difficulty.enemyDamageMultiplier * (1 + (L - 1) * CH.Balance.FLOOR_DAMAGE_SCALING) * this.world.dmgMult;
+      // Wellen-Modus: Gegner treffen mit jeder Welle etwas härter
+      if (this.waveMode) amount *= 1 + 0.035 * Math.max(0, (this.wave || 1) - 1);
       // Klingenwächter-Spezial: Bollwerk – 20 % weniger Schaden
       if (p.heroClass.id === 'VANGUARD') amount *= 0.8;
       // Alchemist im Riesentrank: 30 % weniger Schaden
@@ -863,7 +919,7 @@
         let best = null, bd = 130;
         for (const m of p.minions) { if (m.rise > 0) continue; const d = Math.hypot(m.x - p.x, m.y - p.y); if (d < bd) { bd = d; best = m; } }
         if (best) {
-          const share = amount * 0.4;
+          const share = amount * 0.25;
           amount -= share;
           this.particles.spawnShockwave(best.x, best.y, 26, 0.25, rgb(170, 255, 200));
           p.hurtMinion(best, share / (this.world.dmgMult || 1), this);

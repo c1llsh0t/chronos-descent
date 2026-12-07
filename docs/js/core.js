@@ -12,7 +12,7 @@ const CH = window.CH = window.CH || {};
 // ---------------------------------------------------------------------------
 CH.Config = Object.freeze({
   GAME_TITLE: "CHRONOS: Aethelgard's Descent",
-  VERSION: '2.7.1-web',
+  VERSION: '2.8.0-web',
   LOGICAL_WIDTH: 1280,
   LOGICAL_HEIGHT: 720,
   TARGET_FPS: 60,
@@ -450,8 +450,8 @@ reg('ab.CRYOMANCER.e', 'Schneesturm: 5 s Zone, Schaden + Kälte', 'Blizzard: 5 s
 reg('class.SUMMONER.name', 'Totenbeschwörer', 'Necromancer');
 reg('class.SUMMONER.role', 'Schießt nicht – beschwört und verschmilzt Diener', 'Never shoots – summons and merges minions');
 reg('class.SUMMONER.desc', 'Linksklick beschwört Skelett-Diener. [Q] verschmilzt je 2 gleiche zu einem stärkeren (Level +1). Seelenexplosion [E].', 'Left click summons skeleton minions. [Q] merges every 2 equal ones into a stronger one (level +1). Soul Blast [E].');
-reg('class.SUMMONER.special', 'Diener stehen nach dem Tod wieder auf, besiegte Gegner werden oft zu Dienern', 'Minions rise again after dying, slain foes often become minions');
-reg('ab.SUMMONER.atk', 'Beschwören: ein Diener an der Maus-Stelle', 'Summon: a minion at the cursor');
+reg('class.SUMMONER.special', 'Diener stehen nach dem Tod wieder auf, besiegte Gegner werden manchmal zu Dienern', 'Minions rise again after dying, slain foes sometimes become minions');
+reg('ab.SUMMONER.atk', 'Beschwören: alle 10 s ein Diener an der Maus-Stelle', 'Summon: a minion at the cursor every 10 s');
 reg('ab.SUMMONER.dash', 'Normaler Dash', 'Normal dash');
 reg('ab.SUMMONER.q', 'Verschmelzen: je 2 gleiche Diener → 1 mit Level +1', 'Merge: every 2 equal minions → 1 with level +1');
 reg('ab.SUMMONER.e', 'Seelenexplosion: Diener explodieren und heilen dich', 'Soul Blast: minions explode and heal you');
@@ -583,6 +583,11 @@ reg('hud.map_legend', 'Blau: Start  |  Gold: Schatz  |  Grün: Schrein  |  Rot: 
   'Blue: Start  |  Gold: Treasure  |  Green: Shrine  |  Red: Boss / Portal  |  Wooden door: Merchant');
 reg('hud.map_shop', 'Händler', 'Merchant');
 reg('wave.wave', 'Welle', 'Wave');
+reg('elite.swift', 'FLINK', 'SWIFT');
+reg('elite.armored', 'GEPANZERT', 'ARMORED');
+reg('elite.explosive', 'EXPLOSIV', 'EXPLOSIVE');
+reg('elite.regen', 'HEILEND', 'REGENERATING');
+reg('elite.champion', 'ANFÜHRER', 'CHAMPION');
 reg('wave.boss_wave', 'BOSS-WELLE', 'BOSS WAVE');
 reg('wave.cleared', 'Welle %d geschafft!', 'Wave %d cleared!');
 reg('wave.next', 'Nächste Welle in', 'Next wave in');

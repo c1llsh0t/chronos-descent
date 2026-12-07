@@ -1997,6 +1997,22 @@
         labelTop = ly - 11;
       }
       let iy = labelTop - 4;
+      if (e.affix) {
+        // Elite-Eigenschaft als farbiges Schild über dem Namen
+        const AFX = { SWIFT: ['#7ee8ff', 'elite.swift', rgb(126, 232, 255)], ARMORED: ['#9fb4ff', 'elite.armored', rgb(159, 180, 255)], EXPLOSIVE: ['#ff9a4a', 'elite.explosive', rgb(255, 154, 74)], REGEN: ['#8cff9a', 'elite.regen', rgb(140, 255, 154)] }[e.affix];
+        if (AFX) {
+          const tx = (e.champion ? CH.I18n.t('elite.champion') + ' · ' : '') + CH.I18n.t(AFX[1]);
+          ctx.font = `bold 9px ${SANS}`;
+          const tw = ctx.measureText(tx).width;
+          ctx.fillStyle = 'rgba(8,10,16,0.8)'; ctx.fillRect(Math.round(sx - tw / 2 - 4), Math.round(iy - 9), Math.round(tw + 8), 12);
+          ctx.fillStyle = AFX[0]; ctx.fillText(tx, sx - tw / 2, iy);
+          iy -= 14;
+          ctx.save(); ctx.globalCompositeOperation = 'lighter';
+          const pulse = 0.12 + 0.08 * Math.sin(t * (e.affix === 'EXPLOSIVE' ? 9 : 4));
+          glow(ctx, AFX[2], sx, sy, e.radius * 2, pulse);
+          ctx.restore(); ctx.globalAlpha = 1;
+        }
+      }
       if (e.elite) {
         const cx = sx, cy = iy;
         ctx.fillStyle = '#ffd25a'; ctx.strokeStyle = '#7a5310'; ctx.lineWidth = 1;

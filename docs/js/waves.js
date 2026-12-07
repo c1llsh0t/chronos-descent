@@ -93,7 +93,7 @@
 
   /** Gegnerstufe 1–3 und Leben-Bonus je Welle. */
   GS.waveTier = function () { return Math.min(3, 1 + Math.floor((this.wave - 1) / 4)); };
-  GS.waveHpMul = function () { return 1 + 0.07 * (this.wave - 1); };
+  GS.waveHpMul = function () { return 1 + 0.1 * (this.wave - 1); };
   GS.isBossWave = function () { return this.wave > 0 && this.wave % 5 === 0; };
 
   GS.startWave = function () {
@@ -108,6 +108,11 @@
       const gd = CH.worldGuards[this.worldId];
       for (let i = 0; i < guards; i++) q.push({ type: CH.EnemyType[i === 0 ? gd[0] : (i % 2 === 0 ? gd[1] : gd[2])], hpMul: 1.15 });
     } else {
+      // jede 3. Welle: ein Anführer (starke Elite mit 4-fachem Leben)
+      if (this.wave % 3 === 0) {
+        const gd = CH.worldGuards[this.worldId];
+        q.push({ type: CH.EnemyType[gd[1]], hpMul: 4, champion: true });
+      }
       const count = 6 + this.wave * 2 + d.extraEnemiesPerRoom * 2;
       for (let i = 0; i < count; i++) {
         const t = this.worldId === 1 ? this.applyNewTypes(this.applyVariantType(this.pickEnemyForFloor(tier), tier), tier)
@@ -165,6 +170,7 @@
       if (it.type.id === 'ZOMBIE') e.reviveLeft = this.variantRandom.nextDouble() < 0.3 ? 1 : 0;
       if (it.type.id === 'GRAVE_KNIGHT') e.reviveLeft = 1;
       this.rollVariant(e, tier);
+      if (it.champion) { e.makeElite(); e.champion = true; e.radius *= 1.15; }
       this.enemies.push(e);
       this.particles.spawnBurst(x, y, 10, 40, 140, 4, 0.4, it.type.color || rgb(200, 120, 255), true);
     };

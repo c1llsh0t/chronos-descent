@@ -96,7 +96,7 @@
     minionUpg('MINION_STRENGTH', Rarity.COMMON, 'Knochenkraft', 'Bone Might', 'Deine Diener machen +50% Schaden.', 'Your minions deal +50% damage.'),
     minionUpg('MINION_LIFE', Rarity.COMMON, 'Dunkle Bindung', 'Dark Binding', 'Deine Diener haben +60% Leben.', 'Your minions have +60% health.'),
     minionUpg('MINION_SPEED', Rarity.COMMON, 'Rasende Knochen', 'Frenzied Bones', 'Diener laufen und schlagen 25% schneller.', 'Minions move and attack 25% faster.'),
-    minionUpg('MINION_HORDE', Rarity.RARE, 'Gruftlegion', 'Crypt Legion', '+15% Chance, aus besiegten Gegnern Diener zu erwecken.', '+15% chance to raise minions from slain enemies.'),
+    minionUpg('MINION_HORDE', Rarity.RARE, 'Gruftlegion', 'Crypt Legion', '+10% Chance, aus besiegten Gegnern Diener zu erwecken.', '+10% chance to raise minions from slain enemies.'),
     minionUpg('MINION_VAMP', Rarity.RARE, 'Blutknochen', 'Blood Bones', 'Jeder Treffer deiner Diener heilt dich um 2 HP.', 'Every minion hit heals you for 2 HP.'),
     minionUpg('MINION_FIRE', Rarity.RARE, 'Höllenknochen', 'Hellbones', 'Treffer deiner Diener setzen Gegner stark in Brand (stapelt sich).', 'Minion hits set enemies ablaze (stacks).'),
     minionUpg('MINION_EXPLODE', Rarity.EPIC, 'Leichenexplosion', 'Corpse Blast', 'Wenn ein Diener stirbt, explodiert er heftig – und steht danach wieder auf.', 'When a minion dies, it explodes violently – then rises again.'),
@@ -721,7 +721,8 @@
     /** Nekromant schießt nicht: Linksklick ruft einen Diener an der Maus-Stelle. */
     summonAtCursor(world) {
       // etwa 1 Diener pro Sekunde (Angriffstempo-Verbesserungen machen es schneller)
-      this.attackTimer = Math.max(0.3, this.getEffectiveAttackCooldown() * 2.4);
+      // nur alle 10 Sekunden ein Diener (Angriffstempo-Verbesserungen verkürzen es etwas)
+      this.attackTimer = Math.max(4, 10 * this.getEffectiveAttackCooldown() / this.heroClass.attackCooldown);
       const t = this.aimPoint(world, 230, 30);
       let x = t.x, y = t.y;
       if (world.getMap().collidesCircleWithWalls(x, y, 11)) { x = this.x + Math.cos(this.facingAngle) * 30; y = this.y + Math.sin(this.facingAngle) * 30; }
@@ -778,7 +779,7 @@
     maxMinions() { return Infinity; }
     minionDamage() {
       const c = n => this.getUpgradeCount(n);
-      return this.getEffectiveDamage() * 0.9 * (1 + 0.5 * c('MINION_STRENGTH')) * (1 + 0.6 * c('MINION_GIANT')) * Math.pow(2, c('MINION_LORD'))
+      return this.getEffectiveDamage() * 0.75 * (1 + 0.5 * c('MINION_STRENGTH')) * (1 + 0.6 * c('MINION_GIANT')) * Math.pow(2, c('MINION_LORD'))
         * (1 + 0.15 * c('MULTISHOT'));
     }
     raiseMinion(x, y, world, noExtra, king, lvl) {
@@ -991,7 +992,7 @@
     }
     onEnemyKilled(e, world) {
       if (this.heroClass.id !== 'SUMMONER') return;
-      const chance = e.elite || e.type.isBoss || this.getUpgradeCount('MINION_LORD') > 0 ? 1 : 0.4 + 0.15 * this.getUpgradeCount('MINION_HORDE');
+      const chance = e.elite || e.type.isBoss || this.getUpgradeCount('MINION_LORD') > 0 ? 1 : 0.2 + 0.1 * this.getUpgradeCount('MINION_HORDE');
       if (world.getRandom().nextDouble() < chance) this.raiseMinion(e.x, e.y, world);
     }
 
@@ -2033,6 +2034,10 @@
       this.radius *= 1.18;
       this.contactDamage *= 1.25;
       this.behavior.speedScale *= 1.1;
+      // Jede Elite hat eine Eigenschaft, die man sieht und auf die man reagieren kann
+      const AFF = ['SWIFT', 'ARMORED', 'EXPLOSIVE', 'REGEN'];
+      this.affix = AFF[Math.floor(Math.random() * AFF.length)];
+      if (this.affix === 'SWIFT') this.behavior.speedScale *= 1.35;
       return this;
     }
 
@@ -2040,6 +2045,11 @@
       if (!this.active) return;
       this.updateBaseTimers(dt, world);
       if (this.spawnFade > 0) this.spawnFade = Math.max(0, this.spawnFade - dt);
+      // Elite „Heilend“: heilt sich, wenn sie 3 s nicht getroffen wurde
+      if (this.affix === 'REGEN' && this.hp < this.maxHp) {
+        this.regenWait = (this.regenWait || 0) - dt;
+        if (this.regenWait <= 0) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.04 * dt);
+      }
       if (this.attackCooldownTimer > 0) this.attackCooldownTimer = Math.max(0, this.attackCooldownTimer - dt * world.getDifficulty().enemyAttackRate);
       if (this.contactCooldown > 0) this.contactCooldown = Math.max(0, this.contactCooldown - dt);
       if (this.pathRecalcTimer > 0) this.pathRecalcTimer = Math.max(0, this.pathRecalcTimer - dt);
