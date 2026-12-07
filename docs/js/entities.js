@@ -107,6 +107,7 @@
     minionUpg('MINION_INFERNO', Rarity.EPIC, 'Flammenleib', 'Burning Bodies', 'Diener brennen: Eine Feueraura verbrennt alle Gegner um sie herum.', 'Minions burn: a fire aura scorches all enemies around them.'),
     minionUpg('MINION_PULSE', Rarity.EPIC, 'Totenbeschwörung', 'Necromantic Pulse', 'Alle paar Sekunden erhebt sich von selbst ein Diener neben dir.', 'Every few seconds a minion rises next to you on its own.'),
     minionUpg('MINION_KING', Rarity.LEGENDARY, 'Knochenkönig', 'Bone King', 'Ein riesiger Knochenkönig kämpft für immer an deiner Seite (dreifacher Schaden).', 'A giant Bone King fights at your side forever (triple damage).'),
+    minionUpg('MINION_RANGE', Rarity.RARE, 'Lange Leine', 'Long Leash', 'Deine Diener gehen 150 weiter von dir weg, um Gegner zu jagen.', 'Your minions roam 150 further from you to hunt enemies.'),
     minionUpg('MINION_LORD', Rarity.LEGENDARY, 'Fürst der Untoten', 'Lord of the Undead', 'Jeder besiegte Gegner wird zum Diener, Diener machen doppelten Schaden.', 'Every slain enemy rises as a minion, minions deal double damage.'),
   );
   // Wie oft man eine Fähigkeit pro Run haben kann (Händler + Stufenaufstieg zusammen)
@@ -853,6 +854,7 @@
       }
       const enemiesNow = world.getEnemies();
       const attackers = new Map();
+      const range = 150 * this.getUpgradeCount('MINION_RANGE');
       for (const m of this.minions) if (m.target && m.target.active) attackers.set(m.target, (attackers.get(m.target) || 0) + 1);
       let idleIdx = 0;
       for (const m of this.minions) {
@@ -884,7 +886,7 @@
             const dd = Math.hypot(e.x - m.x, e.y - m.y);
             // Beschützen: nur Gegner in der Nähe des Spielers, die nächsten zuerst
             const dp = Math.hypot(e.x - this.x, e.y - this.y);
-            if (dd > 460 || dp > 440) continue;
+            if (dd > 460 + range || dp > 440 + range) continue;
             const sc = dp * 1.2 + dd * 0.4 + 70 * (attackers.get(e) || 0) / (e.type.isBoss ? 3 : 1) - (dp < 110 ? 200 : 0);
             if (sc < bs && map.hasLineOfSight(m.x, m.y, e.x, e.y)) { bs = sc; best = e; }
           }
@@ -895,7 +897,7 @@
         const sc = m.scale || 1;
         let gx, gy, near;
         // nicht zu weit vom Spieler weglaufen
-        const tooFar = Math.hypot(this.x - m.x, this.y - m.y) > 480 || (m.target && Math.hypot(m.target.x - this.x, m.target.y - this.y) > 480);
+        const tooFar = Math.hypot(this.x - m.x, this.y - m.y) > 480 + range || (m.target && Math.hypot(m.target.x - this.x, m.target.y - this.y) > 480 + range);
         if (m.target && !tooFar) {
           // Platz rund um den Gegner (jeder Diener hat seine eigene Seite)
           const rr = m.target.radius + 10 * sc;

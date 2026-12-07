@@ -242,6 +242,11 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 2.7.1-web
+
+- Der Nekromant ist im Diener-Gewühl immer sichtbar: leuchtender Ring und Figur über den Dienern, Diener davor werden durchsichtig.
+- Neue Diener-Verbesserung „Lange Leine“ (selten, auch beim Händler): Diener gehen pro Stufe 150 weiter von dir weg.
+
 ## Änderungen in Version 2.7.0-web – Nekromant beschwört und verschmilzt
 
 - Der Nekromant schießt nicht mehr: Linksklick beschwört einen Diener an der Maus-Stelle (etwa 1 pro Sekunde).

@@ -611,15 +611,40 @@
         draws.push({ y: e.y, k: 1, o: e });
       }
       draws.push({ y: session.player.y, k: 2, o: session.player });
+      // Nekromant: leuchtender Ring unter dem Spieler, damit man ihn im Gewühl findet
+      if (false) {
+        const pl = session.player, ac = pl.heroClass.accentColor, px0 = pl.x - camX, py0 = pl.y - camY + 12;
+        ctx.save();
+        ctx.strokeStyle = `rgba(${ac.r},${ac.g},${ac.b},${0.55 + 0.2 * Math.sin(time * 4)})`; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(px0, py0, 22, 9, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
       for (const m of session.player.minions || []) if (visible(m.x, m.y)) draws.push({ y: m.y, k: 3, o: m });
       draws.sort((a, b) => a.y - b.y);
       for (const d of draws) {
         if (d.k === 0) this.prop(ctx, d.o, d.o.x - camX, d.o.y - camY, session.portalUnlocked, time);
         else if (d.k === 1) this.enemy(ctx, d.o, d.o.x - camX, d.o.y - camY, time, session.player);
-        else if (d.k === 3) this.minion(ctx, d.o, d.o.x - camX, d.o.y - camY, time, session.player);
+        else if (d.k === 3) {
+          // Diener vor dem Spieler werden durchsichtig, damit man sich immer sieht
+          const pl = session.player, m = d.o, sc = m.scale || 1;
+          const over = m.y > pl.y - 4 && m.y - pl.y < 54 * sc && Math.abs(m.x - pl.x) < 30 * sc;
+          if (over) { ctx.save(); ctx.globalAlpha *= 0.35; }
+          this.minion(ctx, m, m.x - camX, m.y - camY, time, pl);
+          if (over) ctx.restore();
+        }
         else this.player(ctx, d.o, d.o.x - camX, d.o.y - camY, time);
       }
       ctx.globalAlpha = 1;
+      // Nekromant: Spieler immer sichtbar – Ring und Figur noch einmal leicht über den Dienern
+      if (session.player.minions && session.player.minions.length) {
+        const pl = session.player, ac = pl.heroClass.accentColor, px0 = pl.x - camX, py0 = pl.y - camY;
+        ctx.save();
+        ctx.strokeStyle = `rgba(${ac.r},${ac.g},${ac.b},${0.7 + 0.2 * Math.sin(time * 4)})`; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(px0, py0 + 12, 22, 9, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 0.6;
+        this.player(ctx, pl, px0, py0, time);
+        ctx.restore();
+      }
 
       // 4b) Treibender Nebel
       this.fog(ctx, camX, camY, time, theme);
@@ -2448,7 +2473,7 @@
       shadow(ctx, sx, sy + 9, 9 * (m.scale || 1), 0.8);
       CH.PX.drawMinion(ctx, m, sx, sy, t, CH.PX.col(player.heroClass.accentColor.r, player.heroClass.accentColor.g, player.heroClass.accentColor.b));
       if (m.flash > 0 && m.rise <= 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,80,80,0.35)'; ctx.beginPath(); ctx.arc(sx, sy - 8 * (m.scale || 1), 12 * (m.scale || 1), 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
-      if ((m.lvl || 1) > 1 && m.rise <= 0) {
+      if ((m.lvl || 1) > 1 && m.rise <= 0 && Math.hypot(m.x - player.x, m.y - player.y) > 34) {
         const ly = sy - 40 * (m.scale || 1) - 4;
         ctx.font = 'bold 11px Inter, sans-serif'; ctx.textAlign = 'center';
         ctx.fillStyle = 'rgba(10,10,16,0.8)'; ctx.fillText('Lv' + m.lvl, sx + 1, ly + 1);
