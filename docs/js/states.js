@@ -490,7 +490,7 @@
         g.setFont(13, true);
         const bn = I().t('enemy.' + w.boss).split(',')[0];
         txt(g, `${I().t('world.boss')}: ${bn}`, r.x + r.w / 2, r.y + 366, 13, true, rgb(255, 120, 120), 'center');
-        const diffTxt = w.id === 1 ? I().t('world.normal') : `${I().t('world.harder')}: HP ×${w.hpMult}, ${I().t('world.dmg')} ×${w.dmgMult}`;
+        const w1 = CH.worldById(1), diffTxt = w.id === 1 ? I().t('world.normal') : `${I().t('world.harder')}: HP ×${(w.hpMult / w1.hpMult).toFixed(2)}, ${I().t('world.dmg')} ×${(w.dmgMult / w1.dmgMult).toFixed(2)}`;
         txt(g, diffTxt, r.x + r.w / 2, r.y + 390, 12, true, rgb(255, 190, 120), 'center');
         txt(g, `${I().t('world.gold')} ×${w.reward}`, r.x + r.w / 2, r.y + 410, 12, true, rgb(255, 222, 110), 'center');
         if (active) txt(g, I().t('world.chosen'), r.x + r.w / 2, r.y + r.h - 18, 16, true, rgb(120, 235, 140), 'center');

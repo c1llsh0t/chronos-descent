@@ -14,15 +14,16 @@
 
   // ------------------------------------------------------------------ Welten
   const WORLDS = [
-    { id: 1, key: 'VAULT', color: rgb(126, 204, 255), boss: 'BOSS_MALAKOR', hpMult: 1, dmgMult: 1, reward: 1, price: 0,
+    // Alle Welten: Gegner +15% Leben und +10% Schaden (Version 2.8.1), Welt 1 ist die Basis
+    { id: 1, key: 'VAULT', color: rgb(126, 204, 255), boss: 'BOSS_MALAKOR', hpMult: 1.15, dmgMult: 1.1, reward: 1, price: 0,
       enemies: ['SLIME', 'ELDER_SLIME', 'BOMBER', 'BAT', 'SPIDER', 'MUSHROOM', 'SKELETON_ARCHER', 'BERSERKER', 'SHIELD_KNIGHT', 'GOLEM', 'NECROMANCER', 'FROST_MAGE', 'WRAITH'] },
-    { id: 2, key: 'FOREST', color: rgb(130, 220, 100), boss: 'BOSS_ELDORAN', hpMult: 1.15, dmgMult: 1.08, reward: 1.3, price: 600,
+    { id: 2, key: 'FOREST', color: rgb(130, 220, 100), boss: 'BOSS_ELDORAN', hpMult: 1.32, dmgMult: 1.19, reward: 1.3, price: 600,
       enemies: ['BOAR', 'BEE', 'GOBLIN', 'PIXIE', 'TREANT', 'MOSS_TROLL'] },
-    { id: 3, key: 'LAVA', color: rgb(255, 128, 50), boss: 'BOSS_IGNAR', hpMult: 1.3, dmgMult: 1.15, reward: 1.6, price: 1000,
+    { id: 3, key: 'LAVA', color: rgb(255, 128, 50), boss: 'BOSS_IGNAR', hpMult: 1.5, dmgMult: 1.27, reward: 1.6, price: 1000,
       enemies: ['LAVA_SLIME', 'SALAMANDER', 'FIRE_SKULL', 'IMP', 'MAGMA_GOLEM', 'ASH_PRIEST'] },
-    { id: 4, key: 'CASTLE', color: rgb(220, 160, 255), boss: 'BOSS_VAROS', hpMult: 1.45, dmgMult: 1.22, reward: 1.9, price: 1400,
+    { id: 4, key: 'CASTLE', color: rgb(220, 160, 255), boss: 'BOSS_VAROS', hpMult: 1.67, dmgMult: 1.34, reward: 1.9, price: 1400,
       enemies: ['RAT', 'BOOK', 'POLTERGEIST', 'MIMIC', 'GARGOYLE', 'ARMOR'] },
-    { id: 5, key: 'DEAD', color: rgb(130, 255, 180), boss: 'BOSS_MORWEN', hpMult: 1.6, dmgMult: 1.3, reward: 2.2, price: 1800,
+    { id: 5, key: 'DEAD', color: rgb(130, 255, 180), boss: 'BOSS_MORWEN', hpMult: 1.84, dmgMult: 1.43, reward: 2.2, price: 1800,
       enemies: ['ZOMBIE', 'GHOUL', 'WISP', 'BONE_MAGE', 'BANSHEE', 'GRAVE_KNIGHT'] },
   ];
   CH.WORLDS = WORLDS;
