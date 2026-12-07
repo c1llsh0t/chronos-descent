@@ -242,6 +242,12 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 2.6.1-web – Mehr Diener
+
+- Die Anzahl der Diener ist unbegrenzt; Diener sind stärker (90% statt 75% des Schadens, 16 s statt 14 s) und werden öfter erweckt (40%).
+- Diener-Verbesserungen stärker: +50% Schaden, +6 s, +25% Tempo, Heilung 2 HP, Feuer stapelt sich, Explosion viel stärker, Koloss +60%, Fürst ×2.
+- 6 neue Diener-Verbesserungen: Knochensplitter, Totenruf, Seelenschützen, Flammenleib, Totenbeschwörung, Knochenkönig.
+
 ## Änderungen in Version 2.6.0-web – Nekromant-Diener
 
 - Der Nekromant bekommt 9 eigene Diener-Verbesserungen (Schaden, Dauer, Tempo, mehr Diener, Heilung, Feuer, Explosion, Koloss, Fürst der Untoten).
