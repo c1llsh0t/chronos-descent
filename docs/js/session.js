@@ -269,6 +269,7 @@
         for (let tx = room.tileX + 1; tx < room.tileX + room.width - 1; tx++) {
           if (map.getTile(tx, ty) === T.FLOOR && map.getTile(tx, ty - 1) === T.WALL
             && map.getTile(tx - 1, ty - 1) === T.WALL && map.getTile(tx + 1, ty - 1) === T.WALL
+            && !map.hasTorchAt(tx, ty, 1)
             && !this.props.some(p => Math.hypot(p.x - (tx + 0.5) * TSZ, p.y - (ty + 0.5) * TSZ) < TSZ * 1.5)) spots.push([tx, ty]);
         }
       }
@@ -372,7 +373,7 @@
       for (let i = 0; i < 25; i++) {
         const tx = this.random.nextInt(room.tileX + 1, room.tileX + room.width - 2);
         const ty = this.random.nextInt(room.tileY + 1, room.tileY + room.height - 2);
-        if (this.map.getTile(tx, ty) === CH.Tile.FLOOR) {
+        if (this.map.getTile(tx, ty) === CH.Tile.FLOOR && !this.map.hasTorchAt(tx, ty, 1)) {
           const pos = this.map.tileCenterWorld(tx, ty);
           if (!this.map.collidesCircleWithWalls(pos.x, pos.y, radius)) return pos;
         }
@@ -857,6 +858,17 @@
       if (p.heroClass.id === 'VANGUARD') amount *= 0.8;
       // Alchemist im Riesentrank: 30 % weniger Schaden
       if (p.hasStatus('GIANT')) amount *= 0.7;
+      // Nekromant: ein Diener in der Nähe wirft sich dazwischen und fängt 40 % des Treffers ab
+      if (p.minions && p.minions.length) {
+        let best = null, bd = 130;
+        for (const m of p.minions) { if (m.rise > 0) continue; const d = Math.hypot(m.x - p.x, m.y - p.y); if (d < bd) { bd = d; best = m; } }
+        if (best) {
+          const share = amount * 0.4;
+          amount -= share;
+          this.particles.spawnShockwave(best.x, best.y, 26, 0.25, rgb(170, 255, 200));
+          p.hurtMinion(best, share / (this.world.dmgMult || 1), this);
+        }
+      }
       // Mönch-Spezial: weicht 20 % der Treffer aus (Hundert Fäuste: 50 %)
       if (p.heroClass.id === 'MONK' && this.random.nextDouble() < (p.hasStatus('FISTS') ? 0.5 : 0.2)) {
         p.invulnTimer = 0.35;

@@ -58,6 +58,15 @@
     getLightLevel(tx, ty) { return this.inBounds(tx, ty) ? this.lightLevel[ty * this.cols + tx] : 0; }
     worldToTile(w) { return Math.floor(w / TS); }
     tileCenterWorld(tx, ty) { return new CH.Vec((tx + 0.5) * TS, (ty + 0.5) * TS); }
+    /** Steht auf (oder direkt neben) diesem Feld eine Fackel/Feuerschale? */
+    hasTorchAt(tx, ty, r = 0) {
+      if (!this._torchSet || this._torchN !== this.torches.length) {
+        this._torchSet = new Set(this.torches.map(t => Math.floor(t.x / TS) + ',' + Math.floor(t.y / TS)));
+        this._torchN = this.torches.length;
+      }
+      for (let y = ty - r; y <= ty + r; y++) for (let x = tx - r; x <= tx + r; x++) if (this._torchSet.has(x + ',' + y)) return true;
+      return false;
+    }
 
     getRoomAt(wx, wy) {
       const tx = this.worldToTile(wx), ty = this.worldToTile(wy);

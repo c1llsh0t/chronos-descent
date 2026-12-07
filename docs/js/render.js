@@ -571,7 +571,7 @@
           const ttype = map.getTile(tx, ty);
           if (ttype === Tile.FLOOR || ttype === Tile.WALL) {
             if (map.getVisibility(tx, ty) !== Vis.VISIBLE) continue;
-            if (ttype === Tile.FLOOR) { if (floorDecor(map, tx, ty, floorN) === 'candles') this.decorLights.push([tx * TS, ty * TS, 'candles']); }
+            if (ttype === Tile.FLOOR && !map.hasTorchAt(tx, ty)) { if (floorDecor(map, tx, ty, floorN) === 'candles') this.decorLights.push([tx * TS, ty * TS, 'candles']); }
             else { const wd = wallDecor(map, tx, ty, floorN); if (wd === 'theme' && theme.decal !== 'moss') this.decorLights.push([tx * TS, ty * TS, 'crystal']); }
             continue;
           }
@@ -888,7 +888,7 @@
           if (ps) CH.PX.blit(ctx, ps, sx + TS / 2, sy + TS - 2, (ps.w - 2) / 2, ps.h - 2, false, false, 1.6);
           else ctx.drawImage(T.pillar, sx, sy, TS, TS);
         }
-        const fd = T.style && T.style !== 'vault' ? null : floorDecor(map, tx, ty, floorN);
+        const fd = (T.style && T.style !== 'vault') || map.hasTorchAt(tx, ty) ? null : floorDecor(map, tx, ty, floorN);
         if (fd) this.bakeFloorDecor(ctx, fd, sx, sy, floorN, h);
       }
     }

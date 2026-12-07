@@ -837,8 +837,10 @@
           for (const e of enemiesNow) {
             if (!e.active || e.disguised) continue;
             const dd = Math.hypot(e.x - m.x, e.y - m.y);
-            if (dd > 380) continue;
-            const sc = dd + 70 * (attackers.get(e) || 0) / (e.type.isBoss ? 3 : 1);
+            // Beschützen: nur Gegner in der Nähe des Spielers, die nächsten zuerst
+            const dp = Math.hypot(e.x - this.x, e.y - this.y);
+            if (dd > 380 || dp > 320) continue;
+            const sc = dp * 1.2 + dd * 0.4 + 70 * (attackers.get(e) || 0) / (e.type.isBoss ? 3 : 1) - (dp < 110 ? 200 : 0);
             if (sc < bs && map.hasLineOfSight(m.x, m.y, e.x, e.y)) { bs = sc; best = e; }
           }
           m.target = best; m.retarget = 0.6 + Math.random() * 0.4;
@@ -847,7 +849,8 @@
         m.retarget = (m.retarget || 0) - dt;
         const sc = m.scale || 1;
         let gx, gy, near;
-        const tooFar = Math.hypot(this.x - m.x, this.y - m.y) > 420;
+        // nicht zu weit vom Spieler weglaufen
+        const tooFar = Math.hypot(this.x - m.x, this.y - m.y) > 340 || (m.target && Math.hypot(m.target.x - this.x, m.target.y - this.y) > 360);
         if (m.target && !tooFar) {
           // Platz rund um den Gegner (jeder Diener hat seine eigene Seite)
           const rr = m.target.radius + 10 * sc;
@@ -859,7 +862,7 @@
           let i = idleIdx++, ring = 0, per = 8;
           while (i >= per) { i -= per; ring++; per = 8 + ring * 4; }
           const a = i / per * Math.PI * 2 + ring * 0.4 + Math.sin(m.anim * 0.7 + m.slot) * 0.05;
-          const rr = 60 + ring * 28;
+          const rr = 52 + ring * 26;
           gx = this.x + Math.cos(a) * rr; gy = this.y + Math.sin(a) * rr * 0.8;
           near = 10;
           if (map.collidesCircleWithWalls(gx, gy, 8)) { gx = this.x; gy = this.y; near = 40 + ring * 10; }
@@ -886,6 +889,16 @@
             // hängt fest: zum Spieler zurückspringen
             if (Math.hypot(this.x - m.x, this.y - m.y) > 160) { m.x = this.x; m.y = this.y; m.target = null; m.vx = m.vy = 0; }
           } else { m.x = np.x; m.y = np.y; }
+        }
+        // Diener sind eine Mauer: Gegner kommen nicht durch sie hindurch
+        if (m.rise <= 0) for (const e of enemiesNow) {
+          if (!e.active || e.type.isBoss || e.fly) continue;
+          const ex = e.x - m.x, ey = e.y - m.y, ed = Math.hypot(ex, ey), mn = e.radius + 9 * sc;
+          if (ed > 0.01 && ed < mn) {
+            const push = (mn - ed) * 0.6;
+            const np2 = map.moveWithCollision(e.x, e.y, ex / ed * push, ey / ed * push, e.radius);
+            e.x = np2.x; e.y = np2.y;
+          }
         }
         // Blickrichtung: zum Gegner, sonst in Laufrichtung (kein Zappeln)
         if (m.target && m.target.active && !tooFar) m.facing = Math.atan2(m.target.y - m.y, m.target.x - m.x);

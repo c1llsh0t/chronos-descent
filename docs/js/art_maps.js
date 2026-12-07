@@ -355,6 +355,8 @@
     const floor = (x, y) => map.getTile(x, y) === Tile.FLOOR;
     const wall = (x, y) => map.getTile(x, y) === Tile.WALL;
     const inRoom = roomAt(tx, ty);
+    // Keine Kisten, Fässer, Möbel usw. auf Fackel-Feldern
+    if (t === Tile.FLOOR && map.hasTorchAt && map.hasTorchAt(tx, ty)) return null;
     if (st === 'forest') {
       if (t === Tile.WALL && floor(tx, ty + 1) && h < 380) return { spr: dec('tree', v % 3), ox: 22, oy: 40 };
       if (t === Tile.WALL && (floor(tx - 1, ty) || floor(tx + 1, ty)) && h < 450) return { spr: dec('tree', (v >> 2) % 3), ox: 22, oy: 44 };
@@ -371,7 +373,8 @@
     }
     if (st === 'castle') {
       if (t !== Tile.FLOOR) return null;
-      const up = wall(tx, ty - 1);
+      // keine Möbel direkt unter Wandfackeln, Fenstern oder Bildern
+      const up = wall(tx, ty - 1) && !wallDecor(st, map, tx, ty - 1, seed, Tile);
       if (up && inRoom) {
         if (h < 110) return { spr: dec('bookshelf', v % 3 === 0 ? 1 : 0), ox: 22, oy: 36 };
         if (h < 170) return { spr: dec('table', v % 2), ox: 22, oy: 34 };

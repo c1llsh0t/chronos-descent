@@ -242,6 +242,12 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 2.6.4-web
+
+- Diener beschützen den Nekromanten: Sie greifen zuerst Gegner nahe am Spieler an, bleiben in seiner Nähe, Gegner kommen nicht durch sie hindurch, und ein Diener in der Nähe fängt 40% jedes Treffers ab.
+- Fackeln/Feuerschalen: Auf ihren Feldern stehen keine Kisten, Fässer, Möbel, Truhen oder die Händler-Tür mehr; keine Möbel unter Wandfackeln, Fenstern oder Bildern.
+- Der Nekromant kostet im Shop jetzt 3000 statt 1600.
+
 ## Änderungen in Version 2.6.3-web – Neue Diener-Grafik
 
 - Diener neu gezeichnet: Skelettkrieger mit Kapuze, Schild und Schwert, 4 Laufbilder und Schlag-Animation (Ausholen, Zuschlagen); der Knochenkönig trägt eine Krone.

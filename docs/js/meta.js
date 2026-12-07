@@ -160,7 +160,8 @@
     },
 
     rarity(id) { return HERO_RARITY[id] || 'COMMON'; },
-    heroPrice(id) { return HERO_PRICE[this.rarity(id)]; },
+    // Der Nekromant ist wegen seiner starken Diener teurer
+    heroPrice(id) { return id === 'SUMMONER' ? 3000 : HERO_PRICE[this.rarity(id)]; },
     isUnlocked(meta, id) { return meta.unlocked.includes(id); },
     firstUnlocked(meta) { return meta.unlocked[0] || 'VANGUARD'; },
     heroLevel(meta, id) { return CH.clamp(meta.levels[id] || 1, 1, MAX_HERO_LEVEL); },
