@@ -660,11 +660,14 @@
    * Skelett-Krieger des Nekromanten (22×26, Blick nach rechts).
    * pose: 0–3 Laufen, 4 = Ausholen, 5 = Zuschlagen. king: Krone und goldene Rüstung.
    */
-  A.minion = function (pose, accent, king) {
-    return make(`m:minion2:${pose}:${accent.r},${accent.g},${accent.b}:${king ? 1 : 0}`, 22, 26, (s) => {
+  // Rüstungsfarbe je Diener-Level: Stahl, Bronze, Smaragd, Saphir, Rubin, Amethyst, Gold
+  const LVL_ARM = [null, null, R(206, 140, 80), R(80, 200, 130), R(90, 140, 240), R(230, 70, 80), R(180, 100, 240)];
+  A.minion = function (pose, accent, king, lvl) {
+    lvl = lvl || 1;
+    return make(`m:minion2:${pose}:${accent.r},${accent.g},${accent.b}:${king ? 1 : 0}:${Math.min(lvl, 7)}`, 22, 26, (s) => {
       const AC = R(accent.r, accent.g, accent.b);
       const CL = R(Math.round(accent.r * 0.45 + 30), Math.round(accent.g * 0.45 + 24), Math.round(accent.b * 0.45 + 40));
-      const B = BONE, ARM = king ? GOLD : STEEL;
+      const B = BONE, ARM = king || lvl >= 7 ? GOLD : (LVL_ARM[lvl] || STEEL);
       const walk = pose <= 3 ? pose : 0;
       const bob = walk === 1 || walk === 3 ? 1 : 0;
       const y0 = bob; // Körper wippt beim Laufen

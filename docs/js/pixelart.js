@@ -337,7 +337,7 @@
     ctx.globalAlpha *= fade;
     const sc = m.scale || 1;
     ctx.beginPath(); ctx.rect(sx - 30 * sc, sy - 60 * sc, 60 * sc, 60 * sc + 10); ctx.clip();
-    if (CH.ART && CH.ART.minion) blit(ctx, CH.ART.minion(f, A, m.king), sx, sy + 9 + (1 - rise) * 30, 10, 24, Math.cos(m.facing) < 0, false, sc);
+    if (CH.ART && CH.ART.minion) blit(ctx, CH.ART.minion(f, A, m.king, m.lvl), sx, sy + 9 + (1 - rise) * 30, 10, 24, Math.cos(m.facing) < 0, false, sc);
     else blit(ctx, minionSprite(f, A), sx, sy + 9 + (1 - rise) * 30, 6, 16, Math.cos(m.facing) < 0, false);
     ctx.restore();
   }

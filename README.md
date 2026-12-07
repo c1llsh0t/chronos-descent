@@ -242,6 +242,13 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 2.7.0-web – Nekromant beschwört und verschmilzt
+
+- Der Nekromant schießt nicht mehr: Linksklick beschwört einen Diener an der Maus-Stelle (etwa 1 pro Sekunde).
+- [Q] Verschmelzen (3 s): je 2 Diener mit gleichem Level werden zu 1 Diener mit Level +1 (z. B. 7× Lv1 → 3× Lv2 + 1× Lv1).
+  Jedes Level: ×2,2 Leben und Schaden, etwas größer, eigene Rüstungsfarbe und „LvX“ über dem Kopf.
+- Diener dürfen weiter vom Spieler weg (bis ca. 480 statt 340).
+
 ## Änderungen in Version 2.6.4-web
 
 - Diener beschützen den Nekromanten: Sie greifen zuerst Gegner nahe am Spieler an, bleiben in seiner Nähe, Gegner kommen nicht durch sie hindurch, und ein Diener in der Nähe fängt 40% jedes Treffers ab.

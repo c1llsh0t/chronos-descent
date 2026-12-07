@@ -2448,6 +2448,14 @@
       shadow(ctx, sx, sy + 9, 9 * (m.scale || 1), 0.8);
       CH.PX.drawMinion(ctx, m, sx, sy, t, CH.PX.col(player.heroClass.accentColor.r, player.heroClass.accentColor.g, player.heroClass.accentColor.b));
       if (m.flash > 0 && m.rise <= 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,80,80,0.35)'; ctx.beginPath(); ctx.arc(sx, sy - 8 * (m.scale || 1), 12 * (m.scale || 1), 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+      if ((m.lvl || 1) > 1 && m.rise <= 0) {
+        const ly = sy - 40 * (m.scale || 1) - 4;
+        ctx.font = 'bold 11px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(10,10,16,0.8)'; ctx.fillText('Lv' + m.lvl, sx + 1, ly + 1);
+        ctx.fillStyle = ['#ffffff', '#ffffff', '#e8a868', '#7ee08a', '#7aa8ff', '#ff6a7a', '#c890ff'][Math.min(6, m.lvl - 1)] || '#ffd25a';
+        if (m.lvl >= 8) ctx.fillStyle = '#ffd25a';
+        ctx.fillText('Lv' + m.lvl, sx, ly); ctx.textAlign = 'left';
+      }
       if (m.hp < m.maxHp && m.rise <= 0) {
         const w = 22 * Math.min(1.6, m.scale || 1), y = sy - 34 * (m.scale || 1);
         ctx.fillStyle = 'rgba(10,10,16,0.8)'; ctx.fillRect(Math.round(sx - w / 2) - 1, Math.round(y) - 1, w + 2, 5);

@@ -31,7 +31,7 @@
   hero('MONK', 102, 228, 6.5, 0.16, 0.18, 0, 5.0, 12.0, rgb(232, 140, 48), rgb(255, 232, 150));
   hero('ALCHEMIST', 105, 210, 26, 0.62, 0.12, 10, 7.0, 14.0, rgb(96, 186, 84), rgb(255, 128, 220));
   hero('CRYOMANCER', 110, 202, 27, 0.36, 0.14, 20, 8.0, 16.0, rgb(78, 160, 245), rgb(214, 246, 255));
-  hero('SUMMONER', 115, 204, 26, 0.42, 0.10, 15, 9.0, 16.0, rgb(84, 70, 108), rgb(140, 255, 170));
+  hero('SUMMONER', 115, 204, 26, 0.42, 0.10, 15, 3.0, 16.0, rgb(84, 70, 108), rgb(140, 255, 170));
   CH.HeroClass = HeroClass;
   CH.HERO_CLASSES = ['VANGUARD', 'ARCANIST', 'SHADOWBLADE', 'BARBARIAN', 'RANGER', 'PALADIN', 'MONK', 'ALCHEMIST', 'CRYOMANCER', 'SUMMONER'].map(id => HeroClass[id]);
 
@@ -478,7 +478,7 @@
         case 'MONK': this.monkFists(dmg, crit, extra, world); break;
         case 'ALCHEMIST': this.alchemistFlask(dmg, crit, extra, world); break;
         case 'CRYOMANCER': this.cryoShards(dmg, crit, extra, world); break;
-        case 'SUMMONER': this.soulBolts(dmg, crit, extra, world); break;
+        case 'SUMMONER': this.summonAtCursor(world); break;
         default: this.shadowDaggers(dmg, crit, extra, world);
       }
       world.publishEvent('AttackPerformed', { classId: this.heroClass.id, critical: crit });
@@ -717,6 +717,50 @@
     }
 
     // ------------------------------------------------------------------ Totenbeschwörer
+    /** Nekromant schießt nicht: Linksklick ruft einen Diener an der Maus-Stelle. */
+    summonAtCursor(world) {
+      // etwa 1 Diener pro Sekunde (Angriffstempo-Verbesserungen machen es schneller)
+      this.attackTimer = Math.max(0.3, this.getEffectiveAttackCooldown() * 2.4);
+      const t = this.aimPoint(world, 230, 30);
+      let x = t.x, y = t.y;
+      if (world.getMap().collidesCircleWithWalls(x, y, 11)) { x = this.x + Math.cos(this.facingAngle) * 30; y = this.y + Math.sin(this.facingAngle) * 30; }
+      this.raiseMinion(x, y, world);
+    }
+    /** Q: je 2 Diener gleichen Levels verschmelzen zu 1 Diener mit Level +1 (4× Lv1 → 2× Lv2). */
+    mergeMinions(world) {
+      const parts = world.getParticles();
+      const byLvl = new Map();
+      for (const m of this.minions) {
+        if (m.king || m.rise > 0) continue;
+        const l = m.lvl || 1;
+        if (!byLvl.has(l)) byLvl.set(l, []);
+        byLvl.get(l).push(m);
+      }
+      const remove = new Set(), born = [];
+      for (const [l, list] of byLvl) {
+        for (let i = 0; i + 1 < list.length; i += 2) {
+          const a = list[i], b = list[i + 1];
+          remove.add(a); remove.add(b);
+          born.push({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, lvl: l + 1, ax: a.x, ay: a.y, bx: b.x, by: b.y });
+        }
+      }
+      if (!born.length) {
+        world.addFloatingText(new FloatingText(this.x, this.y - 30, CH.I18n.isDe() ? 'Zu wenige Diener' : 'Not enough minions', rgb(200, 200, 220), 12, 0.8));
+        return false;
+      }
+      this.minions = this.minions.filter(m => !remove.has(m));
+      for (const n of born) {
+        this.raiseMinion(n.x, n.y, world, true, false, n.lvl);
+        const nm = this.minions[this.minions.length - 1];
+        nm.rise = 0.25;
+        parts.spawnBurst(n.ax, n.ay, 6, 30, 120, 3, 0.3, this.heroClass.accentColor, true);
+        parts.spawnBurst(n.bx, n.by, 6, 30, 120, 3, 0.3, this.heroClass.accentColor, true);
+        parts.spawnShockwave(n.x, n.y, 30 + n.lvl * 6, 0.35, this.heroClass.accentColor);
+        world.addFloatingText(new FloatingText(n.x, n.y - 30, 'Lv ' + n.lvl, rgb(170, 255, 200), 13, 0.9));
+      }
+      world.getCamera().addShake(0.12);
+      return true;
+    }
     soulBolts(dmg, crit, extra, world) {
       const count = 1 + extra, spread = 9 * Math.PI / 180;
       const start = this.facingAngle - spread * (count - 1) / 2;
@@ -736,14 +780,15 @@
       return this.getEffectiveDamage() * 0.9 * (1 + 0.5 * c('MINION_STRENGTH')) * (1 + 0.6 * c('MINION_GIANT')) * Math.pow(2, c('MINION_LORD'))
         * (1 + 0.15 * c('MULTISHOT'));
     }
-    raiseMinion(x, y, world, noExtra, king) {
+    raiseMinion(x, y, world, noExtra, king, lvl) {
+      lvl = lvl || 1;
       const map = world.getMap();
       if (map.collidesCircleWithWalls(x, y, 11)) { x = this.x; y = this.y; }
       // Diener haben Leben statt Zeit: stirbt einer, steht er sofort wieder auf
-      const mhp = Math.round((30 + 0.25 * this.maxHp) * (1 + 0.6 * this.getUpgradeCount('MINION_LIFE')) * (king ? 4 : 1));
+      const mhp = Math.round((30 + 0.25 * this.maxHp) * (1 + 0.6 * this.getUpgradeCount('MINION_LIFE')) * (king ? 4 : 1) * Math.pow(2.2, lvl - 1));
       const giant = this.getUpgradeCount('MINION_GIANT');
       this.minions.push({ x, y, life: Infinity, maxLife: Infinity, hp: mhp, maxHp: mhp, hurtCd: 0, flash: 0, atk: 0.4, target: null, facing: 0, rise: 0.45, moving: false, anim: Math.random() * 3,
-        scale: (king ? 2.1 : 1) * (giant ? Math.min(1.8, 1 + 0.25 * giant) : 1), king: !!king, shot: 1 + Math.random() });
+        scale: Math.min(2.6, (king ? 2.1 : 1) * (giant ? Math.min(1.8, 1 + 0.25 * giant) : 1) * (1 + 0.14 * (lvl - 1))), king: !!king, lvl, shot: 1 + Math.random() });
       // Totenruf: weitere Diener kommen mit
       if (!noExtra && !king) {
         const army = this.getUpgradeCount('MINION_ARMY');
@@ -766,7 +811,7 @@
         parts.spawnShockwave(m.x, m.y, 80 + 14 * boom, 0.3, this.heroClass.accentColor);
       }
       // gleich wieder aufstehen
-      m.maxHp = Math.round((30 + 0.25 * this.maxHp) * (1 + 0.6 * this.getUpgradeCount('MINION_LIFE')) * (m.king ? 4 : 1));
+      m.maxHp = Math.round((30 + 0.25 * this.maxHp) * (1 + 0.6 * this.getUpgradeCount('MINION_LIFE')) * (m.king ? 4 : 1) * Math.pow(2.2, (m.lvl || 1) - 1));
       m.hp = m.maxHp; m.rise = 0.6; m.target = null;
       parts.spawnShockwave(m.x, m.y, 30, 0.3, this.heroClass.accentColor);
     }
@@ -800,7 +845,7 @@
             if (m.rise > 0) continue;
             for (const e of world.getEnemies()) {
               if (!e.active || Math.hypot(e.x - m.x, e.y - m.y) > rad + e.radius) continue;
-              world.damageEnemy(e, dmg * 0.25 * inferno * (m.king ? 3 : 1), false, 0, 0, rgb(255, 150, 60));
+              world.damageEnemy(e, dmg * 0.25 * inferno * (m.king ? 3 : 1) * Math.pow(2.2, (m.lvl || 1) - 1), false, 0, 0, rgb(255, 150, 60));
               if (e.applyStatus) e.applyStatus('BURN', 3, Math.max(3, dmg * 0.2 * inferno));
             }
           }
@@ -839,7 +884,7 @@
             const dd = Math.hypot(e.x - m.x, e.y - m.y);
             // Beschützen: nur Gegner in der Nähe des Spielers, die nächsten zuerst
             const dp = Math.hypot(e.x - this.x, e.y - this.y);
-            if (dd > 380 || dp > 320) continue;
+            if (dd > 460 || dp > 440) continue;
             const sc = dp * 1.2 + dd * 0.4 + 70 * (attackers.get(e) || 0) / (e.type.isBoss ? 3 : 1) - (dp < 110 ? 200 : 0);
             if (sc < bs && map.hasLineOfSight(m.x, m.y, e.x, e.y)) { bs = sc; best = e; }
           }
@@ -850,7 +895,7 @@
         const sc = m.scale || 1;
         let gx, gy, near;
         // nicht zu weit vom Spieler weglaufen
-        const tooFar = Math.hypot(this.x - m.x, this.y - m.y) > 340 || (m.target && Math.hypot(m.target.x - this.x, m.target.y - this.y) > 360);
+        const tooFar = Math.hypot(this.x - m.x, this.y - m.y) > 480 || (m.target && Math.hypot(m.target.x - this.x, m.target.y - this.y) > 480);
         if (m.target && !tooFar) {
           // Platz rund um den Gegner (jeder Diener hat seine eigene Seite)
           const rr = m.target.radius + 10 * sc;
@@ -910,7 +955,7 @@
           const k = new Vec(dx, dy).normalize();
           const tgt = m.target;
           const isCrit = crit > 0 && Math.random() < Math.min(0.9, 0.2 * crit);
-          const hd = dmg * (m.king ? 3 : 1) * (isCrit ? 2 : 1);
+          const hd = dmg * (m.king ? 3 : 1) * Math.pow(2.2, (m.lvl || 1) - 1) * (isCrit ? 2 : 1);
           world.damageEnemy(tgt, hd, isCrit, k.x * 90 * (giant || m.king ? 1.6 : 1), k.y * 90 * (giant || m.king ? 1.6 : 1), rgb(170, 255, 190));
           if (vamp) this.heal(2 * vamp);
           if (fire && tgt.applyStatus) {
@@ -934,7 +979,7 @@
           if (m.shot <= 0) {
             m.shot = Math.max(0.5, 1.6 / (1 + 0.3 * (soul - 1))) / spd;
             const ang = Math.atan2(m.target.y - m.y, m.target.x - m.x), v = Vec.fromAngle(ang, 520);
-            const pr = new Projectile(m.x, m.y - 10, v.x, v.y, 5, dmg * 0.6 * (m.king ? 3 : 1), true, 0.9, this.heroClass.accentColor);
+            const pr = new Projectile(m.x, m.y - 10, v.x, v.y, 5, dmg * 0.6 * (m.king ? 3 : 1) * Math.pow(2.2, (m.lvl || 1) - 1), true, 0.9, this.heroClass.accentColor);
             pr.kind = 'soul';
             world.spawnProjectile(pr);
           }
@@ -1032,9 +1077,8 @@
           if (e.active) this.freezeEnemy(e, 1.6, world);
         }
       } else if (this.heroClass.id === 'SUMMONER') {
-        // Knochen erheben: zwei Skelett-Diener am Zielpunkt
-        const t = this.aimPoint(world, 220, 30);
-        for (let i = 0; i < 2; i++) this.raiseMinion(t.x + (i ? 18 : -18), t.y, world);
+        // Verschmelzen: je 2 gleiche Diener → 1 stärkerer
+        if (!this.mergeMinions(world)) this.skillQTimer = 0.3;
       } else {
         const blades = 9, cone = 135 * Math.PI / 180;
         const start = this.facingAngle - cone / 2;

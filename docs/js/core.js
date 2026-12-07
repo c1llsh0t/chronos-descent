@@ -12,7 +12,7 @@ const CH = window.CH = window.CH || {};
 // ---------------------------------------------------------------------------
 CH.Config = Object.freeze({
   GAME_TITLE: "CHRONOS: Aethelgard's Descent",
-  VERSION: '2.6.4-web',
+  VERSION: '2.7.0-web',
   LOGICAL_WIDTH: 1280,
   LOGICAL_HEIGHT: 720,
   TARGET_FPS: 60,
@@ -448,12 +448,12 @@ reg('ab.CRYOMANCER.dash', 'Normaler Dash', 'Normal dash');
 reg('ab.CRYOMANCER.q', 'Frostnova: friert alle in der Nähe ein', 'Frost Nova: freezes everything nearby');
 reg('ab.CRYOMANCER.e', 'Schneesturm: 5 s Zone, Schaden + Kälte', 'Blizzard: 5 s zone, damage + chill');
 reg('class.SUMMONER.name', 'Totenbeschwörer', 'Necromancer');
-reg('class.SUMMONER.role', 'Skelett-Diener kämpfen für dich', 'Skeleton minions fight for you');
-reg('class.SUMMONER.desc', 'Seelenblitze; besiegte Gegner stehen als Skelett-Diener auf. Knochen erheben [Q], Seelenexplosion [E].', 'Soul bolts; slain foes rise as skeleton minions. Raise Bones [Q], Soul Blast [E].');
-reg('class.SUMMONER.special', 'Besiegte Gegner werden zu 35% zu Dienern (Elite immer), bis zu 4', 'Slain foes rise as minions 35% of the time (elites always), up to 4');
-reg('ab.SUMMONER.atk', 'Seelenblitz, durchschlägt 1 Gegner', 'Soul bolt, pierces 1 enemy');
+reg('class.SUMMONER.role', 'Schießt nicht – beschwört und verschmilzt Diener', 'Never shoots – summons and merges minions');
+reg('class.SUMMONER.desc', 'Linksklick beschwört Skelett-Diener. [Q] verschmilzt je 2 gleiche zu einem stärkeren (Level +1). Seelenexplosion [E].', 'Left click summons skeleton minions. [Q] merges every 2 equal ones into a stronger one (level +1). Soul Blast [E].');
+reg('class.SUMMONER.special', 'Diener stehen nach dem Tod wieder auf, besiegte Gegner werden oft zu Dienern', 'Minions rise again after dying, slain foes often become minions');
+reg('ab.SUMMONER.atk', 'Beschwören: ein Diener an der Maus-Stelle', 'Summon: a minion at the cursor');
 reg('ab.SUMMONER.dash', 'Normaler Dash', 'Normal dash');
-reg('ab.SUMMONER.q', 'Knochen erheben: 2 Diener am Zeiger', 'Raise Bones: 2 minions at cursor');
+reg('ab.SUMMONER.q', 'Verschmelzen: je 2 gleiche Diener → 1 mit Level +1', 'Merge: every 2 equal minions → 1 with level +1');
 reg('ab.SUMMONER.e', 'Seelenexplosion: Diener explodieren und heilen dich', 'Soul Blast: minions explode and heal you');
 // ---- 2.0.0: neue Gegner
 reg('enemy.SPIDER', 'Spinne', 'Spider');
