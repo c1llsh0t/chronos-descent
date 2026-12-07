@@ -329,14 +329,15 @@
     });
   }
   function drawMinion(ctx, m, sx, sy, t, A) {
-    const f = m.moving ? Math.floor(m.anim * 8) % 2 : 0;
+    // Pose: Ausholen/Zuschlagen beim Angriff, sonst 4-Bild-Laufzyklus
+    const f = m.swing > 0 ? (m.swing > 0.17 ? 4 : 5) : m.moving ? Math.floor(m.anim * 9) % 4 : 0;
     const rise = m.rise > 0 ? 1 - m.rise / 0.45 : 1;
     const fade = m.life < 1.5 ? 0.4 + 0.6 * (m.life / 1.5) : 1;
     ctx.save();
     ctx.globalAlpha *= fade;
     const sc = m.scale || 1;
     ctx.beginPath(); ctx.rect(sx - 30 * sc, sy - 60 * sc, 60 * sc, 60 * sc + 10); ctx.clip();
-    if (CH.ART && CH.ART.minion) blit(ctx, CH.ART.minion(f, A), sx, sy + 9 + (1 - rise) * 30, 7.5, 19, Math.cos(m.facing) < 0, false, sc);
+    if (CH.ART && CH.ART.minion) blit(ctx, CH.ART.minion(f, A, m.king), sx, sy + 9 + (1 - rise) * 30, 10, 24, Math.cos(m.facing) < 0, false, sc);
     else blit(ctx, minionSprite(f, A), sx, sy + 9 + (1 - rise) * 30, 6, 16, Math.cos(m.facing) < 0, false);
     ctx.restore();
   }

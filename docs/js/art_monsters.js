@@ -656,16 +656,76 @@
     }
   }
   A.enemy = enemy;
-  /** Skelett-Diener des Totenbeschwörers im neuen Stil. */
-  A.minion = function (f, accent) {
-    return make(`m:minion:${f}:${accent.r},${accent.g},${accent.b}`, 16, 20, (s) => {
-      s.cap(6, 14, 5 - f, 19, 0.9, 0.8, BONE, { bias: -0.2 }); s.cap(9, 14, 10 + f, 19, 0.9, 0.8, BONE);
-      s.cap(7.5, 9, 7.5, 14, 0.7, 0.7, BONE);
-      for (const y of [10, 12]) s.cap(5, y, 10, y, 0.5, 0.5, BONE);
-      s.vol(8, 5, 4.2, 4, BONE);
-      s.put(7, 5, C(accent.r, accent.g, accent.b), undefined, true); s.put(10, 5, C(accent.r, accent.g, accent.b), undefined, true);
-      s.rect(8, 8, 3, 1, K);
-      s.cap(12, 13, 15, 3, 0.7, 0.5, STEEL); s.rect(11, 12, 3, 1, WOOD[2]);
+  /**
+   * Skelett-Krieger des Nekromanten (22×26, Blick nach rechts).
+   * pose: 0–3 Laufen, 4 = Ausholen, 5 = Zuschlagen. king: Krone und goldene Rüstung.
+   */
+  A.minion = function (pose, accent, king) {
+    return make(`m:minion2:${pose}:${accent.r},${accent.g},${accent.b}:${king ? 1 : 0}`, 22, 26, (s) => {
+      const AC = R(accent.r, accent.g, accent.b);
+      const CL = R(Math.round(accent.r * 0.45 + 30), Math.round(accent.g * 0.45 + 24), Math.round(accent.b * 0.45 + 40));
+      const B = BONE, ARM = king ? GOLD : STEEL;
+      const walk = pose <= 3 ? pose : 0;
+      const bob = walk === 1 || walk === 3 ? 1 : 0;
+      const y0 = bob; // Körper wippt beim Laufen
+      // Beine: [hinten Fuß-x, vorne Fuß-x, hinten Fuß-y, vorne Fuß-y]
+      const L = [[8, 12, 24, 24], [5, 14, 23, 24], [9, 11, 24, 24], [11, 8, 24, 23]][walk];
+      if (pose === 5) { L[0] = 6; L[1] = 14; }
+      // Umhang (hinten, flattert beim Laufen)
+      const flap = walk === 1 || walk === 3 ? 1 : 0;
+      s.poly([[8, 9 + y0], [12, 9 + y0], [11, 19 + y0], [8, 21 + y0 - flap], [5 - flap, 20 + y0], [6, 13 + y0]], CL, { bias: -0.15 });
+      for (const [x, y] of [[5 - flap, 20 + y0], [7, 21 + y0 - flap]]) s.put(x, y + 1, CL[1]);
+      // hinteres Bein
+      s.cap(8.5, 17 + y0, L[0], L[2] - 1, 1, 0.9, B, { bias: -0.25 });
+      s.vol(L[0] - 0.5, L[2] - 0.5, 1.6, 1, B, { bias: -0.3 });
+      // Schildarm + Schild (hinten)
+      const shY = 14 + y0 + (pose === 4 ? -1 : 0);
+      s.cap(8, 11 + y0, 6.5, shY, 0.8, 0.7, B, { bias: -0.3 });
+      s.vol(5.5, shY, 3.6, 4.2, AC, { bias: -0.05 });
+      s.vol(5.5, shY, 2.4, 3, ARM, { bias: 0.05 });
+      s.put(5, shY - 1, ARM[4]);
+      // Becken, Wirbelsäule, Rippen
+      s.vol(10, 17 + y0, 3.2, 1.5, B);
+      s.cap(10, 15 + y0, 10, 17 + y0, 0.8, 0.8, B, { bias: -0.1 });
+      // Brustkorb als ein Stück, Rippen nur als feine Schattenlinien
+      s.vol(10.3, 12.6 + y0, 3.3, 3, B);
+      for (const y of [12, 14]) for (let x = 8; x <= 12; x++) if (x !== 10) s.put(x, y + y0, B[1]);
+      s.put(10, 13 + y0, B[1]); s.put(10, 15 + y0, B[1]);
+      // Schärpe in Begleiterfarbe
+      s.line(8, 16 + y0, 12, 16 + y0, AC[2]); s.put(12, 17 + y0, AC[1]); s.put(12, 18 + y0, AC[1]);
+      // vorderes Bein
+      s.cap(11, 17 + y0, L[1], L[3] - 1, 1, 0.9, B);
+      s.vol(L[1] + 0.5, L[3] - 0.5, 1.7, 1, B);
+      // Schädel mit Helm
+      const hx = pose === 5 ? 11.5 : 10.5, hy = 6 + y0;
+      const skull = s.vol(hx, hy, 4.8, 4.6, B, { bias: 0.25 });
+      s.vol(hx + 1.2, hy + 3.4, 2.6, 1.3, B, { id: skull });
+      if (king) {
+        s.vol(hx, hy - 3.2, 4.4, 1.6, GOLD);
+        for (const ox of [-3, 0, 3]) s.poly([[hx + ox - 1.2, hy - 4], [hx + ox, hy - 8], [hx + ox + 1.2, hy - 4]], GOLD);
+        s.put(hx, hy - 4, C(255, 80, 90), undefined, true);
+      } else {
+        // zerfetzte Kapuze in Begleiterfarbe, Gesicht bleibt frei
+        s.vol(hx - 1.2, hy - 1, 5, 5.2, CL, { clip: (x, y) => !(x >= hx - 0.5 && y >= hy - 1.5) });
+        s.poly([[hx - 6, hy + 1], [hx - 4, hy + 6], [hx - 2, hy + 3]], CL, { bias: -0.2 });
+        s.put(hx - 1, hy - 6, CL[3]);
+      }
+      // Augenhöhlen mit Glut
+      const EC = C(accent.r, accent.g, accent.b);
+      s.put(hx + 0.5, hy, EC, undefined, true); s.put(hx + 0.5, hy + 1, B[0]);
+      s.put(hx + 3, hy, EC, undefined, true); s.put(hx + 3, hy + 1, B[0]);
+      s.put(hx + 2, hy + 2, B[1]);
+      for (let x = 0; x < 4; x++) s.put(hx + 0.5 + x, hy + 3.5, x % 2 ? B[3] : B[1]);
+      // Schwertarm + Schwert
+      let hand, tip;
+      if (pose === 4) { hand = [9, 6 + y0]; tip = [4, 0]; }            // ausholen: Schwert hinter dem Kopf
+      else if (pose === 5) { hand = [15, 12 + y0]; tip = [21, 18]; }    // zuschlagen: nach vorn unten
+      else { const sw = [0, 1, 0, -1][walk]; hand = [13 + sw, 15 + y0]; tip = [20 + sw, 11 + y0]; }
+      s.cap(12, 11 + y0, hand[0], hand[1], 0.8, 0.7, B);
+      s.cap(hand[0], hand[1], tip[0], tip[1], 0.85, 0.5, ARM, { bias: 0.2 });
+      const gx = (tip[1] - hand[1]), gy = -(tip[0] - hand[0]), gl = Math.hypot(gx, gy) || 1;
+      s.line(hand[0] - gx / gl * 1.6, hand[1] - gy / gl * 1.6, hand[0] + gx / gl * 1.6, hand[1] + gy / gl * 1.6, king ? GOLD[3] : WOOD[2]);
+      s.vol(hand[0], hand[1], 1, 1, B);
     });
   };
 })();

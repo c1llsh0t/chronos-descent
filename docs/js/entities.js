@@ -807,6 +807,9 @@
         }
       }
       const enemiesNow = world.getEnemies();
+      const attackers = new Map();
+      for (const m of this.minions) if (m.target && m.target.active) attackers.set(m.target, (attackers.get(m.target) || 0) + 1);
+      let idleIdx = 0;
       for (const m of this.minions) {
         m.anim += dt;
         if (m.flash > 0) m.flash -= dt;
@@ -825,33 +828,72 @@
           if (m.rise > 0) continue;
         }
         m.atk -= dt;
-        // nächstes sichtbares Ziel suchen
+        if (m.swing > 0) m.swing -= dt;
+        if (m.slot === undefined) m.slot = Math.random() * Math.PI * 2;
+        // Ziel wählen: nahe Gegner, aber lieber solche, die noch wenige Diener haben
         if (!m.target || !m.target.active || m.retarget <= 0) {
-          let best = null, bd = 380 * 380;
-          for (const e of world.getEnemies()) {
-            if (!e.active) continue;
-            const d2 = (e.x - m.x) ** 2 + (e.y - m.y) ** 2;
-            if (d2 < bd && map.hasLineOfSight(m.x, m.y, e.x, e.y)) { bd = d2; best = e; }
+          if (m.target && attackers.has(m.target)) attackers.set(m.target, attackers.get(m.target) - 1);
+          let best = null, bs = Infinity;
+          for (const e of enemiesNow) {
+            if (!e.active || e.disguised) continue;
+            const dd = Math.hypot(e.x - m.x, e.y - m.y);
+            if (dd > 380) continue;
+            const sc = dd + 70 * (attackers.get(e) || 0) / (e.type.isBoss ? 3 : 1);
+            if (sc < bs && map.hasLineOfSight(m.x, m.y, e.x, e.y)) { bs = sc; best = e; }
           }
-          m.target = best; m.retarget = 0.5;
+          m.target = best; m.retarget = 0.6 + Math.random() * 0.4;
+          if (best) attackers.set(best, (attackers.get(best) || 0) + 1);
         }
         m.retarget = (m.retarget || 0) - dt;
-        let gx = this.x, gy = this.y, near = 44;
+        const sc = m.scale || 1;
+        let gx, gy, near;
         const tooFar = Math.hypot(this.x - m.x, this.y - m.y) > 420;
-        if (m.target && !tooFar) { gx = m.target.x; gy = m.target.y; near = m.target.radius + 9; }
-        const dx = gx - m.x, dy = gy - m.y, d = Math.hypot(dx, dy);
-        m.moving = d > near;
-        if (d > near) {
-          const sp = 235 * spd * dt;
-          const np = map.moveWithCollision(m.x, m.y, dx / d * sp, dy / d * sp, 10);
-          if (Math.hypot(np.x - m.x, np.y - m.y) < sp * 0.2 && !map.hasLineOfSight(m.x, m.y, gx, gy)) {
-            // hängt fest: zum Spieler zurückspringen
-            if (Math.hypot(this.x - m.x, this.y - m.y) > 160) { m.x = this.x; m.y = this.y; m.target = null; }
-          } else { m.x = np.x; m.y = np.y; }
-          m.facing = Math.atan2(dy, dx);
+        if (m.target && !tooFar) {
+          // Platz rund um den Gegner (jeder Diener hat seine eigene Seite)
+          const rr = m.target.radius + 10 * sc;
+          gx = m.target.x + Math.cos(m.slot) * rr; gy = m.target.y + Math.sin(m.slot) * rr;
+          near = 6;
+        } else {
+          // Ohne Gegner: im Kreis um den Spieler stehen, nicht auf einem Haufen
+          // Ringe: 8, 12, 16 … Plätze, mit Abstand zueinander
+          let i = idleIdx++, ring = 0, per = 8;
+          while (i >= per) { i -= per; ring++; per = 8 + ring * 4; }
+          const a = i / per * Math.PI * 2 + ring * 0.4 + Math.sin(m.anim * 0.7 + m.slot) * 0.05;
+          const rr = 60 + ring * 28;
+          gx = this.x + Math.cos(a) * rr; gy = this.y + Math.sin(a) * rr * 0.8;
+          near = 10;
+          if (map.collidesCircleWithWalls(gx, gy, 8)) { gx = this.x; gy = this.y; near = 40 + ring * 10; }
         }
-        if (m.target && m.target.active && d <= m.target.radius + 16 && m.atk <= 0) {
-          m.atk = 0.7 / spd;
+        const dx0 = gx - m.x, dy0 = gy - m.y, d0 = Math.hypot(dx0, dy0);
+        // gewünschte Geschwindigkeit (abbremsen kurz vor dem Ziel)
+        const maxSp = 225 * spd;
+        let wx = 0, wy = 0;
+        if (d0 > near) { const f = Math.min(1, (d0 - near) / 40); wx = dx0 / d0 * maxSp * f; wy = dy0 / d0 * maxSp * f; }
+        // Abstand zu anderen Dienern halten
+        for (const o of this.minions) {
+          if (o === m || o.rise > 0) continue;
+          const ox = m.x - o.x, oy = m.y - o.y, od = Math.hypot(ox, oy), min = 15 * Math.max(sc, o.scale || 1);
+          if (od > 0.01 && od < min) { const push = (min - od) / min * 160; wx += ox / od * push; wy += oy / od * push; }
+        }
+        m.vx = m.vx || 0; m.vy = m.vy || 0;
+        const k8 = Math.min(1, dt * 10);
+        m.vx += (wx - m.vx) * k8; m.vy += (wy - m.vy) * k8;
+        const sp = Math.hypot(m.vx, m.vy);
+        m.moving = sp > 30;
+        if (sp > 1) {
+          const np = map.moveWithCollision(m.x, m.y, m.vx * dt, m.vy * dt, 10);
+          if (Math.hypot(np.x - m.x, np.y - m.y) < sp * dt * 0.2 && d0 > 60 && !map.hasLineOfSight(m.x, m.y, gx, gy)) {
+            // hängt fest: zum Spieler zurückspringen
+            if (Math.hypot(this.x - m.x, this.y - m.y) > 160) { m.x = this.x; m.y = this.y; m.target = null; m.vx = m.vy = 0; }
+          } else { m.x = np.x; m.y = np.y; }
+        }
+        // Blickrichtung: zum Gegner, sonst in Laufrichtung (kein Zappeln)
+        if (m.target && m.target.active && !tooFar) m.facing = Math.atan2(m.target.y - m.y, m.target.x - m.x);
+        else if (Math.abs(m.vx) > 25) m.facing = m.vx < 0 ? Math.PI : 0;
+        const dx = (m.target ? m.target.x : gx) - m.x, dy = (m.target ? m.target.y : gy) - m.y, d = Math.hypot(dx, dy);
+        if (m.target && m.target.active && d <= m.target.radius + 18 * (m.scale || 1) && m.atk <= 0) {
+          m.atk = (0.7 + Math.random() * 0.15) / spd;
+          m.swing = 0.28;
           const k = new Vec(dx, dy).normalize();
           const tgt = m.target;
           const isCrit = crit > 0 && Math.random() < Math.min(0.9, 0.2 * crit);

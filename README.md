@@ -242,6 +242,11 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 2.6.3-web – Neue Diener-Grafik
+
+- Diener neu gezeichnet: Skelettkrieger mit Kapuze, Schild und Schwert, 4 Laufbilder und Schlag-Animation (Ausholen, Zuschlagen); der Knochenkönig trägt eine Krone.
+- Bewegung: Diener laufen weich (beschleunigen/bremsen), halten Abstand zueinander, verteilen sich auf verschiedene Gegner und umzingeln sie. Ohne Gegner stehen sie in Ringen um den Nekromanten.
+
 ## Änderungen in Version 2.6.2-web – Diener stehen wieder auf
 
 - Diener haben jetzt Leben statt einer Zeitgrenze: Gegner (Berührung und Geschosse) können sie verletzen. Stirbt ein Diener, steht er sofort wieder auf.
