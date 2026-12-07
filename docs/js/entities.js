@@ -722,10 +722,11 @@
 
     // ------------------------------------------------------------------ Totenbeschwörer
     /** Nekromant schießt nicht: Linksklick ruft einen Diener an der Maus-Stelle. */
+    summonCooldown() { return Math.max(4, 10 * this.getEffectiveAttackCooldown() / this.heroClass.attackCooldown); }
     summonAtCursor(world) {
       // etwa 1 Diener pro Sekunde (Angriffstempo-Verbesserungen machen es schneller)
       // nur alle 10 Sekunden ein Diener (Angriffstempo-Verbesserungen verkürzen es etwas)
-      this.attackTimer = Math.max(4, 10 * this.getEffectiveAttackCooldown() / this.heroClass.attackCooldown);
+      this.attackTimer = this.summonCooldown();
       const t = this.aimPoint(world, 230, 30);
       let x = t.x, y = t.y;
       if (world.getMap().collidesCircleWithWalls(x, y, 11)) { x = this.x + Math.cos(this.facingAngle) * 30; y = this.y + Math.sin(this.facingAngle) * 30; }

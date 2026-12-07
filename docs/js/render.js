@@ -3206,7 +3206,7 @@
       const size = 56, gap = 12, total = size * 4 + gap * 3, sx = (W - total) / 2, y = H - size - 18;
       const cds = p.getCooldownScale();
       const id = p.heroClass.id;
-      this.slot(g, sx, y, size, 'LMB', 'atk_' + id, p.attackTimer, p.getEffectiveAttackCooldown(), p.heroClass.accentColor);
+      this.slot(g, sx, y, size, 'LMB', 'atk_' + id, p.attackTimer, id === 'SUMMONER' ? p.summonCooldown() : p.getEffectiveAttackCooldown(), p.heroClass.accentColor);
       this.slot(g, sx + (size + gap), y, size, 'SPC', 'dash', p.dashCooldownTimer, p.getDashCooldownMax(), rgb(110, 225, 255));
       this.slot(g, sx + (size + gap) * 2, y, size, 'Q', 'q_' + id, p.skillQTimer, p.heroClass.skillQCooldown * cds, p.heroClass.primaryColor);
       this.slot(g, sx + (size + gap) * 3, y, size, 'E', 'e_' + id, p.skillETimer, p.heroClass.skillECooldown * cds, rgb(255, 195, 75));

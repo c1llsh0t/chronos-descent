@@ -247,6 +247,7 @@ besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Ge
 - Elite-Gegner haben jetzt eine sichtbare Eigenschaft: Flink (schneller), Gepanzert (−35% Schaden), Explosiv (explodiert nach Warnung beim Tod), Heilend (heilt sich, wenn man aufhört zu treffen). Es gibt etwas mehr Eliten.
 - Normaler Modus: Hinterhalte – manche Kampfräume schicken nach dem Sieg eine zweite Gruppe (mit Warnung), dafür gibt es eine Truhe.
 - Wellen-Modus: Gegner werden pro Welle stärker (+10% Leben, +3,5% Schaden), mehr Eliten mit jeder Welle, jede 3. Welle ein Anführer, Händlerpreise steigen schneller.
+- Fehler behoben (2.8.3): Nekromant-Linksklick zeigt im Lexikon und unten in der Leiste jetzt die richtige Wartezeit (10 s).
 - Ganzes Spiel (2.8.2): Q und E brauchen bei allen Kämpfern 50% länger zum Aufladen.
 - Ganzes Spiel (2.8.1): alle Gegner in allen Welten und Modi haben +15% Leben und machen +10% Schaden.
 - Nekromant: Beschwören nur alle 10 s, Diener 75% Schaden, Gegner werden zu 20% zu Dienern, Diener fangen 25% der Treffer ab.

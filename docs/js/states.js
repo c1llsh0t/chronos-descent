@@ -893,7 +893,7 @@
           const lines = U.wrapText(g, I().t('ab.' + hc.id + '.' + k), colW).slice(0, 3);
           lines.forEach((line, n) => g.drawString(line, cols[j + 1], y + 26 + n * 16));
           let cd = null;
-          if (k === 'atk') cd = hc.attackCooldown; else if (k === 'dash') cd = Config.DASH_COOLDOWN; else if (k === 'q') cd = built.skillQCooldown; else cd = built.skillECooldown;
+          if (k === 'atk') cd = hc.id === 'SUMMONER' ? 10 : hc.attackCooldown; else if (k === 'dash') cd = Config.DASH_COOLDOWN; else if (k === 'q') cd = built.skillQCooldown; else cd = built.skillECooldown;
           txt(g, `${I().t('lex.cd')}: ${cd.toFixed(cd < 1 ? 2 : 1)} s`, cols[j + 1], y + rowH - 10, 10, true, rgb(140, 150, 175));
         });
       });
