@@ -12,6 +12,9 @@
   // -------------------------------------------------------------------------
   const HeroClass = {};
   function hero(id, baseHp, baseSpeed, baseDamage, attackCooldown, baseCritChance, baseMaxShield, skillQCooldown, skillECooldown, primary, accent) {
+    // Q und E brauchen bei allen Kämpfern 50% länger, bis man sie wieder drücken kann (2.8.2)
+    skillQCooldown = Math.round(skillQCooldown * 1.5 * 10) / 10;
+    skillECooldown = Math.round(skillECooldown * 1.5 * 10) / 10;
     HeroClass[id] = {
       id, baseHp, baseSpeed, baseDamage, attackCooldown, baseCritChance, baseMaxShield, skillQCooldown, skillECooldown,
       primaryColor: primary, accentColor: accent,
