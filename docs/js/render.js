@@ -2445,7 +2445,7 @@
 
     /** Skelett-Diener des Totenbeschwörers. */
     minion(ctx, m, sx, sy, t, player) {
-      shadow(ctx, sx, sy + 9, 9, 0.8);
+      shadow(ctx, sx, sy + 9, 9 * (m.scale || 1), 0.8);
       CH.PX.drawMinion(ctx, m, sx, sy, t, CH.PX.col(player.heroClass.accentColor.r, player.heroClass.accentColor.g, player.heroClass.accentColor.b));
     }
 

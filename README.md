@@ -242,6 +242,11 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 2.6.0-web – Nekromant-Diener
+
+- Der Nekromant bekommt 9 eigene Diener-Verbesserungen (Schaden, Dauer, Tempo, mehr Diener, Heilung, Feuer, Explosion, Koloss, Fürst der Untoten).
+- Beim Nekromanten sind 75% der angebotenen Verbesserungen (Stufenaufstieg und Händler) für die Diener, 25% für ihn selbst. Andere Kämpfer bekommen sie nie.
+
 ## Änderungen in Version 2.5.1-web
 
 - Wellen-Modus: Fähigkeiten haben keine Obergrenze mehr (∞) – man kann jede beliebig oft nehmen. Im normalen Modus bleiben die Grenzen (5/4/3/1).

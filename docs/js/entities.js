@@ -90,6 +90,19 @@
     upg('CHRONO_OVERDRIVE', Rarity.LEGENDARY, 'Zeitüberladung', 'Chrono Overdrive', '+30% Schaden, +20% Tempo und +15% Krit-Chance!', '+30% damage, +20% speed and +15% crit chance!'),
     upg('PHOENIX_SOUL', Rarity.LEGENDARY, 'Phönixfunke', 'Phoenix Spark', 'Entzündet alle Angriffe, +40 Max HP & volle Heilung.', 'Ignites all attacks, +40 Max HP & full heal.'),
   ];
+  // Nur für den Nekromanten: Verbesserungen für seine Diener
+  const minionUpg = (id, r, nd, ne, dd, de) => { const u = upg(id, r, nd, ne, dd, de); u.hero = 'SUMMONER'; u.minion = true; return u; };
+  ALL_UPGRADES.push(
+    minionUpg('MINION_STRENGTH', Rarity.COMMON, 'Knochenkraft', 'Bone Might', 'Deine Diener machen +30% Schaden.', 'Your minions deal +30% damage.'),
+    minionUpg('MINION_LIFE', Rarity.COMMON, 'Dunkle Bindung', 'Dark Binding', 'Deine Diener bleiben 5 Sekunden länger.', 'Your minions last 5 seconds longer.'),
+    minionUpg('MINION_SPEED', Rarity.COMMON, 'Rasende Knochen', 'Frenzied Bones', 'Diener laufen und schlagen 20% schneller.', 'Minions move and attack 20% faster.'),
+    minionUpg('MINION_HORDE', Rarity.RARE, 'Gruftlegion', 'Crypt Legion', '+1 Diener gleichzeitig & +10% Chance, aus Gegnern Diener zu erwecken.', '+1 minion at once & +10% chance to raise minions from enemies.'),
+    minionUpg('MINION_VAMP', Rarity.RARE, 'Blutknochen', 'Blood Bones', 'Jeder Treffer deiner Diener heilt dich um 1 HP.', 'Every minion hit heals you for 1 HP.'),
+    minionUpg('MINION_FIRE', Rarity.RARE, 'Höllenknochen', 'Hellbones', 'Treffer deiner Diener setzen Gegner in Brand.', 'Minion hits set enemies on fire.'),
+    minionUpg('MINION_EXPLODE', Rarity.EPIC, 'Leichenexplosion', 'Corpse Blast', 'Wenn die Zeit eines Dieners abläuft, explodiert er.', 'When a minion expires, it explodes.'),
+    minionUpg('MINION_GIANT', Rarity.EPIC, 'Knochenkoloss', 'Bone Colossus', 'Diener werden größer: +40% Schaden und Treffer erwischen auch Gegner daneben.', 'Minions grow: +40% damage and hits also strike nearby enemies.'),
+    minionUpg('MINION_LORD', Rarity.LEGENDARY, 'Fürst der Untoten', 'Lord of the Undead', 'Jeder besiegte Gegner wird zum Diener, Diener machen +50% Schaden.', 'Every slain enemy rises as a minion, minions deal +50% damage.'),
+  );
   // Wie oft man eine Fähigkeit pro Run haben kann (Händler + Stufenaufstieg zusammen)
   const MAX_STACKS = { COMMON: 5, RARE: 4, EPIC: 3, LEGENDARY: 1 };
   CH.UpgradePool = {
@@ -104,9 +117,11 @@
     rollChoices(rng, count, player) {
       // volle Fähigkeiten und Fähigkeiten anderer Welten fallen weg
       const wid = (player && player.worldId) || 1;
-      const pool = this.all.filter(u => !this.isMaxed(u, player) && (!u.world || u.world === wid));
-      const picked = [];
-      while (picked.length < count && pool.length) {
+      const hid = player && player.heroClass ? player.heroClass.id : null;
+      const ok = u => !this.isMaxed(u, player) && (!u.world || u.world === wid) && (!u.hero || u.hero === hid);
+      const general = this.all.filter(u => ok(u) && !u.hero);
+      const heroPool = this.all.filter(u => ok(u) && u.hero);
+      const take = (pool) => {
         let total = 0;
         for (const u of pool) total += u.rarity.weight;
         const roll = rng.nextInt(total);
@@ -115,7 +130,14 @@
           acc += pool[i].rarity.weight;
           if (roll < acc) { idx = i; break; }
         }
-        picked.push(pool.splice(idx, 1)[0]);
+        return pool.splice(idx, 1)[0];
+      };
+      const picked = [];
+      while (picked.length < count && (general.length || heroPool.length)) {
+        // Nekromant: 75% Diener-Verbesserungen, 25% für ihn selbst
+        let pool = general;
+        if (heroPool.length && (!general.length || rng.nextDouble() < 0.75)) pool = heroPool;
+        picked.push(take(pool));
       }
       return picked;
     },
@@ -701,7 +723,11 @@
         world.spawnProjectile(p);
       }
     }
-    maxMinions() { return 4 + this.getUpgradeCount('MULTISHOT'); }
+    maxMinions() { return 4 + this.getUpgradeCount('MULTISHOT') + this.getUpgradeCount('MINION_HORDE'); }
+    minionDamage() {
+      const c = n => this.getUpgradeCount(n);
+      return this.getEffectiveDamage() * 0.75 * (1 + 0.3 * c('MINION_STRENGTH')) * (1 + 0.4 * c('MINION_GIANT')) * Math.pow(1.5, c('MINION_LORD'));
+    }
     raiseMinion(x, y, world) {
       if (this.minions.length >= this.maxMinions()) {
         // der älteste Diener macht Platz
@@ -710,13 +736,19 @@
       }
       const map = world.getMap();
       if (map.collidesCircleWithWalls(x, y, 11)) { x = this.x; y = this.y; }
-      this.minions.push({ x, y, life: 14, maxLife: 14, atk: 0.4, target: null, facing: 0, rise: 0.45, moving: false, anim: Math.random() * 3 });
+      const life = 14 + 5 * this.getUpgradeCount('MINION_LIFE');
+      const giant = this.getUpgradeCount('MINION_GIANT');
+      this.minions.push({ x, y, life, maxLife: life, atk: 0.4, target: null, facing: 0, rise: 0.45, moving: false, anim: Math.random() * 3,
+        scale: giant ? Math.min(2, 1 + 0.3 * giant) : 1 });
       world.getParticles().spawnBurst(x, y, 12, 30, 120, 4, 0.4, this.heroClass.accentColor, true);
       world.getParticles().spawnShockwave(x, y, 34, 0.3, this.heroClass.accentColor);
     }
     updateMinions(dt, world) {
       const map = world.getMap();
-      const dmg = this.getEffectiveDamage() * 0.75;
+      const dmg = this.minionDamage();
+      const spd = 1 + 0.2 * this.getUpgradeCount('MINION_SPEED');
+      const vamp = this.getUpgradeCount('MINION_VAMP'), fire = this.getUpgradeCount('MINION_FIRE');
+      const giant = this.getUpgradeCount('MINION_GIANT'), boom = this.getUpgradeCount('MINION_EXPLODE');
       for (const m of this.minions) {
         m.life -= dt; m.anim += dt;
         if (m.rise > 0) { m.rise -= dt; continue; }
@@ -738,7 +770,7 @@
         const dx = gx - m.x, dy = gy - m.y, d = Math.hypot(dx, dy);
         m.moving = d > near;
         if (d > near) {
-          const sp = 235 * dt;
+          const sp = 235 * spd * dt;
           const np = map.moveWithCollision(m.x, m.y, dx / d * sp, dy / d * sp, 10);
           if (Math.hypot(np.x - m.x, np.y - m.y) < sp * 0.2 && !map.hasLineOfSight(m.x, m.y, gx, gy)) {
             // hängt fest: zum Spieler zurückspringen
@@ -747,18 +779,34 @@
           m.facing = Math.atan2(dy, dx);
         }
         if (m.target && m.target.active && d <= m.target.radius + 16 && m.atk <= 0) {
-          m.atk = 0.7;
+          m.atk = 0.7 / spd;
           const k = new Vec(dx, dy).normalize();
-          world.damageEnemy(m.target, dmg, false, k.x * 90, k.y * 90, rgb(170, 255, 190));
+          const tgt = m.target;
+          world.damageEnemy(tgt, dmg, false, k.x * 90 * (giant ? 1.6 : 1), k.y * 90 * (giant ? 1.6 : 1), rgb(170, 255, 190));
+          if (vamp) this.heal(vamp);
+          if (fire && tgt.applyStatus) tgt.applyStatus('BURN', 2.5, Math.max(2, dmg * 0.12 * fire));
+          if (giant) {
+            // Koloss: trifft auch Gegner daneben
+            for (const e of world.getEnemies()) {
+              if (e === tgt || !e.active || Math.hypot(e.x - tgt.x, e.y - tgt.y) > 46 + 8 * giant) continue;
+              world.damageEnemy(e, dmg * 0.5, false, k.x * 60, k.y * 60, rgb(170, 255, 190));
+            }
+          }
           world.getParticles().spawnBurst(m.target.x, m.target.y, 4, 30, 110, 3, 0.2, this.heroClass.accentColor, true);
         }
       }
-      for (const m of this.minions) if (m.life <= 0) world.getParticles().spawnBurst(m.x, m.y, 8, 20, 90, 3.5, 0.35, rgb(200, 200, 180), true);
+      for (const m of this.minions) if (m.life <= 0) {
+        world.getParticles().spawnBurst(m.x, m.y, 8, 20, 90, 3.5, 0.35, rgb(200, 200, 180), true);
+        if (boom) {
+          this.triggerExplosion(m.x, m.y, dmg * (1 + 0.6 * boom), world, 70 + 10 * boom);
+          world.getParticles().spawnShockwave(m.x, m.y, 70 + 10 * boom, 0.3, this.heroClass.accentColor);
+        }
+      }
       this.minions = this.minions.filter(m => m.life > 0);
     }
     onEnemyKilled(e, world) {
       if (this.heroClass.id !== 'SUMMONER') return;
-      const chance = e.elite || e.type.isBoss ? 1 : 0.35;
+      const chance = e.elite || e.type.isBoss || this.getUpgradeCount('MINION_LORD') > 0 ? 1 : 0.35 + 0.1 * this.getUpgradeCount('MINION_HORDE');
       if (world.getRandom().nextDouble() < chance) this.raiseMinion(e.x, e.y, world);
     }
 
