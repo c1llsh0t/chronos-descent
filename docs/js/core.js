@@ -12,7 +12,7 @@ const CH = window.CH = window.CH || {};
 // ---------------------------------------------------------------------------
 CH.Config = Object.freeze({
   GAME_TITLE: "CHRONOS: Aethelgard's Descent",
-  VERSION: '2.8.3-web',
+  VERSION: '2.8.4-web',
   LOGICAL_WIDTH: 1280,
   LOGICAL_HEIGHT: 720,
   TARGET_FPS: 60,
@@ -451,7 +451,7 @@ reg('class.SUMMONER.name', 'Totenbeschwörer', 'Necromancer');
 reg('class.SUMMONER.role', 'Schießt nicht – beschwört und verschmilzt Diener', 'Never shoots – summons and merges minions');
 reg('class.SUMMONER.desc', 'Linksklick beschwört Skelett-Diener. [Q] verschmilzt je 2 gleiche zu einem stärkeren (Level +1). Seelenexplosion [E].', 'Left click summons skeleton minions. [Q] merges every 2 equal ones into a stronger one (level +1). Soul Blast [E].');
 reg('class.SUMMONER.special', 'Diener stehen nach dem Tod wieder auf, besiegte Gegner werden manchmal zu Dienern', 'Minions rise again after dying, slain foes sometimes become minions');
-reg('ab.SUMMONER.atk', 'Beschwören: alle 10 s ein Diener an der Maus-Stelle', 'Summon: a minion at the cursor every 10 s');
+reg('ab.SUMMONER.atk', 'Beschwören: alle 10 s ein Diener an der Maus-Stelle (Wellen-Modus: dauernd)', 'Summon: a minion at the cursor every 10 s (Wave Mode: rapid)');
 reg('ab.SUMMONER.dash', 'Normaler Dash', 'Normal dash');
 reg('ab.SUMMONER.q', 'Verschmelzen: je 2 gleiche Diener → 1 mit Level +1', 'Merge: every 2 equal minions → 1 with level +1');
 reg('ab.SUMMONER.e', 'Seelenexplosion: Diener explodieren und heilen dich', 'Soul Blast: minions explode and heal you');

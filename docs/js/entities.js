@@ -722,7 +722,11 @@
 
     // ------------------------------------------------------------------ Totenbeschwörer
     /** Nekromant schießt nicht: Linksklick ruft einen Diener an der Maus-Stelle. */
-    summonCooldown() { return Math.max(4, 10 * this.getEffectiveAttackCooldown() / this.heroClass.attackCooldown); }
+    summonCooldown() {
+      // Wellen-Modus: Beschwören so schnell wie Angreifen (Maus gedrückt halten), unbegrenzt viele
+      if (this.waveMode) return Math.max(0.12, this.getEffectiveAttackCooldown() * 0.5);
+      return Math.max(4, 10 * this.getEffectiveAttackCooldown() / this.heroClass.attackCooldown);
+    }
     summonAtCursor(world) {
       // etwa 1 Diener pro Sekunde (Angriffstempo-Verbesserungen machen es schneller)
       // nur alle 10 Sekunden ein Diener (Angriffstempo-Verbesserungen verkürzen es etwas)
@@ -862,6 +866,11 @@
       const range = 150 * this.getUpgradeCount('MINION_RANGE');
       for (const m of this.minions) if (m.target && m.target.active) attackers.set(m.target, (attackers.get(m.target) || 0) + 1);
       let idleIdx = 0;
+      const grid = new Map();
+      for (const o of this.minions) {
+        const k = Math.floor(o.x / 32) * 73856093 ^ Math.floor(o.y / 32) * 19349663;
+        let c = grid.get(k); if (!c) grid.set(k, c = []); c.push(o);
+      }
       for (const m of this.minions) {
         m.anim += dt;
         if (m.flash > 0) m.flash -= dt;
@@ -925,10 +934,15 @@
         let wx = 0, wy = 0;
         if (d0 > near) { const f = Math.min(1, (d0 - near) / 40); wx = dx0 / d0 * maxSp * f; wy = dy0 / d0 * maxSp * f; }
         // Abstand zu anderen Dienern halten
-        for (const o of this.minions) {
+        // nur Nachbarn aus dem Raster prüfen (schnell auch bei Hunderten Dienern)
+        const gcx = Math.floor(m.x / 32), gcy = Math.floor(m.y / 32);
+        for (let cy = gcy - 1; cy <= gcy + 1; cy++) for (let cx = gcx - 1; cx <= gcx + 1; cx++) {
+          const cell = grid.get(cx * 73856093 ^ cy * 19349663); if (!cell) continue;
+          for (const o of cell) {
           if (o === m || o.rise > 0) continue;
           const ox = m.x - o.x, oy = m.y - o.y, od = Math.hypot(ox, oy), min = 15 * Math.max(sc, o.scale || 1);
           if (od > 0.01 && od < min) { const push = (min - od) / min * 160; wx += ox / od * push; wy += oy / od * push; }
+          }
         }
         m.vx = m.vx || 0; m.vy = m.vy || 0;
         const k8 = Math.min(1, dt * 10);

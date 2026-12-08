@@ -242,6 +242,11 @@ Runs, Siege, Niederlagen, Siegquote, Spielzeit, Erfolge · Rekorde (Punkte, Stuf
 Kampfwerte (Kills, Schaden, Treffer, Angriffe, Krits, Dashes, Fähigkeiten) · Beute (Gold, Truhen, Schreine, Relikte, Tränke) ·
 besiegte Gegner pro Typ · Werte pro Heldenklasse und pro Schwierigkeitsgrad. Gespeichert wird im Browser.
 
+## Änderungen in Version 2.8.4-web
+
+- Nekromant im Wellen-Modus: Beschwören so schnell wie Angreifen (Maus gedrückt halten, ca. 5 Diener pro Sekunde), unbegrenzt viele. Im normalen Modus bleibt es bei 1 Diener alle 10 s.
+- Diener-Abstand wird über ein Raster berechnet, damit auch Hunderte Diener flüssig laufen.
+
 ## Änderungen in Version 2.8.0-web – Mehr Spannung
 
 - Elite-Gegner haben jetzt eine sichtbare Eigenschaft: Flink (schneller), Gepanzert (−35% Schaden), Explosiv (explodiert nach Warnung beim Tod), Heilend (heilt sich, wenn man aufhört zu treffen). Es gibt etwas mehr Eliten.
